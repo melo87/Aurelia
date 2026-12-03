@@ -144,6 +144,7 @@
 
 .actions { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
 .consequence { margin-right: auto; color: var(--color-muted); font-size: var(--text-meta); line-height: var(--lh-meta); max-width: 460px; }
+.staleLine { display: block; margin-bottom: var(--space-1); }
 .btn, .btnGhost { display: inline-flex; align-items: center; height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-sm); font: inherit; font-weight: 500; border: 1px solid var(--color-border-strong); background: var(--color-white); color: var(--color-ink); white-space: nowrap; cursor: pointer; text-decoration: none; transition: background var(--dur-1) var(--ease-out); }
 .btn:hover { background: var(--color-ivory); }
 .btnGhost { border-color: transparent; padding-left: 0; color: var(--color-muted); }

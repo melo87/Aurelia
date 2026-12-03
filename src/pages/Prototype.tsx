@@ -410,7 +410,7 @@ function Paragraph({ p, edit, onEdit, onRevert }: {
   }, [editing, value]);
 
   return (
-    <div className={s.paraWrap}>
+    <div className={s.paraWrap} id={`para-${p.id}`}>
       {editing ? (
         <textarea ref={ref} className={s.para} value={value} autoFocus aria-label="Editar parágrafo"
           onChange={(ev) => onEdit(ev.target.value)} onBlur={() => setEditing(false)}
@@ -437,6 +437,13 @@ function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits }
   const edited = (p: DraftParagraph) => !!edits[p.id] && edits[p.id].text !== edits[p.id].base;
   const reduce = useReducedMotion();
   const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !edited(p));
+  // Same signal as the paragraph note, repeated next to Send so it can't be missed from the bottom of the page.
+  const stale = paragraphs.filter((p) => edited(p) && edits[p.id].base !== flat(p));
+  const reviewStale = () => {
+    const el = document.getElementById(`para-${stale[0].id}`);
+    el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    el?.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true });
+  };
 
   return (
     <article className={s.case}>
@@ -485,7 +492,14 @@ function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits }
 
       <div className={s.actions}>
         <Link to={`?step=case${keep}`} className={s.btnGhost}>← Voltar ao caso</Link>
-        <span className={s.consequence}>{draft.sendConsequence}</span>
+        <span className={s.consequence}>
+          {stale.length > 0 && (
+            <span className={s.staleLine}>
+              <span className={s.copper}>{stale.length === 1 ? 'Uma edição sua é anterior' : `${stale.length} edições suas são anteriores`} à nova abordagem</span> · <button className={s.textBtn} onClick={reviewStale}>Revisar</button>
+            </span>
+          )}
+          {draft.sendConsequence}
+        </span>
         <button className={`${s.btn} ${s.btnPrimary}`} onClick={onSend}>Enviar para James Hartley</button>
       </div>
     </article>
