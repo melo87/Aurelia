@@ -581,7 +581,7 @@ const NOTES: Record<Step, [string, string][]> = {
   discover: [
     ['Teste dos cinco segundos', 'A primeira tela responde a uma pergunta, “o que precisa de mim hoje?”: três decisões, cada uma com até quando ainda dá para resolver.'],
     ['Segurança primeiro, depois o tempo que resta para corrigir', 'Uma alergia sobe para o topo mesmo com mais tempo, porque o erro não se desfaz. O resto segue o último momento em que ainda dá para agir, que já junta urgência e possibilidade de recuperação. Não há pontuação escondida.'],
-    ['Prazo de intervenção ≠ prazo do fornecedor', `A pré-reserva da B vence qui 18:00, mas o casal precisa de tempo para responder. Neste cenário supomos ${GUEST_REPLY_WINDOW_H} h, então a mensagem precisa sair hoje até 18:00. É uma hipótese do cenário, não uma regra fixa.`],
+    ['Prazo de intervenção ≠ prazo do fornecedor', `A pré-reserva da B vence qui 18:00, mas o casal precisa de tempo para responder. Neste cenário suponho ${GUEST_REPLY_WINDOW_H} h, então a mensagem precisa sair hoje até 18:00. É uma hipótese do cenário, não uma regra fixa.`],
     ['Limite desta demonstração', 'A demo acompanha o 3º item, o caso do briefing. É um recorte do protótipo, não uma orientação: na operação, a Sofia começaria pela alergia dos Nakamura e pelo late checkout.'],
     ['A rotina está presente, mas quieta', 'As 31 tarefas da noite e as 4 cobranças a fornecedores ficam a um clique. Cobre quer dizer que uma pessoa precisa agir; verde-floresta quer dizer que a Aurelia está cuidando.'],
   ],

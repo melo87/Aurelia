@@ -12,8 +12,8 @@ const concepts: Concept[] = [
     img: '/concepts/concept-a-decision-queue.svg',
     how: [
       'O turno abre com uma lista curta de decisões, não de hóspedes. Só sobe o que exige julgamento; o que a Aurelia resolveu e o que ela está aguardando ficam em duas linhas recolhidas.',
-      'Segurança vem primeiro; o resto segue o último momento em que ainda dá para resolver. Cada item diz por que está ali e até quando precisa ser decidido.',
-      'Abrir um item transforma a tela em uma ficha de decisão: por que chegou até ela, as opções e a regra que cada uma aciona, a sugestão com a fonte, Adicione o que você sabe, o rascunho e um botão Enviar que diz a consequência.',
+      'Segurança vem primeiro; o resto segue o último momento em que ainda dá para corrigir. Cada item diz por que está ali e até quando decidir.',
+      'Abrir um item vira uma ficha de decisão: por que chegou até ela, as opções com a regra que cada uma aciona, a sugestão da Aurelia com a fonte, um campo “Adicione o que você sabe” e o rascunho, com um Enviar que diz a consequência.',
       'Depois do envio, o item sai da fila e o plano da Aurelia entra no lugar.',
     ],
     best: [
@@ -69,7 +69,7 @@ export default function Explore() {
         <h1 className={s.title}>Três jeitos de encarar a mesma manhã</h1>
         <p className={s.lede}>
           Cada conceito muda a unidade de trabalho e o ponto de entrada, não o estilo. Os três seguem as mesmas regras do
-          cenário (só a Sofia envia; as opções A e B dependem do hóspede; sem verba do hotel) e o mesmo mapa de autonomia.
+          cenário (só a Sofia envia; as opções A e B dependem do hóspede; sem verba do hotel) e o mesmo mapa de autonomia, detalhado em Decidir.
         </p>
       </section>
 
@@ -78,8 +78,8 @@ export default function Explore() {
         <tbody>
           <tr><th>Unidade de trabalho</th><td>Uma decisão</td><td>Uma estadia</td><td>Uma conversa</td></tr>
           <tr><th>Ponto de entrada</th><td>O que precisa de mim agora</td><td>Todos os hóspedes, todos os dias</td><td>Uma passagem de turno escrita</td></tr>
-          <tr><th>Organizado por</th><td>Urgência e risco</td><td>Hóspede e calendário</td><td>Ordem narrativa</td></tr>
-          <tr><th>A concierge ensina</th><td>Com Adicione o que você sabe, na decisão</td><td>Editando o perfil</td><td>Dizendo com as próprias palavras</td></tr>
+          <tr><th>Organizado por</th><td>Segurança, depois prazo para corrigir</td><td>Hóspede e calendário</td><td>Ordem narrativa</td></tr>
+          <tr><th>A concierge ensina</th><td>Na própria decisão (“Adicione o que você sabe”)</td><td>Editando o perfil</td><td>Dizendo com as próprias palavras</td></tr>
           <tr><th>Escala para 40 hóspedes</th><td>Melhor</td><td>Mais fraco</td><td>Médio</td></tr>
           <tr><th>Mostra a estadia inteira</th><td>Mais fraco</td><td>Melhor</td><td>Médio</td></tr>
         </tbody>
