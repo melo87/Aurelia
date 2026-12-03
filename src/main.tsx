@@ -16,7 +16,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/explore" element={<Explore />} />
         <Route path="/decide" element={<Decide />} />
         <Route path="/prototype" element={<Prototype />} />
-        <Route path="/style" element={<Style />} />
+        {import.meta.env.DEV && <Route path="/style" element={<Style />} />}
       </Routes>
     </BrowserRouter>
   </StrictMode>,

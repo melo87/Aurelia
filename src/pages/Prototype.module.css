@@ -166,3 +166,26 @@
 .toastBtn { background: none; border: 0; color: var(--color-white); font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; padding: 0; }
 .toneText { display: grid; gap: 2px; }
 .toneTop { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Design notes */
+.storyNotes { display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-3); border: 0; border-radius: 999px; background: none; color: #e9ece7; font: inherit; font-size: var(--text-meta); cursor: pointer; opacity: 0.85; }
+.storyNotes:hover { opacity: 1; background: rgb(255 255 255 / 0.08); }
+.kbdDark { font: inherit; font-size: 11px; font-weight: 500; padding: 0 5px; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 4px; }
+.kbd { font: inherit; font-size: 11px; font-weight: 500; padding: 0 5px; border: 1px solid var(--color-border-strong); border-radius: 4px; color: var(--color-ink); }
+.notes { position: fixed; top: 56px; right: var(--space-4); width: 360px; max-height: calc(100vh - 72px); overflow: auto; background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-overlay); padding: var(--space-4) var(--space-5); z-index: 10; }
+.notesHead { display: flex; justify-content: space-between; align-items: baseline; }
+.notesList { margin: var(--space-3) 0 0; padding-left: 20px; display: grid; gap: var(--space-3); font-size: var(--text-meta); line-height: var(--lh-meta); }
+.notesList li::marker { color: var(--color-forest); font-weight: 500; }
+.notesList p { margin: 2px 0 0; color: var(--color-muted); }
+.story :focus-visible { outline-color: #e9ece7; }
+
+/* Transitions: only to show that something arrived or changed (Craft 6). */
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.enter { animation: enter var(--dur-3) var(--ease-out) both; }
+.planItem { animation: enter var(--dur-3) var(--ease-out) both; }
+.planItem:nth-child(2) { animation-delay: 80ms; }
+.planItem:nth-child(3) { animation-delay: 160ms; }
+.added { transition: background var(--dur-3) var(--ease-out); }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.toast { animation: toastIn var(--dur-2) var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .enter, .planItem, .toast { animation: none; } }
