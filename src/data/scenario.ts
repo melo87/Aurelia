@@ -73,61 +73,63 @@ export const guests: Guest[] = [
 export const guestById = (id: string) => guests.find((g) => g.id === id)!;
 
 // ─── Exceptions (what needs the concierge) ──────────────────────────────────
-export type Risk = 'high' | 'medium' | 'low';
-
+// `actBy` is the intervention deadline: the last moment the concierge can still act
+// and fix it (urgency + recoverability in one date). It is not the external event.
+// `expires` is that external event when it differs (e.g. the hold on option B).
 export interface Exception {
   id: string;
   guestId: string;
   title: string;
   reason: string; // one line: why it reached the concierge
-  riskLabel: string; // what makes it this risk level
-  risk: Risk;
+  safety?: boolean; // guest safety: always today, always first
   actBy: string; // ISO local time
+  expires?: { label: string; at: string };
 }
 
 export const exceptions: Exception[] = [
-  { id: 'x-hartley-boat', guestId: 'hartley', risk: 'high', riskLabel: 'Exigência do hóspede', actBy: '2027-06-10T18:00',
-    title: 'Barco ao pôr do sol no domingo',
-    reason: 'A opção privativa esgotou. Cada alternativa quebra uma das condições deles.' },
-  { id: 'x-nakamura-allergy', guestId: 'nakamura', risk: 'high', riskLabel: 'Segurança', actBy: '2027-06-08T16:00',
+  { id: 'x-nakamura-allergy', guestId: 'nakamura', safety: true, actBy: '2027-06-08T16:00',
     title: 'Mesa do chef hoje à noite',
-    reason: 'Alergia a castanhas no perfil; o restaurante não confirmou o protocolo de alérgenos.' },
-  { id: 'x-okafor-checkout', guestId: 'okafor', risk: 'medium', riskLabel: 'Conflito de quarto', actBy: '2027-06-08T11:00',
+    reason: 'Alergia grave a castanhas no perfil; o restaurante ainda não confirmou o protocolo de alérgenos.' },
+  { id: 'x-okafor-checkout', guestId: 'okafor', actBy: '2027-06-08T11:00',
     title: 'Late checkout',
-    reason: 'Checkout até 15:00 se sobrepõe a uma chegada antecipada no mesmo quarto.' },
-  { id: 'x-becker-room', guestId: 'becker', risk: 'medium', riskLabel: 'Conforto', actBy: '2027-06-09T12:00',
+    reason: 'Pediram checkout às 15:00; o quarto tem uma chegada antecipada às 13:00.' },
+  { id: 'x-hartley-boat', guestId: 'hartley', actBy: '2027-06-08T18:00',
+    expires: { label: 'pré-reserva', at: '2027-06-10T18:00' },
+    title: 'Barco ao pôr do sol no domingo',
+    reason: 'O barco privativo esgotou e cada alternativa quebra uma das condições deles. A mensagem precisa sair hoje para darem resposta antes de a pré-reserva vencer.' },
+  { id: 'x-becker-room', guestId: 'becker', actBy: '2027-06-09T12:00',
     title: 'Troca de quarto',
     reason: 'Segunda reclamação de barulho; um quarto mais silencioso fica livre amanhã, com tarifa maior.' },
-  { id: 'x-duarte-heli', guestId: 'duarte', risk: 'medium', riskLabel: 'Clima', actBy: '2027-06-09T14:00',
+  { id: 'x-duarte-heli', guestId: 'duarte', actBy: '2027-06-09T14:00',
     title: 'Helicóptero para Nápoles',
     reason: 'Previsão de vento na quinta de manhã; ir de carro significa sair 2 h antes.' },
-  { id: 'x-lindqvist-table', guestId: 'lindqvist', risk: 'low', riskLabel: 'Desejável', actBy: '2027-06-10T12:00',
+  { id: 'x-lindqvist-table', guestId: 'lindqvist', actBy: '2027-06-10T12:00',
     title: 'Mesa no Da Adolfo na sexta',
     reason: 'Lotado; em lista de espera. Dois lugares parecidos têm mesa.' },
 ];
 
-const RISK_ORDER: Record<Risk, number> = { high: 0, medium: 1, low: 2 };
-export const RANKING_RULE = 'Primeiro o que vence em até 2 horas, depois por risco, depois por tempo restante.';
+/** Scenario hypothesis (not a universal rule): a guest needs about 48 h to answer
+ *  before a hold expires, so the Hartley message must leave by Tue 18:00. */
+export const GUEST_REPLY_WINDOW_H = 48;
 
 export const minutesLeft = (iso: string, now = NOW) =>
   Math.round((new Date(iso).getTime() - new Date(now).getTime()) / 60000);
 
-/** Shown on screen as RANKING_RULE. No hidden weights. */
-export function rankExceptions(list: Exception[] = exceptions, now = NOW): Exception[] {
-  return [...list].sort((a, b) => {
-    const aSoon = minutesLeft(a.actBy, now) <= 120 ? 0 : 1;
-    const bSoon = minutesLeft(b.actBy, now) <= 120 ? 0 : 1;
-    return (
-      aSoon - bSoon ||
-      RISK_ORDER[a.risk] - RISK_ORDER[b.risk] ||
-      minutesLeft(a.actBy, now) - minutesLeft(b.actBy, now)
-    );
-  });
-}
+const sameDay = (iso: string, now = NOW) => iso.slice(0, 10) === now.slice(0, 10);
 
-/** "Needs you now" = due within 24 h or high risk. The rest show as "not urgent". */
-export const needsYouNow = (e: Exception, now = NOW) =>
-  e.risk === 'high' || minutesLeft(e.actBy, now) <= 24 * 60;
+/** Today = safety, or the intervention deadline falls today. */
+export const isToday = (e: Exception, now = NOW) => !!e.safety || sameDay(e.actBy, now);
+
+// Kept for the internal /style page.
+export const needsYouNow = (e: Exception, now = NOW) => isToday(e, now);
+export const RANKING_RULE = 'Segurança primeiro; depois, o último momento em que ainda dá para resolver.';
+
+/** Safety first (a real consequence, not just a colour), then by the last moment it
+ *  can still be fixed. No hidden weights. */
+export function rankExceptions(list: Exception[] = exceptions, now = NOW): Exception[] {
+  return [...list].sort((a, b) =>
+    Number(!a.safety) - Number(!b.safety) || minutesLeft(a.actBy, now) - minutesLeft(b.actBy, now));
+}
 
 // ─── Background work (collapsed by default) ─────────────────────────────────
 export interface LogEntry { at: string; guestId: string; text: string }
@@ -215,7 +217,7 @@ export const services: Service[] = [
 
 export const boatOptions: BoatOption[] = [
   { id: 'A', name: 'Passeio compartilhado ao pôr do sol', priceEur: 700, isPrivate: false, capacity: 'Até 12 pessoas', requires: 'O hóspede precisa confirmar um barco compartilhado' },
-  { id: 'B', name: 'Passeio privativo ao pôr do sol', priceEur: 1400, isPrivate: true, capacity: 'Só os dois', requires: 'O hóspede precisa autorizar €1.400 por escrito', holdUntil: '2027-06-10T18:00' },
+  { id: 'B', name: 'Passeio privativo ao pôr do sol', priceEur: 1400, isPrivate: true, capacity: 'Só os dois', requires: 'O hóspede precisa autorizar os €1.400 por escrito', holdUntil: '2027-06-10T18:00' },
 ];
 
 export interface ProfileFact { label: string; value: string; source: string }
@@ -244,72 +246,94 @@ export const recommendation = {
     basedOn: ['Pedido do hóspede', 'Nota da Sofia'],
   },
   doesNotChange: [
-    'O teto de €1.000 e a diferença de €400',
+    'A preferência de até €1.000 e a diferença de €400',
     'A B continua exigindo autorização expressa do hóspede',
-    'Sem verba do hotel: nada de desconto ou upgrade por cortesia',
+    'Sem verba do hotel: nada de desconto ou cortesia',
   ],
 };
 
 // The message to the guest stays in English: international guests (see decisoes.md).
-// Draft as paragraphs; `added` marks text Aurelia changed after Sofia's note.
+// Paragraphs have stable ids so the concierge's edits survive a change of approach.
+// `added` marks text Aurelia changed after Sofia's note.
 export interface DraftPart { text: string; added?: boolean }
-export type DraftParagraph = DraftPart[];
+export interface DraftParagraph { id: string; parts: DraftPart[] }
+export type Lead = 'B' | 'A';
+export type Tone = 'mention' | 'surprise';
 
-const greeting: DraftParagraph = [{ text: 'Dear Mr. and Mrs. Hartley,' }];
-const status: DraftParagraph = [{ text: 'Your airport transfer and Saturday dinner are confirmed. We are finalizing your spa treatment and will be in touch shortly.' }];
-const intro: DraftParagraph = [{ text: 'For Sunday, the private sunset excursion we first looked at is no longer available, so we would like to offer you two alternatives:' }];
-const optionA: DraftParagraph = [{ text: 'A shared sunset cruise for €700, within your budget, with up to ten other guests on board.' }];
-const close: DraftParagraph = [{ text: 'Please let us know which you prefer, and we will take care of the rest.' }];
-const signature: DraftParagraph = [{ text: 'Warm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' }];
+const P = (id: string, ...parts: DraftPart[]): DraftParagraph => ({ id, parts });
 const holdLine = ' for €1,400. This is above the €1,000 you mentioned, so we would only book it with your explicit approval. We are holding it for you, free of charge, until Thursday at 18:00.';
+
+/** Builds the message from the approach Sofia chose. Aurelia's suggestion: lead with B, mention it. */
+export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; lead: Lead }): DraftParagraph[] {
+  const mention = note && tone === 'mention';
+  const welcome = mention
+    ? P('welcome', { text: 'We are delighted to welcome you back to Palazzo Lumen on Friday, ' },
+        { text: 'and we have not forgotten that Sunday marks your tenth wedding anniversary. Congratulations from all of us.', added: true })
+    : P('welcome', { text: 'We are delighted to welcome you back to Palazzo Lumen on Friday.' });
+  const optB = mention
+    ? P('optB', { text: 'A private sunset cruise aboard a classic wooden launch, just the two of you, ' },
+        { text: 'a quiet way to mark the evening,', added: true }, { text: holdLine })
+    : P('optB', { text: 'A private sunset cruise aboard a classic wooden launch, just the two of you,' + holdLine });
+  const optA = P('optA', { text: 'A shared sunset cruise for €700, within your budget, with up to ten other guests on board.' });
+  const intro = P('intro', { text: lead === 'B'
+    ? 'For Sunday, the private sunset excursion we first looked at is no longer available, so we would like to offer you two alternatives:'
+    : 'For Sunday, the private sunset excursion we first looked at is no longer available. The closest option within your budget is a shared cruise, and there is also a private alternative:' });
+  return [
+    P('greeting', { text: 'Dear Mr. and Mrs. Hartley,' }),
+    welcome,
+    P('status', { text: 'Your airport transfer and Saturday dinner are confirmed. We are finalizing your spa treatment and will be in touch shortly.' }),
+    intro,
+    ...(lead === 'B' ? [optB, optA] : [optA, optB]),
+    P('close', { text: 'Please let us know which you prefer, and we will take care of the rest.' }),
+    P('signature', { text: 'Warm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' }),
+  ];
+}
 
 export const draft = {
   subject: 'Your Sunday sunset excursion',
   to: 'James Hartley',
-  v1: [
-    greeting,
-    [{ text: 'We are delighted to welcome you back to Palazzo Lumen on Friday.' }],
-    status, intro,
-    [{ text: 'A private sunset cruise aboard a classic wooden launch, just the two of you,' + holdLine }],
-    optionA, close, signature,
-  ] as DraftParagraph[],
-  v2Mention: [
-    greeting,
-    [
-      { text: 'We are delighted to welcome you back to Palazzo Lumen on Friday, ' },
-      { text: 'and we have not forgotten that Sunday marks your tenth wedding anniversary. Congratulations from all of us.', added: true },
-    ],
-    status, intro,
-    [
-      { text: 'A private sunset cruise aboard a classic wooden launch, just the two of you, ' },
-      { text: 'a quiet way to mark the evening,', added: true },
-      { text: holdLine },
-    ],
-    optionA, close, signature,
-  ] as DraftParagraph[],
-  // "Keep it a surprise": message = v1, plus an internal note.
+  // "Keep it a surprise": neutral message, plus an internal note for arrival.
   surpriseNote: 'Nota de chegada para a recepção: 10 anos de casamento no domingo. Não mencionar antes de domingo.',
-  sendConsequence: 'A Aurelia mantém a pré-reserva da B até qui 18:00 e prepara um lembrete para você na qua 18:00 se não houver resposta.',
+  sendConsequence: 'A Aurelia acompanha a resposta, mantém a pré-reserva da B até qui 18:00 e só volta a chamar você quando houver algo para enviar ou decidir.',
 };
 
-// ─── Aurelia's plan after sending (Moment 3) ────────────────────────────────
-export interface PlanBranch { when: string; then: string }
-export interface PlanItem { id: string; title: string; owner: string; since: string; branches: PlanBranch[] }
+// ─── After sending (Moment 3) ───────────────────────────────────────────────
+// Answers three questions: what is pending, what Aurelia is doing, when Sofia is needed.
+export const pending = [
+  { what: 'Resposta dos Hartley', detail: 'Enviada ter 09:24, por e-mail' },
+  { what: 'Confirmação do spa', detail: 'Thermae Spa, pedida seg 17:40' },
+  { what: 'Pré-reserva da opção B', detail: 'Vence qui 18:00' },
+];
 
+export const aureliaDoing =
+  'Acompanhando a resposta dos Hartley, cobrando o spa a cada 3 h e pedindo ao operador, na qua 10:00, que estenda a pré-reserva até sex 12:00.';
+
+/** When Sofia is needed again. `decide` = a judgment call; otherwise only to send what Aurelia prepared. */
+export const callbacks: { when: string; then: string; decide?: boolean }[] = [
+  { when: 'Quando os Hartley responderem', then: 'A Aurelia prepara a confirmação; você só revisa e envia.' },
+  { when: 'Se não responderem até qua 18:00', then: 'A Aurelia prepara um lembrete curto; você revisa e envia.' },
+  { when: 'Se recusarem as duas, ou se não houver resposta até qui 12:00', then: 'O caso volta para a sua fila, com as alternativas que a Aurelia já verificou.', decide: true },
+];
+
+export interface PlanBranch { when: string; then: string }
+export interface PlanItem { id: string; title: string; waitingOn: string; branches: PlanBranch[] }
+
+/** Operational detail, collapsed by default. */
 export const plan: PlanItem[] = [
-  { id: 'reply', title: 'Resposta do hóspede', owner: 'James Hartley', since: 'Enviada ter 09:24', branches: [
-    { when: 'Escolhem a B e autorizam €1.400', then: 'A Aurelia reserva a B com o operador e prepara uma confirmação para você enviar.' },
-    { when: 'Escolhem a A', then: 'A resposta deles já é a confirmação. A Aurelia reserva a A, libera a pré-reserva da B e prepara uma confirmação para você enviar.' },
-    { when: 'Recusam as duas ou pedem outra coisa', then: 'Volta para você, com alternativas que a Aurelia já verificou.' },
-    { when: 'Sem resposta até qua 18:00', then: 'A Aurelia prepara um lembrete curto e pede que você envie.' },
-    { when: 'Ainda sem resposta até qui 12:00', then: 'Volta para o topo da sua fila, 6 h antes de a pré-reserva vencer.' },
+  { id: 'reply', title: 'Resposta dos Hartley', waitingOn: 'Aguardando James Hartley', branches: [
+    { when: 'Escolhem a B e autorizam €1.400', then: 'A Aurelia reserva a B com o operador e prepara a confirmação para você enviar.' },
+    { when: 'Escolhem a A', then: 'A resposta já é a confirmação. A Aurelia reserva a A, libera a pré-reserva da B e prepara a confirmação para você enviar.' },
+    { when: 'Escolhem a B sem autorizar o valor', then: 'A Aurelia não reserva. Prepara um pedido de autorização para você enviar.' },
+    { when: 'Recusam as duas ou pedem outra coisa', then: 'Volta para você, com alternativas já verificadas.' },
+    { when: 'Sem resposta até qua 18:00', then: 'A Aurelia prepara um lembrete para você enviar.' },
+    { when: 'Ainda sem resposta até qui 12:00', then: 'Volta para você, 6 h antes de a pré-reserva vencer.' },
   ] },
-  { id: 'spa', title: 'Fornecedor do spa', owner: 'Thermae Spa', since: 'Pedido seg 17:40', branches: [
-    { when: 'Agora', then: 'Cobrando a cada 3 h. Com o aniversário no perfil, pedindo um tratamento para casal no sábado, para o domingo ficar livre.' },
-    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia reserva um tratamento para casal equivalente no spa do hotel, na mesma faixa de preço, e avisa você.' },
+  { id: 'spa', title: 'Tratamento no spa', waitingOn: 'Aguardando Thermae Spa', branches: [
+    { when: 'Agora', then: 'Cobrando a cada 3 h o tratamento que eles pediram.' },
+    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia reserva o mesmo tratamento no spa do hotel, na mesma faixa de preço, e avisa você.' },
   ] },
-  { id: 'hold', title: 'Pré-reserva da opção B', owner: 'Operador', since: 'Vence qui 18:00', branches: [
-    { when: 'qua 10:00', then: 'A Aurelia pergunta ao operador se a pré-reserva pode ser estendida até sex 12:00.' },
+  { id: 'hold', title: 'Pré-reserva da opção B', waitingOn: 'Aguardando o operador', branches: [
+    { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00.' },
     { when: 'Sempre', then: 'A Aurelia nunca confirma nem paga a B sem a autorização por escrito do hóspede.' },
   ] },
 ];
