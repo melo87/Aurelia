@@ -1,25 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Inter, Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
-<title>Concept B · Guest dossier</title>
+<title>Conceito B · Dossiê do hóspede</title>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9a5b13"/></marker></defs>
 <rect width="1440" height="900" fill="#faf8f5"/>
-<text x="40" y="50" font-size="26" fill="#1c1a17" font-weight="400" text-anchor="start" font-family="Georgia, serif">B · Guest dossier</text>
-<text x="40" y="78" font-size="15" fill="#6b665e" font-weight="400" text-anchor="start">Unit of work: a stay   ·   Entry point: the house board — every guest, every day</text>
+<text x="40" y="50" font-size="26" fill="#1c1a17" font-weight="400" text-anchor="start" font-family="Georgia, serif">B · Dossiê do hóspede</text>
+<text x="40" y="78" font-size="15" fill="#6b665e" font-weight="400" text-anchor="start">Unidade de trabalho: uma estadia   ·   Entrada: o painel do hotel, todos os hóspedes, todos os dias</text>
 <line x1="40" y1="98" x2="1400" y2="98" stroke="#cfc8bd" stroke-width="1.5"/>
 <rect x="40" y="124" width="1360" height="300" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
-<text x="60" y="156" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">House board · 40 guests</text>
-<text x="310" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">Tue</text>
+<text x="60" y="156" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">Painel do hotel · 40 hóspedes</text>
+<text x="310" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">ter</text>
 <line x1="300" y1="168" x2="300" y2="414" stroke="#ece6dc" stroke-width="1"/>
-<text x="460" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">Wed</text>
+<text x="460" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">qua</text>
 <line x1="450" y1="168" x2="450" y2="414" stroke="#ece6dc" stroke-width="1"/>
-<text x="610" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">Thu</text>
+<text x="610" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">qui</text>
 <line x1="600" y1="168" x2="600" y2="414" stroke="#ece6dc" stroke-width="1"/>
-<text x="760" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">Fri</text>
+<text x="760" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">sex</text>
 <line x1="750" y1="168" x2="750" y2="414" stroke="#ece6dc" stroke-width="1"/>
-<text x="910" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">Sat</text>
+<text x="910" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">sáb</text>
 <line x1="900" y1="168" x2="900" y2="414" stroke="#ece6dc" stroke-width="1"/>
-<text x="1060" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">Sun</text>
+<text x="1060" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">dom</text>
 <line x1="1050" y1="168" x2="1050" y2="414" stroke="#ece6dc" stroke-width="1"/>
-<text x="1210" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">Mon</text>
+<text x="1210" y="156" font-size="13" fill="#6b665e" font-weight="600" text-anchor="start">seg</text>
 <line x1="1200" y1="168" x2="1200" y2="414" stroke="#ece6dc" stroke-width="1"/>
 <text x="60" y="198" font-size="14" fill="#1c1a17" font-weight="400" text-anchor="start">Okafor · 214</text>
 <rect x="306" y="186" width="138" height="14" rx="7" fill="#e8e2d8" stroke="none" stroke-width="1.5"/>
@@ -28,7 +28,7 @@
 <rect x="306" y="218" width="738" height="14" rx="7" fill="#e8e2d8" stroke="none" stroke-width="1.5"/>
 <circle cx="375.0" cy="225" r="6" fill="#9a5b13" stroke="#9a5b13" stroke-width="1.5"/>
 <rect x="48" y="242" width="1344" height="30" rx="4" fill="#fbf3e8" stroke="none" stroke-width="1.5"/>
-<text x="60" y="262" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Hartley · arr. Fri</text>
+<text x="60" y="262" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Hartley · chega sex</text>
 <rect x="756" y="250" width="588" height="14" rx="7" fill="#e8e2d8" stroke="none" stroke-width="1.5"/>
 <circle cx="1125.0" cy="257" r="6" fill="#9a5b13" stroke="#9a5b13" stroke-width="1.5"/>
 <circle cx="975.0" cy="257" r="6" fill="none" stroke="#6b665e" stroke-width="1.5"/>
@@ -44,46 +44,46 @@
 <circle cx="375.0" cy="353" r="6" fill="none" stroke="#6b665e" stroke-width="1.5"/>
 <text x="60" y="390" font-size="14" fill="#1c1a17" font-weight="400" text-anchor="start">Rossi · 102</text>
 <rect x="306" y="378" width="288" height="14" rx="7" fill="#e8e2d8" stroke="none" stroke-width="1.5"/>
-<text x="60" y="414" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start" font-style="italic">+ 33 more guests (scroll) · sorted by next flag</text>
+<text x="60" y="414" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start" font-style="italic">+ 33 hóspedes (role) · ordenados pelo próximo alerta</text>
 <path d="M720 432 L720 462" stroke="#9a5b13" stroke-width="2" fill="none" marker-end="url(#a)"/>
 <rect x="40" y="470" width="1360" height="400" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
 <text x="64" y="510" font-size="26" fill="#1c1a17" font-weight="400" text-anchor="start" font-family="Georgia, serif">James &amp; Claire Hartley</text>
-<text x="64" y="536" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">Fri–Tue · 4 nights · second stay (June 2024) · email</text>
+<text x="64" y="536" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">sex–ter · 4 noites · segunda estadia (jun 2024) · e-mail</text>
 <rect x="64" y="558" width="300" height="288" rx="6" fill="#f1ede6" stroke="none" stroke-width="1.5"/>
-<text x="80" y="586" font-size="15" fill="#1c1a17" font-weight="600" text-anchor="start">What we know</text>
-<text x="80" y="620" font-size="14" fill="#1c1a17" font-weight="400" text-anchor="start">Prefers quiet, intimate</text>
-<text x="80" y="638" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Guest request</text>
-<text x="80" y="670" font-size="14" fill="#1c1a17" font-weight="400" text-anchor="start">Boat under €1,000</text>
-<text x="80" y="688" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Guest request</text>
-<text x="80" y="720" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="start">10th anniversary · Sun</text>
-<text x="80" y="738" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Sofia’s note (added)</text>
-<text x="80" y="820" font-size="14" fill="#9a5b13" font-weight="400" text-anchor="start">+ Add what you know</text>
-<text x="390" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">Fri</text>
+<text x="80" y="586" font-size="15" fill="#1c1a17" font-weight="600" text-anchor="start">O que sabemos</text>
+<text x="80" y="620" font-size="14" fill="#1c1a17" font-weight="400" text-anchor="start">Prefere tranquilo, íntimo</text>
+<text x="80" y="638" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Pedido do hóspede</text>
+<text x="80" y="670" font-size="14" fill="#1c1a17" font-weight="400" text-anchor="start">Barco até €1.000</text>
+<text x="80" y="688" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Pedido do hóspede</text>
+<text x="80" y="720" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="start">10 anos de casados · dom</text>
+<text x="80" y="738" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Nota da Sofia (adicionada)</text>
+<text x="80" y="820" font-size="14" fill="#9a5b13" font-weight="400" text-anchor="start">+ Adicione o que você sabe</text>
+<text x="390" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">sex</text>
 <rect x="390" y="592" width="184" height="90" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
 <text x="404" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Transfer 14:20</text>
-<text x="404" y="642" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Confirmed</text>
-<text x="590" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">Sat</text>
+<text x="404" y="642" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Confirmado</text>
+<text x="590" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">sáb</text>
 <rect x="590" y="592" width="184" height="90" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
-<text x="604" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Dinner 20:30 · Spa ?</text>
-<text x="604" y="642" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Spa: waiting</text>
-<text x="790" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">Sun</text>
+<text x="604" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Jantar 20:30 · Spa ?</text>
+<text x="604" y="642" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Spa: aguardando</text>
+<text x="790" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">dom</text>
 <rect x="790" y="592" width="184" height="232" rx="6" fill="#fff" stroke="#9a5b13" stroke-width="2.5"/>
-<text x="804" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Sunset boat</text>
-<text x="804" y="642" font-size="12" fill="#9a5b13" font-weight="400" text-anchor="start">Needs you</text>
-<text x="804" y="674" font-size="13" fill="#1c1a17" font-weight="400" text-anchor="start">A · Shared €700</text>
-<text x="804" y="694" font-size="13" fill="#1c1a17" font-weight="600" text-anchor="start">B · Private €1,400 ★</text>
-<text x="804" y="714" font-size="12" fill="#9a5b13" font-weight="400" text-anchor="start">Hold ends Thu 18:00</text>
+<text x="804" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Barco ao pôr do sol</text>
+<text x="804" y="642" font-size="12" fill="#9a5b13" font-weight="400" text-anchor="start">Precisa de você</text>
+<text x="804" y="674" font-size="13" fill="#1c1a17" font-weight="400" text-anchor="start">A · Compartilhado €700</text>
+<text x="804" y="694" font-size="13" fill="#1c1a17" font-weight="600" text-anchor="start">B · Privativo €1.400 ★</text>
+<text x="804" y="714" font-size="12" fill="#9a5b13" font-weight="400" text-anchor="start">Pré-reserva vence qui 18:00</text>
 <rect x="804" y="732" width="156" height="34" rx="6" fill="#f1ede6" stroke="none" stroke-width="1.5"/>
-<text x="814" y="754" font-size="13" fill="#1c1a17" font-weight="400" text-anchor="start">Draft message ▸</text>
+<text x="814" y="754" font-size="13" fill="#1c1a17" font-weight="400" text-anchor="start">Rascunho ▸</text>
 <rect x="804" y="776" width="156" height="38" rx="6" fill="#1c1a17" stroke="#1c1a17" stroke-width="1.5"/>
-<text x="814" y="800" font-size="13" fill="#fff" font-weight="600" text-anchor="start">Send to guest</text>
-<text x="990" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">Mon</text>
+<text x="814" y="800" font-size="13" fill="#fff" font-weight="600" text-anchor="start">Enviar ao hóspede</text>
+<text x="990" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">seg</text>
 <rect x="990" y="592" width="184" height="90" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
 <text x="1004" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">—</text>
 <text x="1004" y="642" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start"></text>
-<text x="1190" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">Tue</text>
+<text x="1190" y="580" font-size="14" fill="#6b665e" font-weight="600" text-anchor="start">ter</text>
 <rect x="1190" y="592" width="184" height="90" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
-<text x="1204" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Departure</text>
+<text x="1204" y="620" font-size="14" fill="#1c1a17" font-weight="600" text-anchor="start">Partida</text>
 <text x="1204" y="642" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start"></text>
-<text x="390" y="854" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start" font-style="italic">The decision lives on the day it affects; the anniversary also reshapes Sat (spa) and Sun.</text>
+<text x="390" y="854" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start" font-style="italic">A decisão mora no dia que ela afeta; o aniversário também muda sáb (spa) e dom.</text>
 <metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0ZDc4OWRmZS00NzAyLTRhOGUtOTlhNi04OGM1YzRhY2M3Y2MAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKAAdLrroRBEeKxdM6wqMrEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4Zjg2NDkxNy0xODk1LTRhMWYtODA5NC1kYjdlMGU0OGQzOTZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo8THRsOARWHePI09m7nXzFgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggBE8pkZv0XMP1/ye9+OGjMbSKwxTu38Q7BHZD54CJjcakZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaO30WdZLcEkk2dn1iqoDMbUAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINBcV3Q/N4SKisKElUxZH4LC4xgbfWY855JL5MhyY5y0ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSTGZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjRkNzg5ZGZlLTQ3MDItNGE4ZS05OWE2LTg4YzVjNGFjYzdjYy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjU0NjY5NDYzLWQ5NzUtNDQ1Yy1iZWM4LTAyOGFjMzFlYTgzZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAETymRm/Rcw/X/J7344aMxtIrDFO7fxDsEdkPngImNxqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg/n0hEaX+npFOokDNbpLwZRKbfxCzPGn0mKluuMP64B+iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggdcD4Ar5z08ed4Ff75qHxNOFLtoR829UBBqFmGbr4CSB0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQCwGn6OCvHmcx3voJtYQlI2HE1coNXdB4Tmto5lHNPJVygE8Q575Kcsak8StC5tASz2AArqQQA0CKp+a47go4Uo=</c2pa:manifest></metadata></svg>

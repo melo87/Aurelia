@@ -8,80 +8,80 @@ interface Concept {
 
 const concepts: Concept[] = [
   {
-    key: 'A', name: 'Decision queue', unit: 'A decision', entry: '“Needs you”',
+    key: 'A', name: 'Fila de decisões', unit: 'Uma decisão', entry: '“Precisa de você”',
     img: '/concepts/concept-a-decision-queue.svg',
     how: [
-      'The shift opens on a short list of decisions, not guests. Only what needs judgment rises; what Aurelia handled and what it is waiting on sit as two collapsed lines.',
-      'The order is a rule written on screen: due within 2 hours first, then by risk, then by time left. Each item says why it is there and when it must be decided.',
-      'Opening an item turns the screen into a decision sheet: why it reached her, the options and the rule each triggers, the recommendation with its source, Add what you know, the draft, and a Send button that states its consequence.',
-      'Once sent, the item leaves the queue and Aurelia’s plan takes its place.',
+      'O turno abre com uma lista curta de decisões, não de hóspedes. Só sobe o que exige julgamento; o que a Aurelia resolveu e o que ela está aguardando ficam em duas linhas recolhidas.',
+      'Segurança vem primeiro; o resto segue o último momento em que ainda dá para resolver. Cada item diz por que está ali e até quando precisa ser decidido.',
+      'Abrir um item transforma a tela em uma ficha de decisão: por que chegou até ela, as opções e a regra que cada uma aciona, a sugestão com a fonte, Adicione o que você sabe, o rascunho e um botão Enviar que diz a consequência.',
+      'Depois do envio, o item sai da fila e o plano da Aurelia entra no lugar.',
     ],
     best: [
-      'Volume is high and most decisions are independent (40 guests, about 6 exceptions a shift).',
-      'The concierge’s scarce resource is attention, and “what needs me now?” is the first question.',
+      'O volume é alto e a maioria das decisões é independente (40 hóspedes, cerca de 6 exceções por turno).',
+      'O recurso escasso da concierge é a atenção, e “o que precisa de mim agora?” é a primeira pergunta.',
     ],
     weak: [
-      'A decision depends on the rest of the stay: the queue slices one guest into separate items.',
-      'Guests with no exception are invisible, which can feel like losing touch with the house.',
+      'Uma decisão depende do resto da estadia: a fila fatia um hóspede em itens separados.',
+      'Hóspedes sem exceção ficam invisíveis, o que pode dar a sensação de perder o pulso do hotel.',
     ],
   },
   {
-    key: 'B', name: 'Guest dossier', unit: 'A stay', entry: 'Every guest, every day',
+    key: 'B', name: 'Dossiê do hóspede', unit: 'Uma estadia', entry: 'Todos os hóspedes, todos os dias',
     img: '/concepts/concept-b-guest-dossier.svg',
     how: [
-      'A board of all 40 guests as rows over the next 7 days. Each stay is a bar; flags sit on the day they affect (filled = needs you, outline = Aurelia is on it).',
-      'Opening a guest shows the dossier: What we know, with sources, beside the stay as a day-by-day itinerary.',
-      'The boat decision lives inside Sunday. Adding the anniversary updates Sunday and Saturday’s spa at once.',
+      'Um painel com os 40 hóspedes em linhas ao longo dos próximos 7 dias. Cada estadia é uma barra; os alertas ficam no dia que afetam (cheio = precisa de você, contorno = a Aurelia está cuidando).',
+      'Abrir um hóspede mostra o dossiê: O que sabemos, com fontes, ao lado da estadia como roteiro dia a dia.',
+      'A decisão do barco mora dentro do domingo. Adicionar o aniversário atualiza o domingo e o spa de sábado de uma vez.',
     ],
     best: [
-      'Few guests, high touch: a small property or a butler with 8–12 VIPs.',
-      'Requests are linked across days: an anniversary weekend, a wedding party.',
+      'Poucos hóspedes, muito contato: um hotel pequeno ou um mordomo com 8–12 VIPs.',
+      'Pedidos ligados entre dias: um fim de semana de aniversário, um casamento.',
     ],
     weak: [
-      'At 40 guests Sofia has to scan a grid to find the 3 things that need her.',
-      'Deadlines outside the stay (the hold ends Thursday, before they arrive) are easy to miss.',
+      'Com 40 hóspedes, a Sofia precisa varrer uma grade para achar as 3 coisas que precisam dela.',
+      'Prazos fora da estadia (a pré-reserva vence na quinta, antes de eles chegarem) passam despercebidos com facilidade.',
     ],
   },
   {
-    key: 'C', name: 'Shift briefing', unit: 'A conversation', entry: 'A written handover',
+    key: 'C', name: 'Briefing do turno', unit: 'Uma conversa', entry: 'Uma passagem de turno escrita',
     img: '/concepts/concept-c-shift-briefing.svg',
     how: [
-      'Aurelia writes the shift brief like a handover note: what needs Sofia, in order, in plain sentences, each with its source.',
-      'Sofia answers in her own words (“Lead with B. Sunday is their 10th anniversary”). Aurelia saves the fact, rewrites the draft, shows what changed, and offers next steps as replies.',
-      'She can ask anything instead of navigating.',
+      'A Aurelia escreve o briefing do turno como uma nota de passagem de turno: o que precisa da Sofia, em ordem, em frases simples, cada uma com a fonte.',
+      'A Sofia responde com as próprias palavras (“Começa pela B. Domingo eles fazem 10 anos de casados”). A Aurelia salva o fato, reescreve o rascunho, mostra o que mudou e oferece os próximos passos como respostas.',
+      'Ela pode perguntar qualquer coisa em vez de navegar.',
     ],
     best: [
-      'Handover between concierges, or a night manager covering several properties.',
-      'Ambiguous cases that need back-and-forth more than a choice between fixed options; voice or mobile.',
+      'Passagem de turno entre concierges, ou um gerente noturno cobrindo vários hotéis.',
+      'Casos ambíguos que pedem ida e volta mais do que escolher entre opções fixas; voz ou celular.',
     ],
     weak: [
-      'Comparing options and checking rules: prose hides structure, and a long thread buries the deadline.',
-      'Trust: a fluent paragraph can sound more certain than the facts behind it.',
+      'Comparar opções e checar regras: a prosa esconde a estrutura, e uma conversa longa enterra o prazo.',
+      'Confiança: um parágrafo fluente pode soar mais certo do que os fatos por trás dele.',
     ],
   },
 ];
 
 export default function Explore() {
   return (
-    <SiteFrame next={{ to: '/decide', label: 'Decide between them' }}>
+    <SiteFrame next={{ to: '/decide', label: 'Decidir entre eles' }}>
       <section className={s.intro}>
-        <div className="t-label">Explore · three concepts</div>
-        <h1 className={s.title}>Three ways to meet the same morning</h1>
+        <div className="t-label">Explorar · três conceitos</div>
+        <h1 className={s.title}>Três jeitos de encarar a mesma manhã</h1>
         <p className={s.lede}>
-          Each concept changes the unit of work and the entry point, not the style. All three obey the same scenario
-          rules (only Sofia sends; options A and B both need the guest; no hotel budget) and the same autonomy map.
+          Cada conceito muda a unidade de trabalho e o ponto de entrada, não o estilo. Os três seguem as mesmas regras do
+          cenário (só a Sofia envia; as opções A e B dependem do hóspede; sem verba do hotel) e o mesmo mapa de autonomia.
         </p>
       </section>
 
       <table className={s.matrix}>
-        <thead><tr><th /><th>A · Decision queue</th><th>B · Guest dossier</th><th>C · Shift briefing</th></tr></thead>
+        <thead><tr><th /><th>A · Fila de decisões</th><th>B · Dossiê do hóspede</th><th>C · Briefing do turno</th></tr></thead>
         <tbody>
-          <tr><th>Unit of work</th><td>A decision</td><td>A stay</td><td>A conversation</td></tr>
-          <tr><th>Entry point</th><td>What needs me now</td><td>Every guest, every day</td><td>A written handover</td></tr>
-          <tr><th>Organised by</th><td>Urgency and risk</td><td>Guest and calendar</td><td>Narrative order</td></tr>
-          <tr><th>Concierge teaches by</th><td>Add what you know, on the decision</td><td>Editing the profile</td><td>Saying it in her own words</td></tr>
-          <tr><th>Scales to 40 guests</th><td>Best</td><td>Weakest</td><td>Medium</td></tr>
-          <tr><th>Shows the whole stay</th><td>Weakest</td><td>Best</td><td>Medium</td></tr>
+          <tr><th>Unidade de trabalho</th><td>Uma decisão</td><td>Uma estadia</td><td>Uma conversa</td></tr>
+          <tr><th>Ponto de entrada</th><td>O que precisa de mim agora</td><td>Todos os hóspedes, todos os dias</td><td>Uma passagem de turno escrita</td></tr>
+          <tr><th>Organizado por</th><td>Urgência e risco</td><td>Hóspede e calendário</td><td>Ordem narrativa</td></tr>
+          <tr><th>A concierge ensina</th><td>Com Adicione o que você sabe, na decisão</td><td>Editando o perfil</td><td>Dizendo com as próprias palavras</td></tr>
+          <tr><th>Escala para 40 hóspedes</th><td>Melhor</td><td>Mais fraco</td><td>Médio</td></tr>
+          <tr><th>Mostra a estadia inteira</th><td>Mais fraco</td><td>Melhor</td><td>Médio</td></tr>
         </tbody>
       </table>
 
@@ -91,21 +91,21 @@ export default function Explore() {
             <span className={s.conceptKey}>{c.key}</span>
             <div>
               <h2 className={s.h1}>{c.name}</h2>
-              <div className={s.meta}>Unit of work: {c.unit} · Entry point: {c.entry}</div>
+              <div className={s.meta}>Unidade de trabalho: {c.unit} · Ponto de entrada: {c.entry}</div>
             </div>
           </div>
           <figure className={s.figure}>
-            <img src={c.img} alt={`Concept ${c.key}, ${c.name}: low-fidelity wireframe`} width={1440} height={900} loading="lazy" />
+            <img src={c.img} alt={`Conceito ${c.key}, ${c.name}: wireframe de baixa fidelidade`} width={1440} height={900} loading="lazy" />
           </figure>
           <div className={s.cols}>
             <div>
-              <h3 className={s.h3}>How it works</h3>
+              <h3 className={s.h3}>Como funciona</h3>
               <ul className={s.list}>{c.how.map((t) => <li key={t}>{t}</li>)}</ul>
             </div>
             <div>
-              <h3 className={s.h3}>Best when</h3>
+              <h3 className={s.h3}>Melhor quando</h3>
               <ul className={s.list}>{c.best.map((t) => <li key={t}>{t}</li>)}</ul>
-              <h3 className={s.h3}>Weak when</h3>
+              <h3 className={s.h3}>Fraco quando</h3>
               <ul className={s.list}>{c.weak.map((t) => <li key={t}>{t}</li>)}</ul>
             </div>
           </div>
