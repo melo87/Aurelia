@@ -1,6 +1,6 @@
 // Shared frame for the editorial pages: cover, Explore, Decide.
-import type { ReactNode } from 'react';
-import { NavLink, Link } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { NavLink, Link, useLocation } from 'react-router';
 import s from './Site.module.css';
 
 const links: [string, string][] = [
@@ -8,6 +8,9 @@ const links: [string, string][] = [
 ];
 
 export function SiteFrame({ children, next }: { children: ReactNode; next?: { to: string; label: string } }) {
+  // The router keeps the scroll position between pages; each editorial page starts at the top.
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <div className={s.page}>
       <header className={s.header}>

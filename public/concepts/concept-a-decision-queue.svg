@@ -8,21 +8,21 @@
 <rect x="40" y="124" width="620" height="740" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
 <text x="64" y="164" font-size="15" fill="#6b665e" font-weight="400" text-anchor="start">Terça de manhã · 40 hóspedes</text>
 <text x="64" y="200" font-size="30" fill="#1c1a17" font-weight="400" text-anchor="start" font-family="Georgia, serif">3 precisam de você</text>
-<text x="64" y="226" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start" font-style="italic">Primeiro o que vence em até 2 h, depois risco, depois tempo restante.</text>
+<text x="64" y="226" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start" font-style="italic">Segurança primeiro; depois o último momento em que ainda dá para corrigir.</text>
 <rect x="64" y="254" width="572" height="92" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
-<text x="84" y="284" font-size="17" fill="#1c1a17" font-weight="600" text-anchor="start">1  Okafor · Quarto 214</text>
-<text x="84" y="310" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">Late checkout conflita com chegada antecipada.</text>
-<text x="616" y="284" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="end">em 1 h 50 · ter 11:00</text>
+<text x="84" y="284" font-size="17" fill="#1c1a17" font-weight="600" text-anchor="start">1  Nakamura · Quarto 305</text>
+<text x="84" y="310" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">Segurança · alergia a castanhas; restaurante não confirmou protocolo.</text>
+<text x="616" y="284" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="end">em 6 h 50 · ter 16:00</text>
 <text x="616" y="332" font-size="13" fill="#6b665e" font-weight="400" text-anchor="end">Abrir →</text>
 <rect x="64" y="362" width="572" height="92" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
-<text x="84" y="392" font-size="17" fill="#1c1a17" font-weight="600" text-anchor="start">2  Nakamura · Quarto 305</text>
-<text x="84" y="418" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">Alergia a castanhas; restaurante não confirmou protocolo.</text>
-<text x="616" y="392" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="end">em 6 h 50 · ter 16:00</text>
+<text x="84" y="392" font-size="17" fill="#1c1a17" font-weight="600" text-anchor="start">2  Okafor · Quarto 214</text>
+<text x="84" y="418" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">Late checkout conflita com chegada antecipada.</text>
+<text x="616" y="392" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="end">em 1 h 50 · ter 11:00</text>
 <text x="616" y="440" font-size="13" fill="#6b665e" font-weight="400" text-anchor="end">Abrir →</text>
 <rect x="64" y="470" width="572" height="92" rx="6" fill="#fff" stroke="#9a5b13" stroke-width="2.5"/>
 <text x="84" y="500" font-size="17" fill="#1c1a17" font-weight="600" text-anchor="start">3  Hartley · chega sex</text>
 <text x="84" y="526" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">Barco de domingo: privativo esgotou, cada opção quebra uma condição.</text>
-<text x="616" y="500" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="end">em 2 dias · qui 18:00</text>
+<text x="616" y="500" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="end">em 8 h 50 · ter 18:00</text>
 <text x="616" y="548" font-size="13" fill="#6b665e" font-weight="400" text-anchor="end">Abrir →</text>
 <text x="64" y="596" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">mais 3, sem urgência  ▸</text>
 <line x1="64" y1="622" x2="636" y2="622" stroke="#cfc8bd" stroke-width="1.5"/>
@@ -33,19 +33,18 @@
 <rect x="740" y="124" width="660" height="740" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
 <text x="764" y="160" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start">← Fila · faltam 2</text>
 <text x="764" y="196" font-size="24" fill="#1c1a17" font-weight="400" text-anchor="start" font-family="Georgia, serif">Hartley · barco ao pôr do sol no domingo</text>
-<text x="764" y="222" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="start">Decidir até qui 18:00 (vence a pré-reserva da B)</text>
+<text x="764" y="222" font-size="14" fill="#9a5b13" font-weight="600" text-anchor="start">Enviar até hoje 18:00 · pré-reserva da B vence qui 18:00</text>
 <rect x="764" y="240" width="612" height="54" rx="6" fill="#f1ede6" stroke="none" stroke-width="1.5"/>
 <text x="780" y="264" font-size="14" fill="#1c1a17" font-weight="400" text-anchor="start">Por que você: duas condições conflitam (privativo vs. até €1.000).</text>
-<text x="780" y="284" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Com base em: pedido do hóspede · regras do hotel</text>
+<text x="780" y="284" font-size="12" fill="#6b665e" font-weight="400" text-anchor="start">Sugestão para a mensagem: começar pela B · com base no pedido do hóspede</text>
 <rect x="764" y="312" width="300" height="120" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
 <text x="780" y="340" font-size="17" fill="#1c1a17" font-weight="600" text-anchor="start">A · Compartilhado</text>
 <text x="780" y="366" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">€700 · cabe no orçamento · não privativo</text>
 <text x="780" y="390" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start">Hóspede confirma compartilhado</text>
-<rect x="1076" y="312" width="300" height="120" rx="6" fill="#fff" stroke="#9a5b13" stroke-width="2.5"/>
+<rect x="1076" y="312" width="300" height="120" rx="6" fill="#fff" stroke="#cfc8bd" stroke-width="1.5"/>
 <text x="1092" y="340" font-size="17" fill="#1c1a17" font-weight="600" text-anchor="start">B · Privativo</text>
 <text x="1092" y="366" font-size="14" fill="#6b665e" font-weight="400" text-anchor="start">€1.400 · €400 acima · privativo</text>
 <text x="1092" y="390" font-size="13" fill="#6b665e" font-weight="400" text-anchor="start">Hóspede autoriza €1.400</text>
-<text x="1092" y="416" font-size="13" fill="#9a5b13" font-weight="600" text-anchor="start">Começar por esta · pediram privativo</text>
 <rect x="764" y="450" width="612" height="48" rx="6" fill="#fff" stroke="#9a5b13" stroke-width="1.5" stroke-dasharray="6 5"/>
 <text x="780" y="480" font-size="14" fill="#9a5b13" font-weight="400" text-anchor="start">+ Adicione o que você sabe   “Domingo fazem 10 anos de casados”</text>
 <text x="764" y="528" font-size="15" fill="#1c1a17" font-weight="600" text-anchor="start">Rascunho para James Hartley</text>
