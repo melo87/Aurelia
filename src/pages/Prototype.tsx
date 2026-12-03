@@ -279,9 +279,13 @@ function CaseView({ note, profile, keep, setParam }: { note: boolean; profile: b
       <div className={s.options}>
         {[optA, optB].map((o) => (
           <div key={o.id} className={s.opt}>
-            <span className="t-label">Opção {o.id}</span>
-            <div className={s.optName}>{o.name}</div>
-            <div className={s.price}>{eur(o.priceEur)}</div>
+            <div className={s.optTop}>
+              <div>
+                <span className="t-label">Opção {o.id}</span>
+                <div className={s.optName}>{o.name}</div>
+              </div>
+              <div className={s.price}>{eur(o.priceEur)}</div>
+            </div>
             <dl className={s.facts}>
               <dt>Orçamento</dt><dd>{o.priceEur <= budgetCapEur ? `Dentro da preferência de ${eur(budgetCapEur)}` : `${eur(o.priceEur - budgetCapEur)} acima da preferência de ${eur(budgetCapEur)}`}</dd>
               <dt>Privacidade</dt><dd>{o.isPrivate ? 'Privativo · só os dois' : 'Compartilhado · até 12 pessoas'}</dd>

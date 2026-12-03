@@ -12,8 +12,8 @@ const concepts: Concept[] = [
     img: '/concepts/concept-a-decision-queue.svg',
     how: [
       'O turno abre com uma lista curta de decisões, não de hóspedes. Só sobe o que exige julgamento; o que a Aurelia resolveu e o que ela está aguardando ficam em duas linhas recolhidas.',
-      'A ordem é uma regra escrita na tela: primeiro o que vence em até 2 horas, depois por risco, depois por tempo restante. Cada item diz por que está ali e até quando precisa ser decidido.',
-      'Abrir um item transforma a tela em uma ficha de decisão: por que chegou até ela, as opções e a regra que cada uma aciona, a recomendação com a fonte, Adicione o que você sabe, o rascunho e um botão Enviar que diz a consequência.',
+      'Segurança vem primeiro; o resto segue o último momento em que ainda dá para resolver. Cada item diz por que está ali e até quando precisa ser decidido.',
+      'Abrir um item transforma a tela em uma ficha de decisão: por que chegou até ela, as opções e a regra que cada uma aciona, a sugestão com a fonte, Adicione o que você sabe, o rascunho e um botão Enviar que diz a consequência.',
       'Depois do envio, o item sai da fila e o plano da Aurelia entra no lugar.',
     ],
     best: [

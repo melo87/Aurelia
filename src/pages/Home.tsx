@@ -19,17 +19,17 @@ export default function Home() {
         <div>
           <div className={s.num}>1</div>
           <h2 className={s.h2}>Mostrar só o que exige julgamento</h2>
-          <p>Três itens precisam da Sofia nesta manhã, em uma ordem definida por uma regra que ela consegue ler. As 31 coisas que a Aurelia resolveu durante a noite ficam a um clique.</p>
+          <p>Três decisões precisam da Sofia hoje: segurança primeiro, depois o que deixa de ter conserto antes. As 31 tarefas que a Aurelia concluiu durante a noite ficam a um clique.</p>
         </div>
         <div>
           <div className={s.num}>2</div>
-          <h2 className={s.h2}>Deixar que ela ensine o que a IA não tem como saber</h2>
-          <p>A Sofia lembra que é o aniversário de 10 anos de casamento deles. Ela diz isso uma vez; a recomendação e a mensagem mudam. O orçamento, não.</p>
+          <h2 className={s.h2}>Deixar que ela oriente a IA com o que só ela sabe</h2>
+          <p>A Sofia lembra que é o aniversário de 10 anos de casamento deles. A sugestão e a mensagem mudam; o orçamento, não. Ela muda a abordagem da Aurelia e decide se o fato fica no perfil.</p>
         </div>
         <div>
           <div className={s.num}>3</div>
-          <h2 className={s.h2}>Devolver o trabalho com um plano visível</h2>
-          <p>Depois do envio, a Aurelia mostra quem é responsável por cada próximo passo, quando ele acontece e exatamente quando a Sofia vai ser chamada de novo.</p>
+          <h2 className={s.h2}>Devolver o trabalho para a Aurelia</h2>
+          <p>Depois do envio, três respostas: o que está pendente, o que a Aurelia está fazendo e quando a Sofia volta a agir. O resto do plano fica recolhido.</p>
         </div>
       </section>
 
