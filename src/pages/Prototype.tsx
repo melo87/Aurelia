@@ -590,7 +590,7 @@ const NOTES: Record<Step, [string, string][]> = {
     ['Opções equivalentes parecem equivalentes', 'A e B têm a mesma estrutura e o mesmo peso. Nenhuma é selecionável aqui: quem escolhe o passeio é o hóspede. O que a Sofia decide é como apresentar.'],
     ['A sugestão é uma estratégia, com fonte', 'A Aurelia sugere como apresentar e diz em que se baseou. A Sofia muda a abordagem na mensagem, onde vê o efeito.'],
     ['A Sofia escreve com as próprias palavras', 'O campo começa vazio. Este protótipo só interpreta a nota do aniversário; para agilizar a apresentação, a barra escura da demo pode digitá-la, fora do produto.'],
-    ['Usar e guardar são decisões diferentes', 'O aniversário entra no caso com um clique. Salvar no perfil é um segundo gesto, opcional, porque fica para toda a equipe e para as próximas estadias. O painel diz o que muda e o que não muda.'],
+    ['Usar e guardar são decisões diferentes', 'O aniversário entra no caso com um clique. Salvar no perfil é um segundo gesto, opcional, porque fica para toda a equipe e para as próximas estadias. O painel diz o que muda e o que não muda. Em produção, o perfil guardaria a data do casamento, não “domingo”, com a fonte e quem pode usar.'],
   ],
   draft: [
     ['Mudar a abordagem e ver o efeito', 'Começar pela A ou pela B, mencionar o aniversário ou guardar como surpresa: cada escolha reescreve a mensagem na hora. As sugestões da Aurelia vêm marcadas, nunca como etapa obrigatória.'],
@@ -600,9 +600,9 @@ const NOTES: Record<Step, [string, string][]> = {
     ['Interface em português, mensagem em inglês', 'A Sofia trabalha em português; os Hartley escreveram em inglês, então o rascunho segue o idioma deles.'],
   ],
   plan: [
-    ['Três perguntas, não uma agenda', 'O que está pendente, o que a Aurelia está fazendo e quando a Sofia volta a agir. O resto do plano fica recolhido.'],
-    ['Enviar não é decidir', 'Confirmações e lembretes voltam só para a Sofia revisar e enviar. Ela só volta a decidir em dois casos, marcados em cobre.'],
-    ['As regras valem depois do envio', 'A Aurelia nunca reserva a B sem autorização por escrito, só libera a pré-reserva depois que o hóspede escolhe a A e não muda o pedido do spa por conta própria.'],
+    ['Três perguntas, não uma agenda', 'O que está pendente, o que a Aurelia está fazendo e quando a Sofia volta a agir. Toda volta da Sofia aparece no resumo; o plano recolhido só detalha como a Aurelia chega lá.'],
+    ['Enviar não é decidir', 'Confirmações, lembretes e pedidos de autorização voltam só para a Sofia revisar e enviar. Ela volta a decidir quando surge uma escolha nova, marcada em cobre. O que é só informação, como o spa confirmado, não a chama: fica em “A Aurelia está cuidando”.'],
+    ['As regras valem depois do envio', 'A Aurelia nunca reserva a B sem autorização por escrito, e autorizar não garante a vaga: antes de reservar qualquer opção, ela confirma que segue disponível nas condições combinadas, e se não seguir, volta para a Sofia. Só libera a pré-reserva depois que o hóspede escolhe a A e não muda o pedido do spa por conta própria.'],
     ['O controle fica com a pessoa', '“Assumir este caso” faz a Aurelia parar de agir nos Hartley e só preparar rascunhos.'],
   ],
 };

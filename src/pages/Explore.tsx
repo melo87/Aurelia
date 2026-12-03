@@ -31,7 +31,7 @@ const concepts: Concept[] = [
     how: [
       'Um painel com os 40 hóspedes em linhas ao longo dos próximos 7 dias. Cada estadia é uma barra; os alertas ficam no dia que afetam (cheio = precisa de você, contorno = a Aurelia está cuidando).',
       'Abrir um hóspede mostra o dossiê: O que sabemos, com fontes, ao lado da estadia como roteiro dia a dia.',
-      'A decisão do barco mora dentro do domingo. Adicionar o aniversário atualiza o domingo e o spa de sábado de uma vez.',
+      'A decisão do barco mora dentro do domingo. Adicionar o aniversário dá contexto ao domingo e ao spa de sábado de uma vez; mudar o tratamento continua sendo decisão da concierge.',
     ],
     best: [
       'Poucos hóspedes, muito contato: um hotel pequeno ou um mordomo com 8–12 VIPs.',
@@ -47,7 +47,7 @@ const concepts: Concept[] = [
     img: '/concepts/concept-c-shift-briefing.svg',
     how: [
       'A Aurelia escreve o briefing do turno como uma nota de passagem de turno: o que precisa da Sofia, em ordem, em frases simples, cada uma com a fonte.',
-      'A Sofia responde com as próprias palavras (“Começa pela B. Domingo eles fazem 10 anos de casados”). A Aurelia salva o fato, reescreve o rascunho, mostra o que mudou e oferece os próximos passos como respostas.',
+      'A Sofia responde com as próprias palavras (“Começa pela B. Domingo eles fazem 10 anos de casados”). A Aurelia usa o fato neste caso, reescreve o rascunho, mostra o que mudou e oferece os próximos passos como respostas, entre eles guardar no perfil.',
       'Ela pode perguntar qualquer coisa em vez de navegar.',
     ],
     best: [
