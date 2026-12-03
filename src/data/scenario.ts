@@ -327,7 +327,7 @@ export const plan: PlanItem[] = [
   ] },
   { id: 'spa', title: 'Tratamento no spa', waitingOn: 'Aguardando Thermae Spa', branches: [
     { when: 'Agora', then: 'Cobrando a cada 3 h o tratamento que eles pediram.' },
-    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia reserva o mesmo tratamento no spa do hotel, na mesma faixa de preço, e avisa você.' },
+    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e avisa você. Trocar o tratamento ou o lugar muda a experiência, então só com a sua decisão.' },
   ] },
   { id: 'hold', title: 'Pré-reserva da opção B', waitingOn: 'Aguardando o operador', branches: [
     { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00.' },

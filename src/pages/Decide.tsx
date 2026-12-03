@@ -16,7 +16,7 @@ const rows: [string, string, string, string, string][] = [
 
 const autonomy: [string, string, string][] = [
   ['Age', 'Contatar fornecedores, checar disponibilidade, insistir a cada 3 h, reservar serviços de rotina dentro do que o hóspede pediu, fazer e pedir extensão de uma pré-reserva sem custo.', 'Reversível, sem compromisso além do que o hóspede pediu.'],
-  ['Age e avisa', 'Reservar o mesmo tratamento no spa do hotel se o fornecedor não responder até qua 12:00; ordenar a fila.', 'O plano mudou, então a concierge deve saber, mas nada depende dela.'],
+  ['Age e avisa', 'Ordenar a fila. Se o spa seguir sem resposta, continuar cobrando e avisar a concierge; trocar o tratamento ou o lugar é decisão dela.', 'Ordem e atraso são informação. Mudar a experiência do hóspede não é rotina.'],
   ['Propõe', 'Como apresentar as alternativas, o tom, todo rascunho para o hóspede. Salvar um fato no perfil só quando a concierge pede.', 'Decisões de relacionamento. Só a concierge envia.'],
   ['Hóspede decide', 'Reservar a A (compartilhado em vez de privativo) ou a B (€1.400, acima da preferência de €1.000).', 'Muda o que eles pediram, ou gasta além do que preferem.'],
   ['Nunca', 'Descontos, upgrades ou extras para cobrir a diferença de €400.', 'Não existe verba discricionária do hotel.'],
@@ -47,7 +47,7 @@ export default function Decide() {
         <div>
           <h2 className={s.h3}>Por que A</h2>
           <ul className={s.list}>
-            <li>O briefing descreve supervisão por exceção: a Aurelia opera, a concierge acompanha cerca de 40 hóspedes e intervém quando precisa. A unidade desse trabalho é a decisão, não o hóspede nem a conversa.</li>
+            <li>Neste cenário, escolhi a decisão como unidade principal de trabalho. O briefing descreve supervisão por exceção: a Aurelia opera, a concierge acompanha cerca de 40 hóspedes e intervém quando precisa. É uma hipótese de produto, não uma regra: com outro volume ou outro tipo de pedido, a escolha muda (ao lado).</li>
             <li>O recurso escasso é a atenção, não a informação. A primeira tela precisa responder “o que precisa de mim hoje?” sem leitura.</li>
             <li>O contexto que muda este caso, o aniversário, não está em sistema nenhum: está na memória da Sofia. Nenhum dos três conceitos o mostraria. A fila põe o lugar de dizê-lo dentro da decisão, onde o efeito aparece na hora.</li>
           </ul>
