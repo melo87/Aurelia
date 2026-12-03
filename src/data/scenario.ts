@@ -261,36 +261,33 @@ export type Lead = 'B' | 'A';
 export type Tone = 'mention' | 'surprise';
 
 const P = (id: string, ...parts: DraftPart[]): DraftParagraph => ({ id, parts });
-const holdLine = ' for €1,400. This is above the €1,000 you mentioned, so we would only book it with your explicit approval. We are holding it for you, free of charge, until Thursday at 18:00.';
 
-/** Builds the message from the approach Sofia chose. Aurelia's suggestion: lead with B, mention it. */
+/** Builds the message from the approach Sofia chose. Aurelia's suggestion: lead with B, mention it.
+ *  Written as a concierge would: short, warm, only what the guests need to decide. */
 export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; lead: Lead }): DraftParagraph[] {
   const mention = note && tone === 'mention';
   const welcome = mention
-    ? P('welcome', { text: 'We are delighted to welcome you back to Palazzo Lumen on Friday, ' },
-        { text: 'and we have not forgotten that Sunday marks your tenth wedding anniversary. Congratulations from all of us.', added: true })
-    : P('welcome', { text: 'We are delighted to welcome you back to Palazzo Lumen on Friday.' });
-  const optB = mention
-    ? P('optB', { text: 'A private sunset cruise aboard a classic wooden launch, just the two of you, ' },
-        { text: 'a quiet way to mark the evening,', added: true }, { text: holdLine })
-    : P('optB', { text: 'A private sunset cruise aboard a classic wooden launch, just the two of you,' + holdLine });
-  const optA = P('optA', { text: 'A shared sunset cruise for €700, within your budget, with up to ten other guests on board.' });
-  const intro = P('intro', { text: lead === 'B'
-    ? 'For Sunday, the private sunset excursion we first looked at is no longer available, so we would like to offer you two alternatives:'
-    : 'For Sunday, the private sunset excursion we first looked at is no longer available. The closest option within your budget is a shared cruise, and there is also a private alternative:' });
+    ? P('welcome', { text: 'We look forward to welcoming you back on Friday' },
+        { text: ', and wish you a very happy tenth anniversary on Sunday.', added: true })
+    : P('welcome', { text: 'We look forward to welcoming you back on Friday.' });
+  const optB = P('optB',
+    { text: 'A private sunset cruise' },
+    ...(mention ? [{ text: ' on your anniversary evening', added: true }] : []),
+    { text: ', just the two of you, at €1,400. As this is above the €1,000 you mentioned, we would book it only with your written approval. We are holding it for you, free of charge, until Thursday at 18:00.' });
+  const optA = P('optA', { text: 'A shared sunset cruise at €700, within your budget, with up to ten other guests on board. If you prefer this one, a short reply is all we need to confirm it.' });
   return [
-    P('greeting', { text: 'Dear Mr. and Mrs. Hartley,' }),
+    P('greeting', { text: 'Dear Mr and Mrs Hartley,' }),
     welcome,
-    P('status', { text: 'Your airport transfer and Saturday dinner are confirmed. We are finalizing your spa treatment and will be in touch shortly.' }),
-    intro,
+    P('status', { text: 'Your airport transfer and Saturday dinner are arranged, and we will be in touch about your spa treatment.' }),
+    P('intro', { text: 'The private sunset cruise you asked about is not available on Sunday. We would be glad to offer one of these instead:' }),
     ...(lead === 'B' ? [optB, optA] : [optA, optB]),
-    P('close', { text: 'Please let us know which you prefer, and we will take care of the rest.' }),
+    P('close', { text: 'Simply let us know which you would prefer.' }),
     P('signature', { text: 'Warm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' }),
   ];
 }
 
 export const draft = {
-  subject: 'Your Sunday sunset excursion',
+  subject: 'Sunday evening on the water',
   to: 'James Hartley',
   // "Keep it a surprise": neutral message, plus an internal note for arrival.
   surpriseNote: 'Nota de chegada para a recepção: 10 anos de casamento no domingo. Não mencionar antes de domingo.',

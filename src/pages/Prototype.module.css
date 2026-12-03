@@ -222,3 +222,7 @@
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .toast { animation: toastIn var(--dur-2) var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) { .enter, .toast { animation: none; } }
+
+/* Demo-only message: styled like the story bar, outside the product */
+.demoToast { background: var(--color-ink); font-size: var(--text-meta); }
+.btn:disabled { opacity: 0.5; cursor: default; }

@@ -18,7 +18,11 @@ type Step = 'discover' | 'case' | 'draft' | 'plan';
 const eur = (n: number) => `€${n.toLocaleString('pt-BR')}`;
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const clock: Record<Step, string> = { discover: '09:10', case: '09:18', draft: '09:22', plan: '09:24' };
+// Demo script. The prototype only interprets this one fact (the anniversary); it does not pretend to
+// understand arbitrary text. The story bar can type it in for a reviewer, outside the product.
 const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
+const isAnniversaryNote = (t: string) => /anivers|anniversar|10 anos|dez anos|casad/i.test(t);
+type Edit = { text: string; base: string }; // base = Aurelia's text when Sofia edited it
 const hartley = exceptions.find((e) => e.guestId === 'hartley')!;
 
 const hhmm = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
@@ -41,7 +45,7 @@ const placeOf = (guestId: string) => {
 const decisions = (n: number) => (n === 0 ? 'Nenhuma decisão para hoje' : n === 1 ? '1 decisão para hoje' : `${n} decisões para hoje`);
 
 /* ─── Story bar: outside the product, lets a reviewer jump between moments ─── */
-function StoryBar({ step, notesOn, onNotes }: { step: Step; notesOn: boolean; onNotes: () => void }) {
+function StoryBar({ step, notesOn, onNotes, onFillNote }: { step: Step; notesOn: boolean; onNotes: () => void; onFillNote?: () => void }) {
   const items: [Step, string, string][] = [
     ['discover', '1', 'Entender'], ['case', '2', 'Intervir'], ['plan', '3', 'Continuar'],
   ];
@@ -56,6 +60,7 @@ function StoryBar({ step, notesOn, onNotes }: { step: Step; notesOn: boolean; on
           </Link>
         ))}
       </nav>
+      {onFillNote && <button className={s.storyNotes} onClick={onFillNote}>Digitar a nota do roteiro</button>}
       <button className={`${s.storyNotes} ${notesOn ? s.storyOn : ''}`} onClick={onNotes} aria-pressed={notesOn}>Notas de design <kbd className={s.kbdDark}>A</kbd></button>
       <Link to="/" className={s.storyLink}>Sobre este trabalho</Link>
     </div>
@@ -236,9 +241,11 @@ function Deadline() {
 /* ─── Moment 2 · Intervene: the case ──────────────────────────────────────── */
 type SetParam = (p: Record<string, string | null>) => void;
 
-function CaseView({ note, profile, keep, setParam }: { note: boolean; profile: boolean; keep: string; setParam: SetParam }) {
+function CaseView({ note, profile, keep, setParam, text, setText, noteText, onSubmitNote }: {
+  note: boolean; profile: boolean; keep: string; setParam: SetParam;
+  text: string; setText: (v: string) => void; noteText: string; onSubmitNote: () => void;
+}) {
   const [optA, optB] = boatOptions;
-  const [text, setText] = useState('');
   const rec = note ? recommendation.after : recommendation.before;
 
   return (
@@ -315,7 +322,7 @@ function CaseView({ note, profile, keep, setParam }: { note: boolean; profile: b
             <button className={s.textBtn} onClick={() => setParam({ note: null, profile: null, tone: null })}>Remover</button>
           </div>
           <div className={s.factLine}><span className={s.b}>{anniversaryFact.label}</span> · {anniversaryFact.value}</div>
-          <div className={s.meta}>Fonte: {anniversaryFact.source}</div>
+          <div className={s.meta}>Fonte: sua nota · “{noteText}”</div>
           <div className={s.changes}>
             <div>
               <span className="t-label">Muda</span>
@@ -342,12 +349,11 @@ function CaseView({ note, profile, keep, setParam }: { note: boolean; profile: b
           </div>
         </div>
       ) : (
-        <form className={s.teach} onSubmit={(ev) => { ev.preventDefault(); if (text.trim()) setParam({ note: '1' }); }}>
+        <form className={s.teach} onSubmit={(ev) => { ev.preventDefault(); onSubmitNote(); }}>
           <label htmlFor="know">Adicione o que você sabe</label>
           <input id="know" className={s.input} value={text} onChange={(ev) => setText(ev.target.value)}
-            onFocus={() => { if (!text) setText(NOTE_TEXT); }}
             placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" />
-          <button className={s.btn} type="submit">Usar neste caso</button>
+          <button className={s.btn} type="submit" disabled={!text.trim()}>Usar neste caso</button>
           <span className={s.teachHint}>A Aurelia só sabe o que está no pedido e no perfil. Salvar no perfil é uma decisão à parte.</span>
         </form>
       )}
@@ -386,19 +392,22 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-function Paragraph({ p, edited, onEdit, onRevert }: {
-  p: DraftParagraph; edited?: string; onEdit: (v: string) => void; onRevert: () => void;
+function Paragraph({ p, edit, onEdit, onRevert }: {
+  p: DraftParagraph; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
-  const value = edited ?? flat(p);
+  const current = flat(p);
+  const isEdited = !!edit && edit.text !== edit.base;
+  const value = isEdited ? edit!.text : current;
+  // Sofia's words win, but if Aurelia's text changed underneath (new approach), say so and offer the new one.
+  const stale = isEdited && edit!.base !== current;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = '0px';
     el.style.height = `${el.scrollHeight}px`;
   }, [editing, value]);
-  const isEdited = edited !== undefined && edited !== flat(p);
 
   return (
     <div className={s.paraWrap}>
@@ -409,24 +418,25 @@ function Paragraph({ p, edited, onEdit, onRevert }: {
       ) : (
         <div className={s.paraText} role="button" tabIndex={0} aria-label="Editar este parágrafo"
           onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); setEditing(true); } }}>
-          {isEdited ? edited : p.parts.map((x, j) => x.added ? <mark key={j} className={s.added}>{x.text}</mark> : <Fragment key={j}>{x.text}</Fragment>)}
+          {isEdited ? edit!.text : p.parts.map((x, j) => x.added ? <mark key={j} className={s.added}>{x.text}</mark> : <Fragment key={j}>{x.text}</Fragment>)}
           <span className={s.editCue} aria-hidden>Editar</span>
         </div>
       )}
-      {isEdited && !editing && (
-        <span className={s.paraNote}>Editado por você · <button className={s.textBtn} onClick={onRevert}>Voltar ao texto da Aurelia</button></span>
-      )}
+      {isEdited && !editing && (stale
+        ? <span className={s.paraNote}><span className={s.copper}>Sua edição é anterior à nova abordagem</span> · <button className={s.textBtn} onClick={onRevert}>Usar o texto novo da Aurelia</button></span>
+        : <span className={s.paraNote}>Editado por você · <button className={s.textBtn} onClick={onRevert}>Voltar ao texto da Aurelia</button></span>)}
     </div>
   );
 }
 
-function DraftView({ note, tone, lead, keep, setParam, onSend }: {
+function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits }: {
   note: boolean; tone: Tone; lead: Lead; keep: string; setParam: SetParam; onSend: () => void;
+  edits: Record<string, Edit>; setEdits: (e: Record<string, Edit>) => void;
 }) {
   const paragraphs = buildDraft({ note, tone, lead });
-  const [edits, setEdits] = useState<Record<string, string>>({});
+  const edited = (p: DraftParagraph) => !!edits[p.id] && edits[p.id].text !== edits[p.id].base;
   const reduce = useReducedMotion();
-  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && edits[p.id] === undefined);
+  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !edited(p));
 
   return (
     <article className={s.case}>
@@ -458,8 +468,8 @@ function DraftView({ note, tone, lead, keep, setParam, onSend }: {
           </div>
           {paragraphs.map((p) => (
             <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.32, ease: [0.2, 0.7, 0.2, 1] }}>
-              <Paragraph key={flat(p)} p={p} edited={edits[p.id]}
-                onEdit={(v) => setEdits({ ...edits, [p.id]: v })}
+              <Paragraph p={p} edit={edits[p.id]}
+                onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p) } })}
                 onRevert={() => { const n = { ...edits }; delete n[p.id]; setEdits(n); }} />
             </motion.div>
           ))}
@@ -558,17 +568,20 @@ const NOTES: Record<Step, [string, string][]> = {
     ['Teste dos cinco segundos', 'A primeira tela responde a uma pergunta, “o que precisa de mim hoje?”: três decisões, cada uma com até quando ainda dá para resolver.'],
     ['Segurança primeiro, depois o tempo que resta para corrigir', 'Uma alergia sobe para o topo mesmo com mais tempo, porque o erro não se desfaz. O resto segue o último momento em que ainda dá para agir, que já junta urgência e possibilidade de recuperação. Não há pontuação escondida.'],
     ['Prazo de intervenção ≠ prazo do fornecedor', `A pré-reserva da B vence qui 18:00, mas o casal precisa de tempo para responder. Neste cenário supomos ${GUEST_REPLY_WINDOW_H} h, então a mensagem precisa sair hoje até 18:00. É uma hipótese do cenário, não uma regra fixa.`],
+    ['Limite desta demonstração', 'A demo acompanha o 3º item, o caso do briefing. É um recorte do protótipo, não uma orientação: na operação, a Sofia começaria pela alergia dos Nakamura e pelo late checkout.'],
     ['A rotina está presente, mas quieta', 'As 31 tarefas da noite e as 4 cobranças a fornecedores ficam a um clique. Cobre quer dizer que uma pessoa precisa agir; verde-floresta quer dizer que a Aurelia está cuidando.'],
   ],
   case: [
     ['Por que chegou até você', 'Uma frase nomeia o conflito: privativo ou dentro da preferência de €1.000. A estadia inteira cabe numa linha; o pedido original fica a um clique, com o que a Aurelia usou sublinhado.'],
     ['Opções equivalentes parecem equivalentes', 'A e B têm a mesma estrutura e o mesmo peso. Nenhuma é selecionável aqui: quem escolhe o passeio é o hóspede. O que a Sofia decide é como apresentar.'],
     ['A sugestão é uma estratégia, com fonte', 'A Aurelia sugere como apresentar e diz em que se baseou. A Sofia muda a abordagem na mensagem, onde vê o efeito.'],
+    ['A Sofia escreve com as próprias palavras', 'O campo começa vazio. Este protótipo só interpreta a nota do aniversário; para agilizar a apresentação, a barra escura da demo pode digitá-la, fora do produto.'],
     ['Usar e guardar são decisões diferentes', 'O aniversário entra no caso com um clique. Salvar no perfil é um segundo gesto, opcional, porque fica para toda a equipe e para as próximas estadias. O painel diz o que muda e o que não muda.'],
   ],
   draft: [
     ['Mudar a abordagem e ver o efeito', 'Começar pela A ou pela B, mencionar o aniversário ou guardar como surpresa: cada escolha reescreve a mensagem na hora. As sugestões da Aurelia vêm marcadas, nunca como etapa obrigatória.'],
-    ['Editar no lugar', 'Qualquer parágrafo vira texto editável com um clique. As edições da Sofia sobrevivem a uma troca de abordagem e podem voltar ao texto da Aurelia.'],
+    ['Editar no lugar', 'Qualquer parágrafo vira texto editável com um clique. As edições da Sofia continuam ao voltar ao caso, ao trocar a abordagem e ao desfazer o envio.'],
+    ['A palavra da Sofia vence, mas não em silêncio', 'Se ela editou um parágrafo e depois muda a abordagem, a edição fica e o parágrafo avisa que é anterior à mudança, com um clique para usar o texto novo da Aurelia.'],
     ['Só a concierge envia', 'O botão nomeia o destinatário, e a linha ao lado diz o que o envio põe em movimento. O desfazer fica aberto por 10 segundos.'],
     ['Interface em português, mensagem em inglês', 'A Sofia trabalha em português; os Hartley escreveram em inglês, então o rascunho segue o idioma deles.'],
   ],
@@ -605,6 +618,17 @@ export default function Prototype() {
   const keep = ['note', 'profile', 'tone', 'lead'].map((k) => (params.get(k) ? `&${k}=${params.get(k)}` : '')).join('');
   const [toast, setToast] = useState<number | null>(null);
   const [notesOn, setNotesOn] = useState(false);
+  // Session state shared across moments, so going back to the case or undoing the send keeps Sofia's work.
+  const [noteInput, setNoteInput] = useState('');
+  const [noteText, setNoteText] = useState('');
+  const [edits, setEdits] = useState<Record<string, Edit>>({});
+  const [demoMsg, setDemoMsg] = useState(false);
+  const submitNote = () => {
+    const t = noteInput.trim();
+    if (!t) return;
+    if (!isAnniversaryNote(t)) { setDemoMsg(true); return; }
+    setNoteText(t); setDemoMsg(false); setParam({ note: '1' });
+  };
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       const el = ev.target as HTMLElement;
@@ -640,21 +664,28 @@ export default function Prototype() {
 
   return (
     <div className={s.page}>
-      <StoryBar step={step} notesOn={notesOn} onNotes={() => setNotesOn(!notesOn)} />
+      <StoryBar step={step} notesOn={notesOn} onNotes={() => setNotesOn(!notesOn)}
+        onFillNote={step === 'case' && !note ? () => { setNoteInput(NOTE_TEXT); setDemoMsg(false); document.getElementById('know')?.focus(); } : undefined} />
       <div className={s.app}>
         <AppNav />
         {step === 'discover' ? <div className={s.enter}><Discover /></div> : (
           <div className={s.work}>
             <Rail step={step} />
             <div key={step} className={s.enter}>
-              {step === 'case' && <CaseView note={note} profile={profile} keep={keep} setParam={setParam} />}
-              {step === 'draft' && <DraftView note={note} tone={tone} lead={lead} keep={keep} setParam={setParam} onSend={send} />}
+              {step === 'case' && <CaseView note={note} profile={profile} keep={keep} setParam={setParam}
+                text={noteInput} setText={(v) => { setNoteInput(v); setDemoMsg(false); }} noteText={noteText || NOTE_TEXT} onSubmitNote={submitNote} />}
+              {step === 'draft' && <DraftView note={note} tone={tone} lead={lead} keep={keep} setParam={setParam} onSend={send} edits={edits} setEdits={setEdits} />}
               {step === 'plan' && <PlanView note={note} profile={profile} />}
             </div>
           </div>
         )}
       </div>
       {notesOn && <Notes step={step} onClose={() => setNotesOn(false)} />}
+      {demoMsg && step === 'case' && !note && (
+        <div className={`${s.toast} ${s.demoToast}`} role="status">
+          Esta demonstração só interpreta a nota do aniversário dos Hartley. <button className={s.toastBtn} onClick={() => { setNoteInput(NOTE_TEXT); setDemoMsg(false); }}>Usar a nota do roteiro</button>
+        </div>
+      )}
       {toast !== null && step === 'plan' && (
         <div className={s.toast} role="status">
           Enviada para James Hartley · <button className={s.toastBtn} onClick={undo}>Desfazer ({toast} s)</button>
