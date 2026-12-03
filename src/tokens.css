@@ -67,7 +67,8 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: var(--lh-body);
-  font-feature-settings: 'tnum' 1, 'cv11' 1, 'ss03' 1;
+  /* tnum moved to numeric columns only: in Inter it also widens the hyphen (pré-reserva, e-mail). */
+  font-feature-settings: 'cv11' 1, 'ss03' 1;
   -webkit-font-smoothing: antialiased;
   font-synthesis: none; /* never fake bold or italic */
 }

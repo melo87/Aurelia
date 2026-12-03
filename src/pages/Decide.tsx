@@ -2,36 +2,36 @@ import { SiteFrame } from './Site';
 import s from './Site.module.css';
 
 const rows: [string, string, string, string][] = [
-  ['What needs me now?', 'Answered on arrival: 3 items, ordered by a visible rule', 'Must scan 40 rows for flags', 'Answered, but in prose; order and deadlines are harder to scan'],
-  ['Judgment and rules', 'Options side by side, each with the condition it breaks and the rule it triggers', 'Options live inside one day; little room to compare', 'Rules stated in sentences; easy to miss which option needs what'],
-  ['Teaching the AI', 'Add what you know, on the decision; saved to the profile', 'Best: the profile is the screen', 'Most natural: say it in your own words'],
-  ['Whole-stay context', 'Weakest on its own', 'Best', 'Medium'],
-  ['After sending', 'The item leaves; Aurelia’s plan takes its place', 'Plan scattered across days', 'Plan as a reply; scrolls away'],
-  ['Craft risk', 'Can look like a SaaS inbox; earned through type and restraint', 'Calendar grids get busy', 'Chat UI pulls toward a generic AI product'],
+  ['O que precisa de mim agora?', 'Respondido ao abrir: 3 itens, em uma ordem definida por uma regra visível', 'Precisa varrer 40 linhas atrás de alertas', 'Respondido, mas em prosa; ordem e prazos são mais difíceis de escanear'],
+  ['Julgamento e regras', 'Opções lado a lado, cada uma com a condição que quebra e a regra que aciona', 'As opções ficam dentro de um dia; pouco espaço para comparar', 'Regras ditas em frases; fácil perder qual opção exige o quê'],
+  ['Ensinar a IA', 'Adicione o que você sabe, na decisão; salvo no perfil', 'Melhor: o perfil é a própria tela', 'O mais natural: dizer com as próprias palavras'],
+  ['Contexto da estadia inteira', 'O mais fraco, sozinho', 'Melhor', 'Médio'],
+  ['Depois do envio', 'O item sai; o plano da Aurelia entra no lugar', 'Plano espalhado pelos dias', 'Plano como resposta; some na rolagem'],
+  ['Risco de craft', 'Pode parecer uma caixa de entrada de SaaS; se resolve com tipografia e contenção', 'Grades de calendário ficam carregadas', 'Interface de chat puxa para um produto de IA genérico'],
 ];
 
 const autonomy: [string, string, string][] = [
-  ['Acts', 'Contact suppliers, check availability, follow up every 3 h, book routine services within the guest’s limits, place a free hold.', 'Reversible, no commitment beyond what the guest asked for.'],
-  ['Acts, then tells', 'Book an equivalent spa fallback if the provider is silent past Wed 12:00; order the queue; save a fact the concierge teaches.', 'The plan changed, so the concierge should know, but nothing needs her.'],
-  ['Proposes', 'Which option to lead with, the tone of the message, every draft to the guest.', 'Taste and relationship calls. Only the concierge sends.'],
-  ['Guest decides', 'Book A (shared instead of private) or B (€1,400, above their €1,000).', 'Changes what they asked for, or spends beyond their limit.'],
-  ['Never', 'Discounts, upgrades or extras to close the €400 gap.', 'No hotel discretionary budget.'],
+  ['Age', 'Contatar fornecedores, checar disponibilidade, cobrar a cada 3 h, reservar serviços de rotina dentro dos limites do hóspede, fazer uma pré-reserva sem custo.', 'Reversível, sem compromisso além do que o hóspede pediu.'],
+  ['Age e avisa', 'Reservar um spa equivalente se o fornecedor não responder até qua 12:00; ordenar a fila; salvar um fato que a concierge ensina.', 'O plano mudou, então a concierge deve saber, mas nada depende dela.'],
+  ['Propõe', 'Por qual opção começar, o tom da mensagem, todo rascunho para o hóspede.', 'Decisões de gosto e de relacionamento. Só a concierge envia.'],
+  ['Hóspede decide', 'Reservar a A (compartilhado em vez de privativo) ou a B (€1.400, acima dos €1.000 deles).', 'Muda o que eles pediram, ou gasta além do limite deles.'],
+  ['Nunca', 'Descontos, upgrades ou extras para cobrir a diferença de €400.', 'Não existe verba discricionária do hotel.'],
 ];
 
 export default function Decide() {
   return (
-    <SiteFrame next={{ to: '/prototype', label: 'See it in the prototype' }}>
+    <SiteFrame next={{ to: '/prototype', label: 'Ver no protótipo' }}>
       <section className={s.intro}>
-        <div className="t-label">Decide</div>
-        <h1 className={s.title}>A decision queue as the way in, with the guest’s stay inside each decision</h1>
+        <div className="t-label">Decidir</div>
+        <h1 className={s.title}>Uma fila de decisões como porta de entrada, com a estadia do hóspede dentro de cada decisão</h1>
         <p className={s.lede}>
-          Sofia starts from what needs her. When she opens the Hartleys’ boat, she sees what we know about them and
-          their whole stay without leaving the decision.
+          A Sofia começa pelo que precisa dela. Quando abre o barco dos Hartley, ela vê o que sabemos sobre eles e
+          a estadia inteira sem sair da decisão.
         </p>
       </section>
 
       <table className={`${s.matrix} ${s.matrixWide}`}>
-        <thead><tr><th /><th className={s.chosenCol}>A · Decision queue <span className={s.chosenTag}>Chosen</span></th><th>B · Guest dossier</th><th>C · Shift briefing</th></tr></thead>
+        <thead><tr><th /><th className={s.chosenCol}>A · Fila de decisões <span className={s.chosenTag}>Escolhido</span></th><th>B · Dossiê do hóspede</th><th>C · Briefing do turno</th></tr></thead>
         <tbody>
           {rows.map(([k, a, b, c]) => (
             <tr key={k}><th>{k}</th><td className={s.chosenCol}>{a}</td><td>{b}</td><td>{c}</td></tr>
@@ -41,41 +41,41 @@ export default function Decide() {
 
       <section className={s.cols3}>
         <div>
-          <h2 className={s.h3}>Why A</h2>
+          <h2 className={s.h3}>Por que A</h2>
           <ul className={s.list}>
-            <li>The concierge’s scarcest resource is attention, not information. With 40 guests and about 6 exceptions a shift, the first screen has to answer “what needs me now?” in five seconds.</li>
-            <li>The order is a rule anyone can read and challenge, so the queue earns trust instead of asking for it.</li>
-            <li>It is the shape of mature AI work tools: agents prepare, a professional reviews a queue of decisions, each with its evidence, and approves.</li>
+            <li>O recurso mais escasso da concierge é a atenção, não a informação. Com 40 hóspedes e cerca de 6 exceções por turno, a primeira tela precisa responder “o que precisa de mim agora?” em cinco segundos.</li>
+            <li>A ordem é uma regra que qualquer pessoa lê e pode contestar, então a fila conquista confiança em vez de pedir.</li>
+            <li>É o formato das ferramentas de trabalho com IA mais maduras: agentes preparam, uma profissional revisa uma fila de decisões, cada uma com suas evidências, e aprova.</li>
           </ul>
         </div>
         <div>
-          <h2 className={s.h3}>What we give up, and how we pay it back</h2>
+          <h2 className={s.h3}>Do que abrimos mão, e como compensamos</h2>
           <ul className={s.list}>
-            <li><b>Whole-stay context</b> (B’s strength): each decision opens with the stay in one line per service and the guest’s request, with the phrases Aurelia relied on.</li>
-            <li><b>Natural teaching</b> (C’s strength): Add what you know takes free text, and Aurelia shows what the fact changes and what it doesn’t.</li>
-            <li><b>Calm guests disappear</b>: “Aurelia is handling” keeps the rest of the house one click away.</li>
+            <li><b>Contexto da estadia inteira</b> (o forte do B): cada decisão abre com a estadia, uma linha por serviço, e o pedido do hóspede com os trechos em que a Aurelia se baseou.</li>
+            <li><b>Ensinar com naturalidade</b> (o forte do C): Adicione o que você sabe aceita texto livre, e a Aurelia mostra o que o fato muda e o que não muda.</li>
+            <li><b>Hóspedes sem problema somem</b>: “A Aurelia está cuidando” mantém o resto do hotel a um clique.</li>
           </ul>
         </div>
         <div>
-          <h2 className={s.h3}>I would switch if…</h2>
+          <h2 className={s.h3}>Eu trocaria se…</h2>
           <ul className={s.list}>
-            <li><b>to B</b>, if each concierge had 8–12 VIPs and requests were mostly linked across days, or arrival prep mattered more than live problems.</li>
-            <li><b>to C</b>, if the main moment were handover between shifts, or the concierge worked by voice or on a phone.</li>
-            <li><b>to a deadline radar</b>, if most exceptions were holds and payment windows rather than choices, so time became the unit of work.</li>
+            <li><b>para o B</b>, se cada concierge tivesse 8–12 VIPs e os pedidos fossem quase sempre ligados entre dias, ou se preparar chegadas importasse mais do que resolver problemas ao vivo.</li>
+            <li><b>para o C</b>, se o momento principal fosse a passagem de turno, ou se a concierge trabalhasse por voz ou no celular.</li>
+            <li><b>para um radar de prazos</b>, se a maioria das exceções fosse pré-reservas e janelas de pagamento em vez de escolhas, e o tempo virasse a unidade de trabalho.</li>
           </ul>
         </div>
       </section>
 
       <section className={s.tradeoffs}>
-        <h2 className={s.h3}>Trade-offs we accept</h2>
-        <p>A queue can turn the concierge into an approval machine. Only judgment calls reach it, and each one shows why it is hers, so rubber-stamping is visible. The ranking rule is simple on purpose: a smarter hidden score might order better, but the concierge couldn’t argue with it.</p>
+        <h2 className={s.h3}>Trade-offs que aceitamos</h2>
+        <p>Uma fila pode transformar a concierge em uma máquina de aprovar. Só chegam a ela decisões de julgamento, e cada uma mostra por que é dela, então aprovar no automático fica visível. A regra de ordenação é simples de propósito: uma pontuação escondida e mais esperta talvez ordenasse melhor, mas a concierge não teria como contestá-la.</p>
       </section>
 
       <section className={s.autonomy}>
-        <div className="t-label">How much Aurelia does on its own</div>
-        <h2 className={s.h1}>One rule: the cost of a mistake, and whether it can be undone</h2>
+        <div className="t-label">Quanto a Aurelia faz sozinha</div>
+        <h2 className={s.h1}>Uma regra: o custo de um erro, e se ele pode ser desfeito</h2>
         <table className={s.matrix}>
-          <thead><tr><th>Level</th><th>In this scenario</th><th>Why</th></tr></thead>
+          <thead><tr><th>Nível</th><th>Neste cenário</th><th>Por quê</th></tr></thead>
           <tbody>
             {autonomy.map(([lvl, what, why]) => <tr key={lvl}><th>{lvl}</th><td>{what}</td><td>{why}</td></tr>)}
           </tbody>
