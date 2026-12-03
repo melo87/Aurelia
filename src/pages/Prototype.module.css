@@ -178,3 +178,14 @@
 .notesList li::marker { color: var(--color-forest); font-weight: 500; }
 .notesList p { margin: 2px 0 0; color: var(--color-muted); }
 .story :focus-visible { outline-color: #e9ece7; }
+
+/* Transitions: only to show that something arrived or changed (Craft 6). */
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.enter { animation: enter var(--dur-3) var(--ease-out) both; }
+.planItem { animation: enter var(--dur-3) var(--ease-out) both; }
+.planItem:nth-child(2) { animation-delay: 80ms; }
+.planItem:nth-child(3) { animation-delay: 160ms; }
+.added { transition: background var(--dur-3) var(--ease-out); }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.toast { animation: toastIn var(--dur-2) var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .enter, .planItem, .toast { animation: none; } }

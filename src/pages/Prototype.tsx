@@ -287,7 +287,7 @@ function CaseView({ note, tone, setParam }: { note: boolean; tone: Tone | null; 
 
       {note ? (
         <>
-          <div className={s.fact}>
+          <div className={`${s.fact} ${s.enter}`}>
             <div className={s.factTop}>
               <span className="t-label">Added by you · saved to the guest profile</span>
               <button className={s.textBtn} onClick={() => setParam({ note: null, tone: null })}>Undo</button>
@@ -556,12 +556,14 @@ export default function Prototype() {
       <StoryBar step={step} notesOn={notesOn} onNotes={() => setNotesOn(!notesOn)} />
       <div className={s.app}>
         <AppNav />
-        {step === 'discover' ? <Discover /> : (
+        {step === 'discover' ? <div className={s.enter}><Discover /></div> : (
           <div className={s.work}>
             <Rail step={step} />
-            {step === 'case' && <CaseView note={note} tone={tone} setParam={setParam} />}
-            {step === 'draft' && <DraftView note={note} tone={tone ?? 'mention'} onSend={send} />}
-            {step === 'plan' && <PlanView note={note} />}
+            <div key={step} className={s.enter}>
+              {step === 'case' && <CaseView note={note} tone={tone} setParam={setParam} />}
+              {step === 'draft' && <DraftView note={note} tone={tone ?? 'mention'} onSend={send} />}
+              {step === 'plan' && <PlanView note={note} />}
+            </div>
           </div>
         )}
       </div>
