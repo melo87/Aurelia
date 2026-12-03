@@ -37,7 +37,7 @@ const placeOf = (guestId: string) => {
 };
 
 /* ─── Story bar: outside the product, lets a reviewer jump between moments ─── */
-function StoryBar({ step }: { step: Step }) {
+function StoryBar({ step, notesOn, onNotes }: { step: Step; notesOn: boolean; onNotes: () => void }) {
   const items: [Step, string, string][] = [
     ['discover', '1', 'Discover'], ['case', '2', 'Intervene'], ['plan', '3', 'Continue'],
   ];
@@ -52,6 +52,7 @@ function StoryBar({ step }: { step: Step }) {
           </Link>
         ))}
       </nav>
+      <button className={`${s.storyNotes} ${notesOn ? s.storyOn : ''}`} onClick={onNotes} aria-pressed={notesOn}>Design notes <kbd className={s.kbdDark}>A</kbd></button>
       <Link to="/" className={s.storyLink}>About this work</Link>
     </div>
   );
@@ -472,6 +473,47 @@ function PlanView({ note }: { note: boolean }) {
   );
 }
 
+
+/* ─── Design notes (press A) ──────────────────────────────────────────────── */
+const NOTES: Record<Step, [string, string][]> = {
+  discover: [
+    ['Five-second test', 'The first screen answers one question, “what needs me now?”: three items, the first due in under two hours, the Hartleys before Thursday.'],
+    ['A rule, not a score', 'The order is written on screen so Sofia can challenge it. The Hartleys are third by that rule, with no special treatment.'],
+    ['Routine is present but quiet', 'The 31 overnight actions and the 4 supplier follow-ups are one click away, never in the way. Copper means a person must act; forest means Aurelia has it.'],
+  ],
+  case: [
+    ['Why it reached you', 'One sentence names the conflict (private vs. under €1,000) and the deadline. The guest request is one click away, with the phrases Aurelia relied on underlined.'],
+    ['Equal options look equal', 'A and B share one structure: budget, privacy, availability and the rule each triggers. Both need the guest; neither is pre-selected.'],
+    ['Recommendation, not a choice', 'Aurelia’s suggestion is a tag with its source (“Based on”). A person’s choice has its own look, the forest outline.'],
+    ['Teach once, reuse everywhere', 'The anniversary is not in the system until Sofia adds it. Saved once to the profile, it changes the recommendation and the draft, and the panel says what it does not change: the budget.'],
+    ['Tone is a human call', 'Mention it or keep it a surprise: Aurelia suggests, Sofia decides.'],
+  ],
+  draft: [
+    ['See what the AI changed', 'Sentences Aurelia rewrote after the note are highlighted with their source. Sofia’s own edits say so and can be reverted.'],
+    ['Only the concierge sends', 'The button names the recipient and the channel, and the line beside it says what sending sets in motion. Undo stays open for 10 seconds.'],
+    ['Four actions', 'Open the case, add the note, choose the tone, send. Editing is optional.'],
+  ],
+  plan: [
+    ['The work goes back with a plan', 'Every dependency has an owner, a time and an “if…”. Copper lines are the only moments Sofia will be called back.'],
+    ['Rules hold after sending', 'Aurelia never books B without written authorization, releases the hold only after the guest chooses A, and reminders are drafts for Sofia.'],
+    ['Control stays with the person', 'Pause Aurelia or take over, for this guest only. While paused or taken over, Aurelia only drafts.'],
+  ],
+};
+
+function Notes({ step, onClose }: { step: Step; onClose: () => void }) {
+  return (
+    <aside className={s.notes} aria-label="Design notes">
+      <div className={s.notesHead}>
+        <span className="t-label">Design notes</span>
+        <button className={s.textBtn} onClick={onClose}>Close <kbd className={s.kbd}>A</kbd></button>
+      </div>
+      <ol className={s.notesList}>
+        {NOTES[step].map(([h, b]) => <li key={h}><b className={s.b}>{h}</b><p>{b}</p></li>)}
+      </ol>
+    </aside>
+  );
+}
+
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 export default function Prototype() {
   const [params, setParams] = useSearchParams();
@@ -480,6 +522,17 @@ export default function Prototype() {
   const toneParam = params.get('tone');
   const tone: Tone | null = toneParam === 'surprise' || toneParam === 'mention' ? toneParam : null;
   const [toast, setToast] = useState<number | null>(null);
+  const [notesOn, setNotesOn] = useState(false);
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      const el = ev.target as HTMLElement;
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === 'a' || ev.key === 'A') setNotesOn((v) => !v);
+      if (ev.key === 'Escape') setNotesOn(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const setParam = (p: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -500,7 +553,7 @@ export default function Prototype() {
 
   return (
     <div className={s.page}>
-      <StoryBar step={step} />
+      <StoryBar step={step} notesOn={notesOn} onNotes={() => setNotesOn(!notesOn)} />
       <div className={s.app}>
         <AppNav />
         {step === 'discover' ? <Discover /> : (
@@ -512,6 +565,7 @@ export default function Prototype() {
           </div>
         )}
       </div>
+      {notesOn && <Notes step={step} onClose={() => setNotesOn(false)} />}
       {toast !== null && step === 'plan' && (
         <div className={s.toast} role="status">
           Sent to James Hartley · <button className={s.toastBtn} onClick={undo}>Undo ({toast} s)</button>
