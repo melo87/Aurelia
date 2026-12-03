@@ -307,9 +307,10 @@ export const aureliaDoing =
 
 /** When Sofia is needed again. `decide` = a judgment call; otherwise only to send what Aurelia prepared. */
 export const callbacks: { when: string; then: string; decide?: boolean }[] = [
-  { when: 'Quando os Hartley responderem', then: 'A Aurelia prepara a confirmação; você só revisa e envia.' },
+  { when: 'Quando os Hartley escolherem', then: 'A Aurelia confirma que a opção segue disponível, reserva e prepara a confirmação; você revisa e envia. Se escolherem a B sem autorizar o valor, ela prepara o pedido de autorização.' },
   { when: 'Se não responderem até qua 18:00', then: 'A Aurelia prepara um lembrete curto; você revisa e envia.' },
-  { when: 'Se recusarem as duas, ou se não houver resposta até qui 12:00', then: 'O caso volta para a sua fila, com as alternativas que a Aurelia já verificou.', decide: true },
+  { when: 'Se o spa não confirmar até qua 12:00', then: 'A Aurelia segue cobrando e traz alternativas. Trocar o tratamento ou o lugar é decisão sua.', decide: true },
+  { when: 'Se recusarem as duas, se a opção escolhida não estiver mais disponível ou se não houver resposta até qui 12:00', then: 'O caso volta para a sua fila, com as alternativas que a Aurelia já verificou.', decide: true },
 ];
 
 export interface PlanBranch { when: string; then: string }
@@ -318,19 +319,23 @@ export interface PlanItem { id: string; title: string; waitingOn: string; branch
 /** Operational detail, collapsed by default. */
 export const plan: PlanItem[] = [
   { id: 'reply', title: 'Resposta dos Hartley', waitingOn: 'Aguardando James Hartley', branches: [
-    { when: 'Escolhem a B e autorizam €1.400', then: 'A Aurelia reserva a B com o operador e prepara a confirmação para você enviar.' },
-    { when: 'Escolhem a A', then: 'A resposta já é a confirmação. A Aurelia reserva a A, libera a pré-reserva da B e prepara a confirmação para você enviar.' },
+    { when: 'Escolhem a B e autorizam €1.400', then: 'A Aurelia confirma com o operador que a B segue disponível pelo mesmo valor e só então reserva. Prepara a confirmação para você enviar.' },
+    { when: 'Escolhem a A', then: 'A resposta já é a confirmação. A Aurelia confirma que ainda há lugar, reserva a A, libera a pré-reserva da B e prepara a confirmação para você enviar.' },
     { when: 'Escolhem a B sem autorizar o valor', then: 'A Aurelia não reserva. Prepara um pedido de autorização para você enviar.' },
+    { when: 'A opção escolhida não está mais disponível como foi oferecida', then: 'A Aurelia não reserva nem oferece outra coisa ao hóspede. Busca alternativas e volta para você decidir.' },
     { when: 'Recusam as duas ou pedem outra coisa', then: 'Volta para você, com alternativas já verificadas.' },
     { when: 'Sem resposta até qua 18:00', then: 'A Aurelia prepara um lembrete para você enviar.' },
     { when: 'Ainda sem resposta até qui 12:00', then: 'Volta para você, 6 h antes de a pré-reserva vencer.' },
   ] },
   { id: 'spa', title: 'Tratamento no spa', waitingOn: 'Aguardando Thermae Spa', branches: [
     { when: 'Agora', then: 'Cobrando a cada 3 h o tratamento que eles pediram.' },
-    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e avisa você. Trocar o tratamento ou o lugar muda a experiência, então só com a sua decisão.' },
+    { when: 'O spa confirma', then: 'A Aurelia registra e a confirmação aparece em “A Aurelia está cuidando”. Nada para você fazer.' },
+    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e chama você com as alternativas que verificou. Trocar o tratamento ou o lugar muda a experiência, então só com a sua decisão.' },
   ] },
   { id: 'hold', title: 'Pré-reserva da opção B', waitingOn: 'Aguardando o operador', branches: [
-    { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00.' },
+    { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00. Se o operador aceitar, é só margem: a mensagem e os prazos acima não mudam.' },
+    { when: 'O operador recusa a extensão', then: 'Nada muda para os Hartley: a pré-reserva vence qui 18:00, como diz a mensagem, e os prazos acima continuam valendo.' },
+    { when: 'A autorização chega depois de a pré-reserva vencer', then: 'A autorização não garante mais a vaga. A Aurelia revalida disponibilidade e valor antes de reservar; se a B não estiver mais disponível nas condições autorizadas, volta para você.' },
     { when: 'Sempre', then: 'A Aurelia nunca confirma nem paga a B sem a autorização por escrito do hóspede.' },
   ] },
 ];
