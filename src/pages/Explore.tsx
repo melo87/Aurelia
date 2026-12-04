@@ -11,10 +11,10 @@ const concepts: Concept[] = [
     key: 'A', name: 'Fila de decisões', unit: 'Uma decisão', entry: '“Precisa de você”',
     img: '/concepts/concept-a-decision-queue.svg',
     how: [
-      'O turno abre com uma lista curta de decisões, não de hóspedes. Só sobe o que exige julgamento; o que a Aurelia resolveu e o que ela está aguardando ficam em duas linhas recolhidas.',
+      'O turno abre com uma lista curta de decisões, não de hóspedes. Só sobe o que exige julgamento; o que a Aurelia resolveu e o que ela está aguardando ficam num painel ao lado, “Com a Aurelia”.',
       'Segurança vem primeiro; o resto segue o último momento em que ainda dá para corrigir. Cada item diz por que está ali e até quando decidir.',
       'Abrir um item vira uma ficha de decisão: por que chegou até ela, as opções com a regra que cada uma aciona, a sugestão da Aurelia com a fonte, um campo “Adicione o que você sabe” e o rascunho, com um Enviar que diz a consequência.',
-      'Depois do envio, o item sai da fila e o plano da Aurelia entra no lugar.',
+      'Depois do envio, o item sai da fila e o caso mostra o que a Aurelia acompanha e quando volta para a concierge.',
     ],
     best: [
       'O volume é alto e a maioria das decisões é independente (40 hóspedes, cerca de 6 exceções por turno).',

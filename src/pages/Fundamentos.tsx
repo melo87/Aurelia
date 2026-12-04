@@ -17,11 +17,11 @@ const moments: Moment[] = [
     n: '1', name: 'Entender', question: 'O que precisa de mim hoje?',
     open: [['Abrir o turno', 'turno']],
     notes: [
-      ['Uma pergunta por tela', 'A única superfície branca é o que precisa da Sofia; o que a Aurelia cuida cabe numa faixa.'],
+      ['Duas responsabilidades, duas regiões', 'A fila é o que precisa da Sofia; o painel “Com a Aurelia”, o que ela resolve sozinha. Nada ali pede ação.'],
       ['Segurança primeiro, depois o prazo', 'A ordem está escrita no cabeçalho da fila. Sem pontuação escondida que ela não possa contestar.'],
-      ['Cobre só quando o tempo aperta', 'O tempo restante ganha cobre abaixo de 3 h; cor e urgência significam a mesma coisa.'],
+      ['Gravidade e urgência não competem', 'Segurança é natureza: selo e borda na linha. Urgência é tempo: abaixo de 3 h, o prazo vira etiqueta cheia.'],
       ['Prazo para agir ≠ prazo do fornecedor', `A pré-reserva vence qui 18:00, mas o casal precisa de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese): a mensagem sai hoje.`],
-      ['O turno lembra', 'Depois do envio, os Hartley saem da fila e aparecem com a Aurelia, no turno e na lateral.'],
+      ['O turno lembra', 'Depois do envio, os Hartley saem da fila e aparecem em “Com a Aurelia”; a lateral guarda o caminho de volta ao caso.'],
     ],
   },
   {
@@ -32,8 +32,9 @@ const moments: Moment[] = [
       ['Confirmar não é autorizar', 'A A pede uma confirmação; a B, autorização expressa por escrito. Nada é reservado antes.'],
       ['Sugestão é ordem, não escolha', 'A Aurelia sugere por qual opção começar a mensagem. Quem escolhe o barco é o hóspede.'],
       ['A contribuição da Sofia é dela', 'Nota com superfície e iniciais próprias; usar no caso e salvar no perfil são decisões separadas.'],
+      ['Limites à vista', 'O que a Aurelia nunca faz neste caso fica no painel da ficha, sempre aberto, não num tooltip.'],
       ['A palavra dela vence, mas não em silêncio', 'A Aurelia nunca reescreve um parágrafo editado; se a abordagem muda, avisa e deixa a Sofia escolher.'],
-      ['Nada se perde, nada sai sem querer', 'Nota não usada, edição antiga ou surpresa em risco bloqueiam o envio e levam ao trecho.'],
+      ['Nada se perde, nada sai sem querer', 'Nota não usada, edição antiga ou surpresa em risco bloqueiam o envio e levam ao trecho. O resumo diz a intenção e a pendência, nunca um resultado.'],
     ],
   },
   {
@@ -41,7 +42,7 @@ const moments: Moment[] = [
     open: [['Abrir o caso depois do envio', 'enviado']],
     notes: [
       ['A passagem é visível', 'Por 10 s a mensagem aguarda envio e pode ser cancelada; só depois o caso passa para a Aurelia.'],
-      ['Três perguntas, não uma agenda', 'Pendente, o que a Aurelia faz e quando a Sofia volta. O plano detalhado fica recolhido.'],
+      ['Uma linha por frente', 'Estado, próximo passo e quando volta para a Sofia. O que vence no fornecedor fica no estado, não no retorno dela. O detalhe abre na linha.'],
       ['Enviar não é decidir', 'Lembretes e confirmações voltam só para revisar e enviar; escolhas novas vêm marcadas “Para decidir”.'],
       ['As regras valem depois do envio', 'Sem autorização escrita, a B não é reservada; a pré-reserva só é liberada se escolherem a A.'],
       ['O controle fica com a pessoa', '“Assumir este caso” para a Aurelia nos Hartley; ela só prepara rascunhos.'],

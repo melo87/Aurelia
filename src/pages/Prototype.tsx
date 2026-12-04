@@ -15,7 +15,7 @@ import s from './Product.module.css';
 import { Icon } from './Icon';
 import {
   anniversaryFact, boatOptions, budgetCapEur, buildDraft, draft, exceptions, guestById, guestRequest, guests,
-  handledOvernight, hartleyProfile, isToday, limits, minutesLeft, plan, rankExceptions, recommendation, relied,
+  handledOvernight, isToday, limits, minutesLeft, plan, rankExceptions, recommendation, relied,
   returns, waitingOnSuppliers, workstreams, type DraftParagraph, type Exception, type Lead, type Tone,
 } from '../data/scenario';
 import {
@@ -95,14 +95,15 @@ function useUnavailable() {
 }
 
 /* ─── Shell ───────────────────────────────────────────────────────────────── */
+// Navigation only. The queue lives in the table; the sidebar never repeats it. "Recentes" is the way back to
+// a case Sofia already opened, with its state, so she can leave and return without losing her place.
 function Sidebar({ view }: { view: View }) {
   const { s: sess, sendLeft } = useSession();
   const sent = sess.send.status === 'sent';
   const queued = sess.send.status === 'queued';
-  const ranked = rankExceptions();
-  const today = ranked.filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
-  const week = ranked.filter((e) => !isToday(e));
-  const [unavailable, setUnavailable] = useUnavailable();
+  const today = rankExceptions().filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
+  const visited = sess.clock >= 1 || view !== 'shift';
+  const inCase = view !== 'shift';
   return (
     <aside className={s.sidebar} aria-label="Navegação">
       <div className={s.brand}>
@@ -111,51 +112,23 @@ function Sidebar({ view }: { view: View }) {
       </div>
       <nav className={s.nav}>
         <Link to={PATHS.shift} className={cx(s.navItem, view === 'shift' && s.navOn)} aria-current={view === 'shift' ? 'page' : undefined}>
-          <Icon name="inbox" size={16} /><span>Turno</span><span className={cx(s.navCount, today.length > 0 && s.navCountHot)}>{today.length}</span>
+          <Icon name="inbox" size={16} /><span>Turno</span>
+          <span className={cx(s.navCount, today.length > 0 && s.navCountHot)} aria-label={decisions(today.length)}>{today.length}</span>
         </Link>
       </nav>
 
-      <div className={s.navGroup}>
-        <span className={s.navLabel}>Precisa de você · hoje</span>
-        <ul className={s.navList}>
-          {today.map((e) => {
-            const on = e.guestId === 'hartley';
-            const urgent = minutesLeft(e.actBy) < URGENT_MIN;
-            const inner = (
-              <>
-                <span className={s.navDot}>{e.safety ? <Icon name="shield" size={12} /> : <span className={s.dot} />}</span>
-                <span className={s.navText}>
-                  <span className={s.navTitle}>{unavailable === e.id ? <span role="status">{UNAVAILABLE}</span> : e.title}</span>
-                  <span className={s.navSub}>{guestById(e.guestId).name.split(' ').pop()}{on && queued && <> · aguardando envio, {sendLeft} s</>}</span>
-                </span>
-                <span className={cx(s.navTime, urgent && s.copper)}>{hhmm(e.actBy)}</span>
-              </>
-            );
-            return (
-              <li key={e.id}>
-                {on
-                  ? <Link to={PATHS.case} className={cx(s.navCase, view !== 'shift' && s.navCaseOn)} aria-current={view !== 'shift' ? 'true' : undefined}>{inner}</Link>
-                  : <button type="button" className={s.navCase} onClick={() => setUnavailable(e.id)}>{inner}</button>}
-              </li>
-            );
-          })}
-        </ul>
-        <Link to={`${PATHS.shift}#semana`} className={s.navMore}>+ {week.length} nesta semana</Link>
-      </div>
-
-      <div className={s.navGroup}>
-        <span className={cx(s.navLabel, s.forest)}><Icon name="spark" size={12} /> Com a Aurelia</span>
-        <ul className={s.navList}>
-          {sent && (
-            <li><Link to={PATHS.case} className={cx(s.navCase, view !== 'shift' && s.navCaseOn)}>
-              <span className={s.navDot}><Icon name="hourglass" size={12} className={s.forest} /></span>
-              <span className={s.navText}><span className={s.navTitle}>Hartley · aguardando resposta</span><span className={s.navSub}>saiu da sua fila</span></span>
-            </Link></li>
-          )}
-          <li className={s.navStat}><Icon name="hourglass" size={12} className={s.forest} /> {waitingOnSuppliers.length} aguardando fornecedores</li>
-          <li className={s.navStat}><Icon name="check" size={12} className={s.forest} /> {handledOvernight.length} concluídas desde seg 22:00</li>
-        </ul>
-      </div>
+      {visited && (
+        <div className={s.navGroup}>
+          <span className={s.navLabel}>Recentes</span>
+          <Link to={PATHS.case} className={cx(s.navCase, inCase && s.navCaseOn)} aria-current={inCase ? 'true' : undefined}>
+            <span className={s.navDot}>{sent ? <Icon name="spark" size={12} className={s.forest} /> : queued ? <Icon name="hourglass" size={12} /> : <span className={s.dot} />}</span>
+            <span className={s.navText}>
+              <span className={s.navTitle}>Hartley · {hartley.title}</span>
+              <span className={cx(s.navSub, sent ? s.forest : s.copper)}>{sent ? 'Com a Aurelia' : queued ? `Aguardando envio · ${sendLeft} s` : 'Precisa de você'}</span>
+            </span>
+          </Link>
+        </div>
+      )}
 
       <div className={s.sideFoot}>
         <span className={s.me}><Avatar who="sofia" size={24} /><span><span className={s.meName}>Sofia Marchetti</span><span className={s.meRole}>Concierge · 08:00–16:00</span></span></span>
@@ -249,7 +222,6 @@ function Shift() {
       <div className={s.shiftGrid}>
         <div className={s.inbox} role="table" aria-label="Casos que precisam de você">
           <div className={s.tHead} role="row">
-            <span role="columnheader" aria-label="Prioridade" />
             <span role="columnheader">Caso</span>
             <span role="columnheader">Hóspede</span>
             <span role="columnheader">Natureza</span>
@@ -328,23 +300,22 @@ function InboxRow({ e, quiet, sendLeft = null, unavailable, onUnavailable }: {
   const urgent = !quiet && minutesLeft(e.actBy) < URGENT_MIN;
   const cells = (
     <>
-      <span role="cell" className={s.pri} aria-label={e.safety ? 'Segurança' : urgent ? 'Urgente' : 'Prioridade normal'}>
-        {e.safety ? <Icon name="shield" size={14} className={s.copper} /> : urgent ? <Icon name="clock" size={14} className={s.copper} /> : <span className={s.ring} />}
-      </span>
       <span role="cell" className={s.caseCell}>
         <span className={s.caseTitle}>{e.title}</span>
         {unavailable
           ? <span className={cx(s.caseSub, s.ink)} role="status">{UNAVAILABLE}</span>
           : sendLeft !== null
             ? <span className={cx(s.caseSub, s.forest)}><Icon name="hourglass" size={12} /> Aguardando envio · sai em {sendLeft} s · cancelável</span>
-            : <span className={s.caseSub} title={e.short}>{e.short}</span>}
+            : <span className={s.caseSub}>{e.short}</span>}
       </span>
-      <span role="cell" className={s.guestCell}><Avatar who={g.name} size={20} /><span className={s.guestText}><span className={s.ink}>{g.name}</span><span className={s.caseSub}>{placeOf(e.guestId)}{g.vip ? ' · VIP' : ''}</span></span></span>
-      <span role="cell">{e.safety ? <Badge tone="copper" icon="shield">Segurança · vem primeiro</Badge> : <Badge>{e.kind}</Badge>}</span>
+      <span role="cell" className={s.guestCell}><Avatar who={g.name} size={20} /><span className={s.guestText}><span className={s.ink}>{g.name}</span><span className={s.guestSub}>{placeOf(e.guestId)}{g.vip ? ' · VIP' : ''}</span></span></span>
+      <span role="cell">{e.safety ? <Badge tone="copper" icon="shield">Segurança</Badge> : <Badge>{e.kind}</Badge>}</span>
       <span role="cell" className={s.dueCell}>
         <span className={s.dueTime}>{quiet ? dayTime(e.actBy) : hhmm(e.actBy)}</span>
-        <span className={cx(s.dueRel, urgent && s.dueUrgent)}>{urgent && <span className={s.srOnly}>Urgente: </span>}{relDue(e.actBy)}</span>
-        {e.expires && <span className={s.dueSub}>{e.expires.label} vence {dayTime(e.expires.at)}</span>}
+        {urgent
+          ? <span className={s.dueUrgent}><Icon name="clock" size={12} /><span className={s.srOnly}>Urgente: </span>{relDue(e.actBy)}</span>
+          : <span className={s.dueRel}>{relDue(e.actBy)}</span>}
+        {e.expires && <span className={s.dueSub}>{e.expires.label}<br />vence {dayTime(e.expires.at)}</span>}
       </span>
       <span role="cell" className={s.go} aria-hidden><Icon name="chevron" size={14} /></span>
     </>
@@ -405,58 +376,61 @@ function CasePanel() {
   const sent = sess.send.status === 'sent';
   const queued = sess.send.status === 'queued';
   const activity: [string, 'aurelia' | 'sofia' | 'guest', ReactNode][] = [];
-  if (sent) activity.push(['ter 09:24', 'sofia', <>Sofia <span className={s.muted}>enviou a mensagem</span></>]);
-  if (queued) activity.push(['ter 09:24', 'sofia', <>Sofia <span className={s.muted}>pôs a mensagem na fila de envio</span></>]);
-  if (sess.note) activity.push(['ter 09:18', 'sofia', <>Sofia <span className={s.muted}>adicionou o aniversário{sess.profile ? ', salvo no perfil' : ''}</span></>]);
+  if (sent) activity.push(['ter 09:24', 'sofia', <><b>Sofia</b> <span className={s.muted}>enviou a mensagem</span></>]);
+  if (queued) activity.push(['ter 09:24', 'sofia', <><b>Sofia</b> <span className={s.muted}>pôs a mensagem na fila de envio</span></>]);
+  if (sess.note) activity.push(['ter 09:18', 'sofia', <><b>Sofia</b> <span className={s.muted}>adicionou o aniversário{sess.profile ? ', salvo no perfil' : ''}</span></>]);
   activity.push(
-    ['seg 23:30', 'aurelia', <>Aurelia <span className={s.muted}>reservou o jantar, sáb 20:30</span></>],
-    ['seg 22:18', 'aurelia', <>Aurelia <span className={s.muted}>confirmou o transfer, sex 14:20</span></>],
-    ['seg 17:40', 'aurelia', <>Aurelia <span className={s.muted}>pediu o tratamento ao spa</span></>],
-    ['seg 16:02', 'guest', <>James Hartley <span className={s.muted}>enviou o pedido</span></>],
+    ['seg 23:30', 'aurelia', <><b>Aurelia</b> <span className={s.muted}>reservou o jantar, sáb 20:30</span></>],
+    ['seg 22:18', 'aurelia', <><b>Aurelia</b> <span className={s.muted}>confirmou o transfer, sex 14:20</span></>],
+    ['seg 17:40', 'aurelia', <><b>Aurelia</b> <span className={s.muted}>pediu o tratamento ao spa</span></>],
+    ['seg 16:02', 'guest', <><b>James Hartley</b> <span className={s.muted}>enviou o pedido</span></>],
   );
   const g = guestById('hartley');
-  const d = (iso: string) => new Date(iso + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+  const d = (iso: string) => { const x = new Date(iso + 'T12:00'); return `${WEEKDAYS[x.getDay()]}, ${x.getDate()} jun`; };
   return (
     <aside className={s.panel} aria-label="Detalhes do caso">
-      <div className={s.panelBlock}>
-        <span className={s.panelLabel}>Estadia</span>
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Estadia</h2>
         <dl className={s.props}>
           <dt>Chegada</dt><dd>{d(g.arrival)}</dd>
-          <dt>Saída</dt><dd>{d(g.departure)} · 4 noites</dd>
+          <dt>Saída</dt><dd>{d(g.departure)} <span className={s.valMeta}>4 noites</span></dd>
           <dt>Quarto</dt><dd className={s.muted}>A atribuir</dd>
-          <dt>Histórico</dt><dd>2ª estadia · {hartleyProfile.previousStays[0]}</dd>
-          <dt>Contato</dt><dd>E-mail · inglês</dd>
+          <dt>Histórico</dt><dd>2ª estadia <span className={s.valMeta}>jun 2024 · 5 noites</span></dd>
+          <dt>Contato</dt><dd>E-mail <span className={s.valMeta}>em inglês</span></dd>
         </dl>
-      </div>
-      <div className={s.panelBlock}>
-        <span className={s.panelLabel}>Serviços</span>
+      </section>
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Serviços</h2>
         <ul className={s.services}>
-          <li><Icon name="check" size={14} className={s.forest} /><span>Transfer</span><span className={s.muted}>sex 14:20</span></li>
-          <li><Icon name="check" size={14} className={s.forest} /><span>Jantar</span><span className={s.muted}>sáb 20:30</span></li>
-          <li><Icon name="hourglass" size={14} className={s.forest} /><span>Spa</span><span className={s.muted}>aguardando fornecedor</span></li>
-          <li>{sent ? <Icon name="hourglass" size={14} className={s.forest} /> : <span className={s.dotWrap}><span className={s.dot} /></span>}<span>Barco</span><span className={s.muted}>dom · {sent ? 'aguardando os Hartley' : 'este caso'}</span></li>
+          <li><Icon name="check" size={14} className={s.forest} /><span>Transfer</span><span>sex 14:20</span></li>
+          <li><Icon name="check" size={14} className={s.forest} /><span>Jantar</span><span>sáb 20:30</span></li>
+          <li><Icon name="hourglass" size={14} className={s.forest} /><span>Spa</span><span>Aguardando fornecedor</span></li>
+          <li>{sent ? <Icon name="hourglass" size={14} className={s.forest} /> : <span className={s.dotWrap}><span className={s.dot} /></span>}<span>Barco</span><span className={sent ? '' : s.copper}>{sent ? 'Aguardando os Hartley' : 'Este caso'}</span></li>
         </ul>
-      </div>
-      <div className={s.panelBlock}>
-        <span className={s.panelLabel}>Perfil</span>
+      </section>
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Perfil</h2>
         <dl className={s.props}>
           <dt>Prefere</dt><dd>Tranquilo e íntimo <RequestPopover className={s.srcChip}>pedido</RequestPopover></dd>
-          <dt>Barco até</dt><dd>{eur(budgetCapEur)} <span className={s.muted}>preferência</span></dd>
-          {sess.note && <><dt>Aniversário</dt><dd>{anniversaryFact.value} <span className={cx(s.srcChip, s.srcMe)}><Icon name="user" size={10} /> Sofia</span>{sess.profile ? <span className={s.savedTag}>Salvo no perfil</span> : <span className={s.muted}> · só neste caso</span>}</dd></>}
+          <dt>Barco até</dt><dd>{eur(budgetCapEur)} <span className={s.valMeta}>preferência, não limite</span></dd>
+          {sess.note && <><dt>Aniversário</dt><dd>
+            <span>{anniversaryFact.value} <span className={cx(s.srcChip, s.srcMe)}>Sofia</span></span>
+            {sess.profile ? <span className={cx(s.valMeta, s.forest)}><Icon name="check" size={10} /> Salvo no perfil</span> : <span className={s.valMeta}>Só neste caso</span>}
+          </dd></>}
         </dl>
-      </div>
-      <div className={s.panelBlock}>
-        <span className={s.panelLabel}><Icon name="lock" size={12} /> A Aurelia nunca, neste caso</span>
-        <ul className={s.limits}>{limits.map((l) => <li key={l}>{l}</li>)}</ul>
-      </div>
-      <div className={s.panelBlock}>
-        <span className={s.panelLabel}>Atividade</span>
+      </section>
+      <section className={cx(s.panelBlock, s.limitsBlock)}>
+        <h2 className={s.panelTitle}>A Aurelia nunca, neste caso</h2>
+        <ul className={s.limits}>{limits.map((l) => <li key={l}><Icon name="lock" size={12} />{l}</li>)}</ul>
+      </section>
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Atividade</h2>
         <ol className={s.feed}>
           {activity.map(([at, who, what]) => (
-            <li key={at + who}><Avatar who={who === 'guest' ? 'James Hartley' : who} size={18} /><span>{what}</span><span className={s.feedAt}>{at}</span></li>
+            <li key={at + who}><Avatar who={who === 'guest' ? 'James Hartley' : who} size={18} /><span className={s.feedText}><span>{what}</span><span className={s.feedAt}>{at}</span></span></li>
           ))}
         </ol>
-      </div>
+      </section>
     </aside>
   );
 }
@@ -651,22 +625,31 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
   );
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: { v: T; text: string; aria: string; suggested?: boolean; effect: string }[]; onChange: (v: T) => void;
+// Compact radio list: each alternative keeps its meaning (what it is, what it costs, what it causes) visible.
+function Options<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T;
+  options: { v: T; aria: string; title: ReactNode; aside?: string; suggested?: boolean; effect: string }[];
+  onChange: (v: T) => void;
 }) {
-  const on = options.find((o) => o.v === value)!;
   return (
     <div className={s.field}>
       <span className={s.fieldLabel}>{label}</span>
-      <div className={s.segmented} role="radiogroup" aria-label={label}>
+      <div className={s.options} role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.v} type="button" role="radio" aria-checked={value === o.v} aria-label={o.aria}
-            className={cx(s.seg, value === o.v && s.segOn)} onClick={() => onChange(o.v)}>
-            {o.text}{o.suggested && <Icon name="spark" size={10} className={s.segSpark} />}
+          <button key={o.v} type="button" role="radio" aria-checked={value === o.v} aria-label={o.aria} aria-describedby={`opt-${o.v}`}
+            className={cx(s.option, value === o.v && s.optionOn)} onClick={() => onChange(o.v)}>
+            <span className={s.radio} aria-hidden />
+            <span className={s.optionText}>
+              <span className={s.optionTop}>
+                <span className={s.optionTitle}>{o.title}</span>
+                {o.suggested && <span className={s.aiTag}><Icon name="spark" size={10} /> Sugestão</span>}
+                {o.aside && <span className={s.optionAside}>{o.aside}</span>}
+              </span>
+              <span className={s.optionEffect} id={`opt-${o.v}`}>{o.effect}</span>
+            </span>
           </button>
         ))}
       </div>
-      <span className={s.fieldHint}>{on.suggested && <span className={s.forest}><Icon name="spark" size={10} /> Sugestão da Aurelia · </span>}{on.effect}</span>
     </div>
   );
 }
@@ -689,16 +672,23 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   const keptConflicts = conflicts.filter((p) => edits[p.id].kept);
   const otherStale = stale.filter((p) => !openConflicts.includes(p));
   const nEdited = paragraphs.filter((p) => isEdited(edits[p.id])).length;
-  const issues = [...openConflicts, ...otherStale];
-  const unresolved = issues.length + (pendingNote ? 1 : 0);
   const posOf = (p: DraftParagraph) => ORDINAL[paragraphs.indexOf(p)];
+  // Every open divergence, in reading order, with where it lives. Sending waits for all of them.
+  const pendings = [
+    ...(pendingNote ? [{ what: 'sua nota não foi usada', target: 'pending-note-draft' }] : []),
+    ...paragraphs.filter((p) => openConflicts.includes(p) || otherStale.includes(p)).map((p) => ({
+      what: openConflicts.includes(p) ? `o ${posOf(p)} parágrafo pode ainda citar o aniversário` : `o ${posOf(p)} parágrafo é anterior à nova abordagem`,
+      target: `para-${p.id}`,
+    })),
+  ];
+  const unresolved = pendings.length;
   const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !isEdited(edits[p.id]));
   const showBlocked = blocked && unresolved > 0;
 
   const goTo = (id: string) => {
     const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    (el?.querySelector<HTMLElement>('[role="button"], [role="alert"]') ?? el)?.focus({ preventScroll: true });
+    (el?.querySelector<HTMLElement>('[role="alert"]') ?? el?.querySelector<HTMLElement>('[role="button"]') ?? el)?.focus({ preventScroll: true });
   };
   const revert = (id: string) => { const n = { ...edits }; delete n[id]; setEdits(n); };
   const keepEdit = (p: DraftParagraph) => setEdits({ ...edits, [p.id]: { ...edits[p.id], base: flat(p), kept: true } });
@@ -751,16 +741,16 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
           </div>
 
           <aside className={s.approach} aria-label="Sua abordagem">
-            <span className={s.approachHead}><span className={s.panelLabel}>Sua abordagem</span><span>Cada escolha reescreve a mensagem.</span></span>
-            <Segmented<Lead> label="Começar por" value={lead} onChange={(v) => update({ lead: v })} options={[
-              { v: 'B', text: 'B · €1.400', aria: 'B · privativo, €1.400', suggested: true, effect: 'Acima da preferência; pede autorização por escrito.' },
-              { v: 'A', text: 'A · €700', aria: 'A · compartilhado, €700', effect: 'Dentro da preferência; uma resposta curta confirma.' },
+            <span className={s.approachHead}><h2 className={s.panelTitle}>Sua abordagem</h2><span>Cada escolha reescreve a mensagem.</span></span>
+            <Options<Lead> label="Começar por" value={lead} onChange={(v) => update({ lead: v })} options={[
+              { v: 'B', aria: 'B · privativo, €1.400', title: <><span className={s.optKey}>B</span> Privativo</>, aside: eur(1400), suggested: true, effect: 'Acima da preferência; pede autorização por escrito' },
+              { v: 'A', aria: 'A · compartilhado, €700', title: <><span className={s.optKey}>A</span> Compartilhado</>, aside: eur(700), effect: 'Dentro da preferência; uma resposta curta confirma' },
             ]} />
-            {note && <Segmented<Tone> label="Aniversário" value={tone} onChange={(v) => update({ tone: v })} options={[
-              { v: 'mention', text: 'Mencionar', aria: 'Mencionar', suggested: true, effect: 'A mensagem dá os parabéns e cita o domingo.' },
-              { v: 'surprise', text: 'Surpresa', aria: 'Guardar como surpresa', effect: 'Sem citar a data; nota interna para a recepção.' },
+            {note && <Options<Tone> label="Aniversário" value={tone} onChange={(v) => update({ tone: v })} options={[
+              { v: 'mention', aria: 'Mencionar', title: 'Mencionar', suggested: true, effect: 'A mensagem dá os parabéns e cita o domingo' },
+              { v: 'surprise', aria: 'Guardar como surpresa', title: 'Guardar como surpresa', effect: 'Sem citar a data; nota interna para a recepção' },
             ]} />}
-            <span className={s.panelLabel}>Ao enviar</span>
+            <h2 className={s.panelTitle}>Ao enviar</h2>
             <dl className={s.props}>
               <dt>Quem envia</dt><dd><Avatar who="sofia" size={16} /> Você</dd>
               <dt>Saída</dt><dd>{SEND_WINDOW_S} s depois · cancelável</dd>
@@ -772,25 +762,18 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
         <div className={s.sendBar}>
           <Link to={PATHS.case} className={cx(s.btn, s.btnQuiet)}><Icon name="chevron" size={14} className={s.flip} /> Caso</Link>
           <div className={s.sendWhat}>
-            {keptConflicts.length > 0 ? (
-              // Intent and content stated apart: what Sofia chose, and what the message actually carries.
-              <>
-                <span className={s.ink}>Sua escolha: começar pela {lead} e guardar o aniversário como surpresa</span>
-                <span className={s.copper}>No texto: o {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, mantido da versão que citava o aniversário. A Aurelia não confere o que ele diz.</span>
-              </>
-            ) : (
-              <span className={s.sendChips}>
-                <Badge>Começa pela {lead}</Badge>
-                {note && <Badge icon={surprise ? 'eyeOff' : undefined}>{surprise ? 'Aniversário guardado como surpresa' : 'Cita o aniversário'}</Badge>}
-                {nEdited > 0 && <Badge icon="user">{nEdited === 1 ? '1 parágrafo seu' : `${nEdited} parágrafos seus`}</Badge>}
-              </span>
-            )}
-            {unresolved > 0 && (
+            {/* Intent and content stated apart. The summary never promises a result the text may not carry. */}
+            <span className={s.sendIntent}>Sua escolha: começar pela {lead}{note && (surprise ? ' e guardar o aniversário como surpresa' : ' e citar o aniversário')}</span>
+            {pendings.length > 0 ? (
               <span className={cx(s.issues, showBlocked && s.issuesHot)} id="send-blocked" role="status">
-                <Icon name="alert" size={12} /> {showBlocked ? 'Nada foi enviado. ' : ''}{unresolved === 1 ? '1 aviso para resolver' : `${unresolved} avisos para resolver`}
-                {issues[0] ? <button className={s.link} onClick={() => goTo(`para-${issues[0].id}`)}>Ir para o {posOf(issues[0])} parágrafo</button>
-                  : <button className={s.link} onClick={() => goTo('pending-note-draft')}>Ver o aviso</button>}
+                <Icon name="alert" size={12} />
+                <span>{showBlocked && <b>Nada foi enviado. </b>}Pendente: {pendings[0].what}{pendings.length > 1 && ` e mais ${pendings.length - 1}`}.</span>
+                <button className={s.link} onClick={() => goTo(pendings[0].target)}>Ir para o aviso</button>
               </span>
+            ) : keptConflicts.length > 0 ? (
+              <span className={s.copper}>No texto: o {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, mantido da versão que citava o aniversário. A Aurelia não confere o que ele diz.</span>
+            ) : (
+              <span className={s.muted}>No texto: {nEdited === 0 ? 'como a Aurelia escreveu' : nEdited === 1 ? '1 parágrafo seu, o resto da Aurelia' : `${nEdited} parágrafos seus, o resto da Aurelia`}</span>
             )}
           </div>
           <button className={cx(s.btn, s.btnPrimary, unresolved > 0 && s.btnHeld)} onClick={trySend} aria-describedby={unresolved > 0 ? 'send-blocked' : undefined}>
@@ -845,7 +828,7 @@ function PlanView({ onCancel }: { onCancel: () => void }) {
             <Section title="Em andamento" count={workstreams.length} aside={<span className={s.iconLabel}><Avatar who="aurelia" size={16} /> {mine ? 'Pausado enquanto o caso é seu' : queued ? 'Começa quando a mensagem sair' : 'A Aurelia executa'}</span>}>
               <div className={s.workTable} role="table" aria-label="O que a Aurelia está acompanhando">
                 <div className={cx(s.workRow, s.workHead)} role="row">
-                  <span role="columnheader">Frente</span><span role="columnheader">Estado</span><span role="columnheader">Próximo evento</span><span role="columnheader">Volta para você</span><span aria-hidden />
+                  <span role="columnheader">Frente</span><span role="columnheader">Estado</span><span role="columnheader">Próximo passo</span><span role="columnheader">Volta para você</span><span aria-hidden />
                 </div>
                 {workstreams.map((w) => {
                   const p = plan.find((x) => x.id === w.id)!;
@@ -854,9 +837,16 @@ function PlanView({ onCancel }: { onCancel: () => void }) {
                     <div key={w.id} className={s.workItem}>
                       <button className={cx(s.workRow, s.workBtn)} role="row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : w.id)}>
                         <span role="cell" className={s.ink}><Icon name="chevron" size={12} className={isOpen ? s.rot : ''} /> {w.title}</span>
-                        <span role="cell"><Badge icon="hourglass">{w.id === 'reply' && queued ? 'Sai em ' + sendLeft + ' s' : w.status}</Badge></span>
-                        <span role="cell" className={s.nextCell}><span>{w.next}</span><span>{w.nextAt}</span></span>
-                        <span role="cell" className={s.copper}>{w.limit}</span>
+                        <span role="cell" className={s.stackCell}>
+                          <Badge icon={w.expires ? 'lock' : 'hourglass'}>{w.id === 'reply' && queued ? `Sai em ${sendLeft} s` : w.status}</Badge>
+                          {w.expires && <span className={s.cellMeta}>{w.expires}</span>}
+                        </span>
+                        <span role="cell" className={s.stackCell}><span>{w.next}</span><span className={s.cellMeta}>{w.nextAt}</span></span>
+                        <span role="cell" className={s.stackCell}>
+                          <span className={s.backAt}>{w.back.type === 'decide' ? <span className={s.dot} /> : <Icon name="send" size={12} />}{w.back.at}
+                            <span className={s.srOnly}>{w.back.type === 'decide' ? ', para decidir' : ', só revisar e enviar'}</span></span>
+                          {w.back.why && <span className={s.cellMeta}>{w.back.why}</span>}
+                        </span>
                         <span role="cell" className={s.muted}>{isOpen ? 'Ocultar' : 'Detalhes'}</span>
                       </button>
                       <AnimatePresence initial={false}>

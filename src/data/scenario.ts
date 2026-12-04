@@ -95,7 +95,7 @@ export const exceptions: Exception[] = [
   { id: 'x-okafor-checkout', kind: 'Conflito de quarto', short: 'Pediram saída às 15:00 · chegada antecipada às 13:00', guestId: 'okafor', actBy: '2027-06-08T11:00',
     title: 'Late checkout',
     reason: 'Pediram checkout às 15:00; o quarto tem uma chegada antecipada às 13:00.' },
-  { id: 'x-hartley-boat', kind: 'Alternativas fora do pedido', short: 'Privativo esgotado · A compartilhada, B acima do orçamento', guestId: 'hartley', actBy: '2027-06-08T18:00',
+  { id: 'x-hartley-boat', kind: 'Serviço indisponível', short: 'Privativo esgotado · A compartilhada, B acima do orçamento', guestId: 'hartley', actBy: '2027-06-08T18:00',
     expires: { label: 'pré-reserva', at: '2027-06-10T18:00' },
     title: 'Barco ao pôr do sol no domingo',
     reason: 'O barco privativo esgotou e cada alternativa quebra uma das condições deles. A mensagem precisa sair hoje para darem resposta antes de a pré-reserva vencer.' },
@@ -344,10 +344,16 @@ export const plan: PlanItem[] = [
 
 // ─── Follow-up as structured work (Moment 3) ────────────────────────────────
 /** What Aurelia is carrying after the send: one line per workstream. Detail = the plan item with the same id. */
-export const workstreams = [
-  { id: 'reply', title: 'Resposta dos Hartley', status: 'Aguardando hóspede', next: 'Lembrete, se não responderem', nextAt: 'qua 18:00', limit: 'qui 12:00' },
-  { id: 'spa', title: 'Tratamento no spa', status: 'Aguardando fornecedor', next: 'Cobrança a cada 3 h', nextAt: 'contínuo', limit: 'qua 12:00' },
-  { id: 'hold', title: 'Pré-reserva da opção B', status: 'Pré-reservado', next: 'Pedir extensão até sex 12:00', nextAt: 'qua 10:00', limit: 'vence qui 18:00' },
+export const workstreams: {
+  id: string; title: string; status: string; expires?: string; next: string; nextAt: string;
+  back: { at: string; type: 'send' | 'decide'; why?: string };
+}[] = [
+  { id: 'reply', title: 'Resposta dos Hartley', status: 'Aguardando hóspede', next: 'Acompanhar a resposta', nextAt: 'contínuo',
+    back: { at: 'Quando responderem', type: 'send', why: 'ou qua 18:00, se não responderem' } },
+  { id: 'spa', title: 'Tratamento no spa', status: 'Aguardando fornecedor', next: 'Cobrar o spa', nextAt: 'a cada 3 h',
+    back: { at: 'qua 12:00', type: 'decide', why: 'se o spa não confirmar' } },
+  { id: 'hold', title: 'Pré-reserva da opção B', status: 'Pré-reservado', expires: 'vence qui 18:00', next: 'Pedir extensão até sex 12:00', nextAt: 'qua 10:00',
+    back: { at: 'Só se a B ficar indisponível', type: 'decide' } },
 ];
 
 /** The four conditions that bring the case back to Sofia. Always visible. */
