@@ -173,20 +173,20 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen }: {
           return (
             <span key={c.id}>
               {showDeadline && pct(c.experience!.at) - pct(c.actBy!) > 2 && (
-                <span aria-hidden className="absolute top-[14px] h-0 border-t border-dashed border-foreground/40" style={{ left: `${pct(c.actBy!)}%`, width: `${pct(c.experience!.at) - pct(c.actBy!)}%` }} />
+                <span aria-hidden className="absolute top-3 h-0 border-t border-dashed border-foreground/40" style={{ left: `${pct(c.actBy!)}%`, width: `${pct(c.experience!.at) - pct(c.actBy!)}%` }} />
               )}
               {showDeadline && (
                 <>
-                  <span aria-hidden className="absolute top-[6px] flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background" style={{ left: `${pct(c.actBy!)}%` }}><Clock className="size-2.5" /></span>
-                  <span className="tabular absolute top-[5px] z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap" style={{ left: `calc(${pct(c.actBy!)}% + 10px)` }}>agir até {hhmm(c.actBy!)}</span>
+                  <span aria-hidden className="absolute top-1 flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background" style={{ left: `${pct(c.actBy!)}%` }}><Clock className="size-2.5" /></span>
+                  <span className="tabular absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap" style={{ left: `calc(${pct(c.actBy!)}% + 10px)` }}>agir até {hhmm(c.actBy!)}</span>
                 </>
               )}
-              {!dense && c.queuedLeft !== null && <span className="tabular absolute top-[5px] z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap text-warning" style={{ left: `${NOW_PCT}%` }}>sai em {c.queuedLeft} s</span>}
+              {!dense && c.queuedLeft !== null && <span className="tabular absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap text-warning" style={{ left: `${NOW_PCT}%` }}>sai em {c.queuedLeft} s</span>}
               {!dense && c.expires && c.state === 'needs-you' && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span tabIndex={0} aria-label={`Pré-reserva da B vence ${dayTime(c.expires.at)}`}
-                      className="absolute top-[6px] flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="absolute top-1 flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                       style={{ left: `${pct(c.expires.at)}%` }}><Lock className="size-2.5" aria-hidden /></span>
                   </TooltipTrigger>
                   <TooltipContent>Pré-reserva da B vence {dayTime(c.expires.at)}</TooltipContent>
@@ -207,7 +207,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen }: {
         })}
         {/* the linked stay shows when it starts, the moment the dependency is about */}
         {linkedFrom && !dense && (
-          <span className="tabular absolute top-[5px] z-[1] flex items-center gap-1 rounded-sm bg-background px-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: `${pct(g.arrival + 'T14:30')}%` }}>
+          <span className="tabular absolute top-1 z-[1] flex items-center gap-1 rounded-sm bg-background px-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: `${pct(g.arrival + 'T14:30')}%` }}>
             <Link2 className="size-3" aria-hidden />chega 14:30 · quarto {g.room}
           </span>
         )}

@@ -24,7 +24,7 @@ export function Kanban() {
   const { id: openId, open } = useCaseSheet();
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 px-8 pb-6">
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Info className="size-3.5" aria-hidden />Sem arrastar: o estado muda com o que acontece no caso.</p>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Info className="size-3.5" aria-hidden />Sem arrastar: o estado muda com o que acontece no caso</p>
       <div className="grid min-h-0 flex-1 grid-cols-4 gap-4" role="list" aria-label="Casos por estado">
         {STATES.map((st) => {
           const list = inState(st);

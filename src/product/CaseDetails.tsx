@@ -181,7 +181,7 @@ function NotBuilt({ c }: { c: LiveCase }) {
         </dl>
       )}
       {c.state === 'done'
-        ? <p className="text-sm text-muted-foreground">Nada a fazer: a Aurelia fechou este pedido dentro do que o hóspede pediu.</p>
+        ? <p className="text-sm text-muted-foreground">Nada a fazer: a Aurelia fechou este pedido dentro do que o hóspede pediu</p>
         : <p className="flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground"><Lock className="size-3.5 shrink-0" aria-hidden />Intervenção não desenvolvida nesta demonstração. Hartley, Nakamura e Okafor têm.</p>}
     </div>
   );
@@ -198,7 +198,7 @@ export function CommunicationSection({ c, onTab }: { c: LiveCase; onTab: (t: Det
   if (c.workspace === 'hartley') return <HartleyComms />;
   if (c.workspace === 'nakamura') return <NakamuraComms />;
   if (c.workspace === 'okafor') return <OkaforComms onTab={onTab} />;
-  return <p className="text-sm text-muted-foreground">Nenhuma mensagem registrada neste caso.</p>;
+  return <p className="text-sm text-muted-foreground">Nenhuma mensagem registrada neste caso</p>;
 }
 
 const TABS: { v: DetailTab; label: string }[] = [

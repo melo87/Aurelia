@@ -252,7 +252,7 @@ export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void })
         option === 'move'
           ? <div className="flex flex-wrap items-center gap-3">
               <Button onClick={() => progress('okafor', { step: 'reception', event: { who: 'aurelia', text: 'Pediu à recepção o 315 para a Chiara Bianchi' } })}><Send />Pedir à recepção</Button>
-              <span className="text-xs text-muted-foreground">Nada é prometido aos Okafor antes da resposta.</span>
+              <span className="text-xs text-muted-foreground">Nada é prometido aos Okafor antes da resposta</span>
             </div>
           : <Button className="w-fit" disabled={!option} onClick={() => onTab('comunicacao')}>Revisar mensagem<ArrowRight /></Button>
       )}

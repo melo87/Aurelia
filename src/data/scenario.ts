@@ -280,7 +280,7 @@ export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; le
     { text: 'A private sunset cruise' },
     ...(mention ? [{ text: ' on your anniversary evening', added: true }] : []),
     { text: ', just the two of you, at €1,400. As this is above the €1,000 you mentioned, we would book it only with your written approval. We are holding it for you, free of charge, until Thursday at 18:00.' });
-  const optA = P('optA', { text: 'A shared sunset cruise at €700, within your budget, with up to ten other guests on board. If you prefer this one, a short reply is all we need to confirm it.' });
+  const optA = P('optA', { text: 'A shared sunset cruise at €700, within the €1,000 you mentioned, with up to ten other guests on board. If you prefer this one, a short reply is all we need to confirm it.' });
   return [
     P('greeting', { text: 'Dear Mr and Mrs Hartley,' }),
     welcome,
