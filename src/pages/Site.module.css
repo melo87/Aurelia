@@ -92,3 +92,9 @@
 .handoffBack { position: relative; margin: var(--space-4) 12px 0; height: 22px; border: 1px dashed var(--color-border-strong); border-top: 0; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 .handoffBack::before { content: ''; position: absolute; left: -5px; top: -6px; border: 5px solid transparent; border-bottom-color: var(--color-border-strong); }
 .handoffBack > span { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 0 var(--space-2); background: var(--color-white); font-size: var(--text-meta); line-height: var(--lh-meta); color: var(--color-muted); white-space: nowrap; }
+
+/* Tailwind's preflight (product foundation, 04/12) resets browser defaults. The case study was written on them:
+   restore the two it relies on, at zero specificity so every class above still wins. */
+:where(.page a) { text-decoration: underline; }
+:where(.page ul) { list-style: disc; }
+:where(.page ol) { list-style: decimal; }

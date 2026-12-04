@@ -1,14 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router';
-import './tokens.css';
+import './index.css';
 import { SessionProvider } from './session';
 import Home from './pages/Home';
 import Explore from './pages/Explore';
 import Decide from './pages/Decide';
 import Fundamentos from './pages/Fundamentos';
-import Workspace, { LegacyPrototype } from './pages/Prototype';
-import Style from './pages/Style';
+import Workspace, { LegacyPrototype } from './product/Workspace';
+import Sistema from './pages/Sistema';
 
 // Two environments. The case study (/, /explore, /decide, /fundamentos) explains and defends the work.
 // The product (/aurelia…) only works. They meet through "Abrir a Aurelia" and the moment links in Fundamentação.
@@ -26,7 +26,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/aurelia/casos/hartley/mensagem" element={<Workspace view="message" />} />
           <Route path="/aurelia/*" element={<Navigate to="/aurelia" replace />} />
           <Route path="/prototype" element={<LegacyPrototype />} />
-          {import.meta.env.DEV && <Route path="/style" element={<Style />} />}
+          <Route path="/sistema" element={<Sistema />} />
         </Routes>
       </BrowserRouter>
     </SessionProvider>

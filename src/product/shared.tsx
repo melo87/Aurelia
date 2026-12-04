@@ -1,0 +1,88 @@
+// Shared vocabulary of the product: formatters, people, and the few compositions every surface reuses.
+// Everything visual here is a composition of shadcn/ui components (see DESIGN.md). Nothing is styled from scratch.
+import type { ReactNode } from 'react';
+import { Sparkles } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+import { exceptions, guestById, minutesLeft } from '../data/scenario';
+
+export const hartley = exceptions.find((e) => e.guestId === 'hartley')!;
+export const UNAVAILABLE = 'Indisponível nesta demonstração.';
+export const URGENT_MIN = 180; // under 3 h the remaining time itself becomes the signal
+
+export const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+export const ORDINAL = ['1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º', '9º'];
+export const eur = (n: number) => `€${n.toLocaleString('pt-BR')}`;
+export const hhmm = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
+export const dayTime = (iso: string) => `${WEEKDAYS[new Date(iso).getDay()]} ${hhmm(iso)}`;
+export function relDue(iso: string) {
+  const m = minutesLeft(iso);
+  if (m < 60) return `em ${m} min`;
+  if (m < 24 * 60) return m % 60 ? `em ${Math.floor(m / 60)} h ${m % 60}` : `em ${m / 60} h`;
+  if (m < 48 * 60) return 'amanhã';
+  return `em ${Math.floor(m / 1440)} dias`;
+}
+export const isUrgent = (iso: string) => minutesLeft(iso) < URGENT_MIN;
+export const decisions = (n: number) => (n === 0 ? 'Nenhuma decisão para hoje' : n === 1 ? '1 decisão para hoje' : `${n} decisões para hoje`);
+export const initials = (name: string) =>
+  name.replace('Família ', '').split(/ & | /).filter((w) => /^[A-ZÀ-Ý]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
+export const placeOf = (guestId: string) => {
+  const g = guestById(guestId);
+  return g.room ? `Quarto ${g.room}` : `Chega ${WEEKDAYS[new Date(g.arrival + 'T12:00').getDay()]}`;
+};
+// The prototype only interprets one fact (the anniversary); it does not pretend to understand arbitrary text.
+export const isAnniversaryNote = (t: string) => /anivers|anniversar|10 anos|dez anos|casad/i.test(t);
+
+/* ─── People ────────────────────────────────────────────────────────────────
+   Three kinds of author, always told apart the same way:
+   Aurelia = forest disc with the sparkle · Sofia = ink disc with her initials · guests = neutral disc. */
+const SIZES = { xs: 'size-4', sm: 'size-5', md: 'size-6', lg: 'size-8' } as const;
+const TEXT = { xs: 'text-[7px]', sm: 'text-[9px]', md: 'text-[10px]', lg: 'text-xs' } as const;
+type Size = keyof typeof SIZES;
+
+export function AureliaAvatar({ size = 'sm', className }: { size?: Size; className?: string }) {
+  return (
+    <Avatar className={cn(SIZES[size], className)} aria-label="Aurelia">
+      <AvatarFallback className="bg-ai text-primary-foreground"><Sparkles className="size-[60%]" aria-hidden /></AvatarFallback>
+    </Avatar>
+  );
+}
+export function SofiaAvatar({ size = 'sm', className }: { size?: Size; className?: string }) {
+  return (
+    <Avatar className={cn(SIZES[size], className)} aria-hidden>
+      <AvatarFallback className={cn('bg-foreground font-medium tracking-tight text-background', TEXT[size])}>SM</AvatarFallback>
+    </Avatar>
+  );
+}
+export function GuestAvatar({ name, size = 'sm', className }: { name: string; size?: Size; className?: string }) {
+  return (
+    <Avatar className={cn(SIZES[size], className)} aria-hidden>
+      <AvatarFallback className={cn('border bg-muted font-medium tracking-tight text-muted-foreground', TEXT[size])}>{initials(name)}</AvatarFallback>
+    </Avatar>
+  );
+}
+export function Who({ who, size }: { who: 'aurelia' | 'sofia' | string; size?: Size }) {
+  if (who === 'aurelia') return <AureliaAvatar size={size} />;
+  if (who === 'sofia') return <SofiaAvatar size={size} />;
+  return <GuestAvatar name={who} size={size} />;
+}
+
+/* ─── Page scaffolding ─────────────────────────────────────────────────────── */
+export function SectionHeading({ title, count, description, action, id }: {
+  title: ReactNode; count?: number; description?: ReactNode; action?: ReactNode; id?: string;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h2 id={id} className="flex items-center gap-2 text-sm font-semibold">
+          {title}
+          {count !== undefined && <span className="tabular rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground">{count}</span>}
+        </h2>
+        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export const srOnly = 'sr-only';
