@@ -1,91 +1,65 @@
-import { Link } from 'react-router';
-import { ArrowRight, MinusCircle, PlusCircle, Target } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PageIntro, SectionTitle, SiteFrame } from './Site';
-import { CONTEXTS, FitCell, PERSPECTIVE_DOCS } from './perspectives';
+// Explorar: the three concepts the brief asked for, as they were explored (low-fidelity wireframes), each told
+// by four facts: unit of work, interaction principle, where it is worth most, and what it costs.
+import { CalendarRange, Inbox, ScrollText, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { PageIntro, SiteFrame } from './Site';
 
-function List({ icon: Icon, title, items }: { icon: typeof Target; title: string; items: string[] }) {
-  return (
-    <div className="grid content-start gap-2">
-      <h3 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Icon className="size-3.5" aria-hidden />{title}</h3>
-      <ul className="grid gap-1.5 text-sm">{items.map((t) => <li key={t}>{t}</li>)}</ul>
-    </div>
-  );
-}
+const CONCEPTS: { id: string; letter: string; icon: LucideIcon; name: string; img: string; unit: string; principle: string; best: string; cost: string }[] = [
+  {
+    id: 'a', letter: 'A', icon: Inbox, name: 'Fila de decisões', img: '/concepts/concept-a-decision-queue.svg',
+    unit: 'Uma decisão',
+    principle: 'Só sobe o que pede julgamento, numa ordem escrita na tela. Cada item diz por que chegou e até quando decidir.',
+    best: 'Volume alto e decisões independentes: 40 hóspedes, umas seis exceções por turno.',
+    cost: 'Fatia um hóspede em itens separados, e quem não tem exceção some de vista.',
+  },
+  {
+    id: 'b', letter: 'B', icon: CalendarRange, name: 'Dossiê do hóspede', img: '/concepts/concept-b-guest-dossier.svg',
+    unit: 'Uma estadia',
+    principle: 'Todos os hóspedes em todos os dias. A decisão mora no dia que ela afeta, ao lado do que se sabe do hóspede.',
+    best: 'Poucos hóspedes e pedidos ligados entre dias: um fim de semana de aniversário, 8 a 12 VIPs.',
+    cost: 'Com 40 hóspedes, achar as três coisas que precisam dela exige varrer a grade.',
+  },
+  {
+    id: 'c', letter: 'C', icon: ScrollText, name: 'Briefing do turno', img: '/concepts/concept-c-shift-briefing.svg',
+    unit: 'Uma conversa',
+    principle: 'A Aurelia escreve o turno como uma nota de passagem; a concierge responde com as próprias palavras.',
+    best: 'Passagem de turno, casos ambíguos, voz ou celular.',
+    cost: 'A prosa esconde a estrutura para comparar opções, e um parágrafo fluente soa mais certo que os fatos.',
+  },
+];
+
+const FACTS: ['principle' | 'best' | 'cost', string][] = [['principle', 'Princípio de interação'], ['best', 'Vale mais quando'], ['cost', 'O que custa']];
 
 export default function Explore() {
   return (
     <SiteFrame title="Explorar" next={{ to: '/decide', label: 'Decidir o padrão' }}>
-      <PageIntro eyebrow="Explorar · três conceitos, três perspectivas" title="Três formas de olhar a mesma manhã">
-        <p>Cada conceito muda a unidade de trabalho e o ponto de entrada, não as regras. Em vez de descartar dois, eles convivem como perspectivas do mesmo workspace. A coexistência é uma hipótese de produto, não um resultado de pesquisa.</p>
+      <PageIntro eyebrow="Explorar" title="Três conceitos. Uma variável: a unidade de trabalho.">
+        <p>As regras do cenário são as mesmas nos três. Muda como a Sofia encontra o trabalho.</p>
       </PageIntro>
 
-      {/* Structured comparison first: the shape of the three, side by side */}
-      <section aria-labelledby="lado-a-lado" className="grid gap-6">
-        <SectionTitle id="lado-a-lado" title="Lado a lado" />
-        <div className="grid grid-cols-3 gap-4">
-          {PERSPECTIVE_DOCS.map((p) => (
-            <Card key={p.id} className="gap-4 py-5">
-              <CardHeader className="px-5">
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">{p.concept}{p.isDefault && <Badge className="ml-auto">Padrão</Badge>}</span>
-                <CardTitle className="flex items-center gap-2 text-lg"><p.icon className="size-5 text-primary" aria-hidden />{p.name}</CardTitle>
-              </CardHeader>
-              <CardContent className="px-5">
-                <dl className="grid gap-3 text-sm">
-                  <div className="grid gap-0.5"><dt className="text-xs text-muted-foreground">Unidade de trabalho</dt><dd className="font-medium">{p.unit}</dd></div>
-                  <div className="grid gap-0.5"><dt className="text-xs text-muted-foreground">Primeira pergunta</dt><dd className="font-medium">{p.entry}</dd></div>
-                  <div className="grid gap-0.5"><dt className="text-xs text-muted-foreground">Organizada por</dt><dd className="font-medium">{p.orderedBy}</dd></div>
-                </dl>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {PERSPECTIVE_DOCS.map((p) => (
-        <section key={p.id} id={p.id} aria-labelledby={`h-${p.id}`} className="grid gap-6">
-          <div className="flex items-end justify-between gap-6">
-            <div className="grid gap-1.5">
-              <span className="flex items-center gap-2 text-sm text-muted-foreground"><p.icon className="size-4 text-primary" aria-hidden />{p.concept}</span>
-              <h2 id={`h-${p.id}`} className="text-2xl font-semibold tracking-tight">{p.name} <span className="font-normal text-muted-foreground">· {p.tagline}</span></h2>
-            </div>
-            <Button variant="outline" asChild><Link to={p.path}>Abrir {p.name} na Aurelia<ArrowRight /></Link></Button>
-          </div>
-          <figure className="overflow-hidden rounded-xl border bg-muted/40 shadow-sm">
-            <img src={p.shot} alt={`A perspectiva ${p.name} na Aurelia, com o turno da Sofia`} width={1440} height={900} loading="lazy" className="block w-full" />
+      {CONCEPTS.map((c, i) => (
+        <section key={c.id} id={`conceito-${c.id}`} aria-labelledby={`h-${c.id}`}
+          className={cn('grid items-center gap-10', i % 2 ? 'grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : 'grid-cols-[minmax(0,7fr)_minmax(0,5fr)]')}>
+          <figure className={cn('overflow-hidden rounded-xl border bg-muted/30 shadow-sm', i % 2 && 'order-2')}>
+            <img src={c.img} alt={`Conceito ${c.letter}, ${c.name}: wireframe de baixa fidelidade.`} width={1440} height={900} loading="lazy" className="block h-auto w-full" />
           </figure>
-          <div className="grid grid-cols-3 gap-8 rounded-xl border px-6 py-5">
-            <List icon={Target} title="Vale mais quando" items={p.bestFor} />
-            <List icon={PlusCircle} title="Favorece" items={p.favours} />
-            <List icon={MinusCircle} title="Custa em outros contextos" items={p.costs} />
+          <div className="grid content-start gap-6">
+            <div className="grid gap-2">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground"><c.icon className="size-4 text-primary" aria-hidden />Conceito {c.letter}</span>
+              <h2 id={`h-${c.id}`} className="text-3xl font-semibold tracking-tight">{c.name}</h2>
+              <p className="text-lg">Unidade de trabalho: <span className="font-semibold">{c.unit.toLowerCase()}</span>.</p>
+            </div>
+            <dl className="grid gap-4">
+              {FACTS.map(([k, label]) => (
+                <div key={k} className="grid gap-1 border-l-2 pl-4" style={{ borderColor: k === 'cost' ? 'var(--border)' : undefined }}>
+                  <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+                  <dd className="text-pretty">{c[k]}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
       ))}
-
-      <section aria-labelledby="contextos" className="grid gap-6">
-        <SectionTitle id="contextos" title="Qual perspectiva para qual momento">Adequação ao contexto, não um placar. Para decidir e escrever ao hóspede, as três levam ao mesmo caso.</SectionTitle>
-        <div className="overflow-hidden rounded-xl border">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="w-[34%] pl-5">Momento do trabalho</TableHead>
-                {PERSPECTIVE_DOCS.map((p) => <TableHead key={p.id}><span className="flex items-center gap-1.5"><p.icon className="size-4" aria-hidden />{p.name}</span></TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {CONTEXTS.map((c) => (
-                <TableRow key={c.context} className="hover:bg-transparent">
-                  <TableCell className="pl-5 font-medium">{c.context}</TableCell>
-                  {PERSPECTIVE_DOCS.map((p) => <TableCell key={p.id}><FitCell fit={c.fit[p.id]} /></TableCell>)}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </section>
     </SiteFrame>
   );
 }

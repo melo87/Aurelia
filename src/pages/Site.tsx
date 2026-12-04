@@ -68,3 +68,27 @@ export function SectionTitle({ title, children, id }: { title: ReactNode; childr
     </div>
   );
 }
+
+// A real crop of the product, framed like a window onto it. Never a mock-up: the images come from the running
+// product (public/case/, captured from the PR 12 build at 1440 px).
+export function Shot({ src, alt, w, h, className, children }: { src: string; alt: string; w: number; h: number; className?: string; children?: ReactNode }) {
+  return (
+    <figure className={cn('grid gap-2.5', className)}>
+      <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <img src={src} alt={alt} width={w} height={h} loading="lazy" className="block h-auto w-full" />
+      </div>
+      {children && <figcaption className="text-sm text-muted-foreground">{children}</figcaption>}
+    </figure>
+  );
+}
+
+// Section heading for the case study: one idea per section, stated as the title. The kicker names the section.
+export function Lead({ kicker, title, children, id }: { kicker?: string; title: ReactNode; children?: ReactNode; id?: string }) {
+  return (
+    <div className="grid max-w-3xl gap-2">
+      {kicker && <span className="text-sm font-medium text-primary">{kicker}</span>}
+      <h2 id={id} className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>
+      {children && <p className="text-lg text-pretty text-muted-foreground">{children}</p>}
+    </div>
+  );
+}

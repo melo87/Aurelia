@@ -10,7 +10,7 @@
 //   4. The cycle on the floor: Entender, Intervir, Continuar. The concierge holds the front half, the Aurelia the
 //      back half, behind the case; a new exception brings the case back to the front.
 import {
-  fitProjection, iso, onTop, pathOf, roundedPlan, slabOf, cylinder, circleRing,
+  fitProjection, iso, onTop, pathOf, slabOf, cylinder, circleRing,
   type Flat, type Plane, type Point3, type Projection, type SolidPaths,
 } from './iso-kit';
 
@@ -20,7 +20,7 @@ export const H = 760;
 export type Ink = 'paper' | 'ai' | 'brand';
 
 export interface Solid { key: string; paths: SolidPaths; ink: Ink; group: Group; o?: number }
-export interface Mark { key: string; d: string; kind: 'line' | 'fill' | 'brandfill' | 'aifill' | 'brandline' | 'ailine' | 'soft' | 'aiplane' | 'ringai' | 'ringbrand' | 'proj'; group: Group; o?: number }
+export interface Mark { key: string; d: string; kind: 'line' | 'fill' | 'brandfill' | 'aifill' | 'brandline' | 'ailine' | 'soft' | 'inkline' | 'warnline' | 'aiplane' | 'ringai' | 'ringbrand' | 'proj'; group: Group; o?: number }
 export type Group = 'views' | 'beam' | 'core' | 'cycle';
 
 const ZV = [170, 262];     // perspectives (assembled, apart)
@@ -61,10 +61,8 @@ const panelPlan = (c: Plane, s = 60) => ({ x: c[0] - s, y: c[1] - s, w: s * 2, d
 
 // Local frame of a panel, laid along the screen: u runs left→right on screen, v runs back→front.
 // u = (1,-1)/√2 · v = (1,1)/√2 in world xy.
-const R2 = Math.SQRT1_2;
 // content on a plane follows the plane's own edges (true axonometric): u along world x, v along world y
 const uv = (c: Plane, u: number, v: number): Plane => [c[0] + u, c[1] + v];
-const diag = (c: Plane, u: number, v: number): Plane => [c[0] + (u + v) * R2, c[1] + (-u + v) * R2];
 const rectUV = (c: Plane, u0: number, v0: number, u1: number, v1: number): Plane[] => [uv(c, u0, v0), uv(c, u1, v0), uv(c, u1, v1), uv(c, u0, v1)];
 
 export interface Scene {
@@ -117,52 +115,70 @@ export function scene(apart: number): Scene {
     S({ key: `layer-${name}`, paths: slabOf(lp, z, LAYER_H, P, 8, 1), ink: 'paper', group: 'core' });
     const top = z + LAYER_H;
     const c: Plane = [0, 0];
+    // Each layer borrows the shape of its real tab, so the four read apart at a glance.
+    // Lower layers show mostly their front half (high x + y), so what identifies them sits there.
     if (name === 'Contexto') {
-      // header (the case) + two columns of properties; one line from the Aurelia synthesis
-      M({ key: 'ctx-head', d: onTop(rectUV(c, -70, -62, 70, -36), top, P), kind: 'brandline', group: 'core' });
-      M({ key: 'ctx-head-f', d: onTop(rectUV(c, -70, -62, 70, -36), top, P, true), kind: 'fill', group: 'core' });
-      for (let r = 0; r < 4; r++) {
-        const v = -18 + r * 17;
-        M({ key: `ctx-k${r}`, d: onTop([uv(c, -66, v), uv(c, -26, v)], top, P), kind: 'line', group: 'core' });
-        M({ key: `ctx-v${r}`, d: onTop([uv(c, -10, v), uv(c, r === 1 ? 28 : 56, v)], top, P), kind: r === 3 ? 'ailine' : 'line', group: 'core' });
+      // the case header, then properties in two columns (key · value); one value comes from the synthesis
+      M({ key: 'ctx-head-f', d: onTop(rectUV(c, -74, -74, 74, -46), top, P, true), kind: 'fill', group: 'core' });
+      M({ key: 'ctx-head', d: onTop(rectUV(c, -74, -74, 74, -46), top, P, true), kind: 'brandline', group: 'core' });
+      M({ key: 'ctx-title', d: onTop([uv(c, -62, -60), uv(c, 10, -60)], top, P), kind: 'inkline', group: 'core' });
+      for (let r = 0; r < 5; r++) {
+        const v = -28 + r * 22;
+        M({ key: `ctx-k${r}`, d: onTop([uv(c, -66, v), uv(c, -30, v)], top, P), kind: 'line', group: 'core' });
+        M({ key: `ctx-v${r}`, d: onTop([uv(c, -14, v), uv(c, r === 1 ? 30 : r === 3 ? 44 : 62, v)], top, P), kind: r === 2 ? 'ailine' : 'inkline', group: 'core' });
       }
     } else if (name === 'Atividades') {
-      M({ key: 'act-rail', d: onTop([uv(c, -56, -60), uv(c, -56, 60)], top, P), kind: 'line', group: 'core' });
-      for (let r = 0; r < 5; r++) {
-        const v = -52 + r * 26;
-        const who = r === 2 ? 'brandline' : 'ailine';
-        M({ key: `act-d${r}`, d: onTop(circleRing(...uv(c, -56, v), 4.2, 16), top, P, true), kind: r === 2 ? 'brandfill' : 'aifill', group: 'core' });
-        M({ key: `act-l${r}`, d: onTop([uv(c, -40, v), uv(c, 30 + (r % 2) * 22, v)], top, P), kind: who, group: 'core' });
+      // a feed: who did what, in order. Iris dots are the Aurelia, the ink dot is the concierge.
+      M({ key: 'act-rail', d: onTop([uv(c, -10, -70), uv(c, -10, 76)], top, P), kind: 'line', group: 'core' });
+      for (let r = 0; r < 6; r++) {
+        const v = -60 + r * 27;
+        const sofia = r === 4;
+        M({ key: `act-d${r}`, d: onTop(circleRing(...uv(c, -10, v), 5, 18), top, P, true), kind: sofia ? 'brandfill' : 'aifill', group: 'core' });
+        M({ key: `act-l${r}`, d: onTop([uv(c, 4, v), uv(c, 40 + (r % 3) * 14, v)], top, P), kind: 'inkline', group: 'core' });
+        M({ key: `act-t${r}`, d: onTop([uv(c, -44, v), uv(c, -26, v)], top, P), kind: 'line', group: 'core' });
       }
     } else if (name === 'Intervenção') {
-      // two alternatives side by side; the decision region outlined in brand
-      M({ key: 'int-a', d: onTop(rectUV(c, -70, -50, -6, 34), top, P, true), kind: 'line', group: 'core' });
-      M({ key: 'int-b', d: onTop(rectUV(c, 6, -50, 70, 34), top, P, true), kind: 'brandline', group: 'core' });
-      for (const [k, u0] of [['a', -62], ['b', 14]] as const) for (let r = 0; r < 3; r++) {
-        const v = -34 + r * 16;
-        M({ key: `int-${k}${r}`, d: onTop([uv(c, u0, v), uv(c, u0 + (r === 0 ? 40 : 30), v)], top, P), kind: 'line', group: 'core' });
-      }
-      M({ key: 'int-go', d: onTop(rectUV(c, 40, 48, 70, 58), top, P, true), kind: 'brandline', group: 'core' });
+      // alternatives read against the guest's conditions: a grid of ✓ and ✕ (the diagonal of the dilemma),
+      // and under it the approach the concierge chooses
+      const cols = [0, 40], rows = [-40, -16, 8];
+      M({ key: 'int-grid', d: onTop(rectUV(c, -70, -56, 70, 22), top, P, true), kind: 'line', group: 'core' });
+      for (const v of rows) M({ key: `int-k${v}`, d: onTop([uv(c, -60, v), uv(c, -22, v)], top, P), kind: 'line', group: 'core' });
+      rows.forEach((v, ri) => cols.forEach((u, ci) => {
+        const ok = !((ri === 0 && ci === 0) || (ri === 1 && ci === 1));
+        const at0 = uv(c, u + 12, v);
+        const mark: Plane[] = ok
+          ? [[at0[0] - 4, at0[1]], [at0[0] - 1, at0[1] + 3.5], [at0[0] + 5, at0[1] - 4]]
+          : [[at0[0] - 3.5, at0[1] - 3.5], [at0[0] + 3.5, at0[1] + 3.5]];
+        M({ key: `int-m${ri}${ci}`, d: onTop(mark, top, P), kind: ok ? 'inkline' : 'warnline', group: 'core' });
+        if (!ok) M({ key: `int-x${ri}${ci}`, d: onTop([[at0[0] + 3.5, at0[1] - 3.5], [at0[0] - 3.5, at0[1] + 3.5]], top, P), kind: 'warnline', group: 'core' });
+      }));
+      M({ key: 'int-how-f', d: onTop(rectUV(c, -70, 36, 70, 74), top, P, true), kind: 'fill', group: 'core' });
+      M({ key: 'int-how', d: onTop(rectUV(c, -70, 36, 70, 74), top, P, true), kind: 'brandline', group: 'core' });
+      M({ key: 'int-how-l', d: onTop([uv(c, -58, 55), uv(c, 30, 55)], top, P), kind: 'inkline', group: 'core' });
     } else {
-      // the message: the Aurelia's draft (iris) edited by the concierge, who alone sends it (brand)
-      M({ key: 'msg-box', d: onTop(rectUV(c, -70, -60, 70, 36), top, P, true), kind: 'line', group: 'core' });
-      for (let r = 0; r < 4; r++) {
-        const v = -44 + r * 18;
-        M({ key: `msg-l${r}`, d: onTop([uv(c, -60, v), uv(c, r === 3 ? 10 : 56, v)], top, P), kind: r === 1 ? 'brandline' : 'ailine', group: 'core' });
+      // the message: intent on the left (approach), the draft on the right (the Aurelia's lines in iris,
+      // the concierge's edit in ink), and the send button only she presses
+      for (let r = 0; r < 3; r++) {
+        const v = -60 + r * 22;
+        M({ key: `msg-a${r}`, d: onTop(rectUV(c, -76, v - 8, -36, v + 8), top, P, true), kind: r === 1 ? 'brandline' : 'line', group: 'core' });
       }
-      M({ key: 'msg-send', d: onTop(rectUV(c, 40, 48, 70, 58), top, P, true), kind: 'brandline', group: 'core' });
+      M({ key: 'msg-box', d: onTop(rectUV(c, -24, -70, 76, 52), top, P, true), kind: 'line', group: 'core' });
+      for (let r = 0; r < 5; r++) {
+        const v = -54 + r * 20;
+        M({ key: `msg-l${r}`, d: onTop([uv(c, -14, v), uv(c, r === 4 ? 24 : 64, v)], top, P), kind: r === 2 ? 'inkline' : 'ailine', group: 'core' });
+      }
+      M({ key: 'msg-send', d: onTop(rectUV(c, 36, 62, 76, 78), top, P, true), kind: 'brandfill', group: 'core' });
     }
     // right corner of the layer (screen right = world (+x, -y))
     layerAnchor.push(at([94 * 1.0, -94 * 1.0, z + LAYER_H / 2]));
   });
   const zTopCore = layerZ(LAYERS.length - 1) + LAYER_H;
   // the case: where every perspective lands (centre of the Contexto header)
-  const caseHitW: Point3 = [...uv([0, 0], 0, -49), zTopCore] as Point3;
+  const caseHitW: Point3 = [...uv([0, 0], 0, -60), zTopCore] as Point3;
 
   band = 3;
   M({ key: 'ring-front', d: ringFront, kind: 'ringbrand', group: 'cycle' });
   // ── Synthesis beam (transversal, iris) ──
-  const beamRing: Plane[] = [diag([0, 0], -270, -12), diag([0, 0], 270, -12), diag([0, 0], 270, 12), diag([0, 0], -270, 12)];
   band = 5;
   // a plane, not a slab: an outlined field at its own height that every path down to the case crosses
   const sp = 118;
@@ -170,7 +186,6 @@ export function scene(apart: number): Scene {
   for (const [x, y, dx, dy] of [[-sp, -sp, 1, 1], [sp, -sp, -1, 1], [sp, sp, -1, -1], [-sp, sp, 1, -1]] as const) {
     M({ key: `beam-c${x}${y}`, d: onTop([[x + dx * 18, y], [x, y], [x, y + dy * 18]], zb, P), kind: 'ailine', group: 'beam' });
   }
-  void beamRing;
 
   // ── Perspectives ──
   const viewHitW: Point3[] = [];
@@ -258,4 +273,3 @@ export function scene(apart: number): Scene {
   };
 }
 
-export const plan = roundedPlan; // re-export for tests
