@@ -11,6 +11,12 @@ import { Lead, PageIntro, PinNotes, Shot, SiteFrame } from './Site';
 
 const IMG = '/case/';
 
+const INDEX: [string, string, string][] = [
+  ['entender', 'Entender', 'Só sobe o que pede julgamento, na ordem em que deixa de ter conserto'],
+  ['intervir', 'Intervir', 'A concierge decide como apresentar. Quem escolhe o passeio é o hóspede.'],
+  ['continuar', 'Continuar', 'Depois do envio, o caso muda de dono e volta só quando precisa dela'],
+];
+
 // A moment: its rule as the title, and the scenes that open it in the product.
 function Moment({ n, id, name, rule, open, children }: { n: number; id: string; name: string; rule: string; open: [string, string][]; children: ReactNode }) {
   return (
@@ -64,11 +70,20 @@ const LIMITS = [
 export default function Fundamentos() {
   return (
     <SiteFrame title="Fundamentação" next={{ to: '/aurelia', label: 'Abrir a Aurelia' }}>
-      <PageIntro title="Cada momento tem uma regra, e a interface a deixa visível">
-        <p>Recortes da Aurelia como ela está. Os links abrem o momento no produto.</p>
-      </PageIntro>
+      <section aria-labelledby="fund" className="grid gap-8">
+        <PageIntro title={<span id="fund">Cada momento tem uma regra, e a interface a deixa visível</span>} />
+        {/* The page in one look: the three rules, each a way into its moment. */}
+        <nav aria-label="Momentos" className="grid grid-cols-3 gap-4">
+          {INDEX.map(([id, name, rule], i) => (
+            <a key={id} href={`#${id}`} className="group grid content-start gap-1 rounded-xl border p-5 transition-colors outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <span className="text-sm font-medium text-primary">{i + 1} · {name}</span>
+              <span className="text-pretty">{rule}</span>
+            </a>
+          ))}
+        </nav>
+      </section>
 
-      <Moment n={1} id="entender" name="Entender" rule="Só sobe o que pede julgamento, na ordem em que deixa de ter conserto" open={[['Abrir o turno', 'turno']]}>
+      <Moment n={1} id="entender" name="Entender" rule={INDEX[0][2]} open={[['Abrir o turno', 'turno']]}>
         <div className="grid gap-6">
           <Claim title="Risco e urgência são sinais diferentes" />
           <Shot src={`${IMG}entender-inbox.webp`} w={1110} h={328} pins={[{ n: 1, x: 49.5, y: 34 }, { n: 2, x: 88, y: 63 }]}
@@ -114,7 +129,7 @@ export default function Fundamentos() {
         </div>
       </Moment>
 
-      <Moment n={2} id="intervir" name="Intervir" rule="A concierge decide como apresentar. Quem escolhe o passeio é o hóspede."
+      <Moment n={2} id="intervir" name="Intervir" rule={INDEX[1][2]}
         open={[['Abrir o caso', 'caso'], ['Abrir a mensagem com a nota', 'mensagem']]}>
         <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,4fr)] items-center gap-12">
           <Shot src={`${IMG}intervir-alternativas.webp`} w={808} h={379}
@@ -156,7 +171,7 @@ export default function Fundamentos() {
         </div>
       </Moment>
 
-      <Moment n={3} id="continuar" name="Continuar" rule="Depois do envio, o caso muda de dono e volta só quando precisa dela"
+      <Moment n={3} id="continuar" name="Continuar" rule={INDEX[2][2]}
         open={[['Abrir o caso depois do envio', 'enviado']]}>
         <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-12">
           <Claim title="O envio transfere o caso, com dez segundos para voltar atrás">

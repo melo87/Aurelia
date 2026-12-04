@@ -26,10 +26,10 @@ const COLUMNS: { id: Perspective; icon: LucideIcon; name: string; isDefault?: bo
 
 // What each concept became. Read with the Anatomia, which draws the same thing.
 const BECAME: { from: string; icon: LucideIcon; to: string; role: string; ai?: boolean }[] = [
-  { from: 'A', icon: Inbox, to: 'Inbox', role: 'padrão, por prioridade' },
-  { from: 'B', icon: CalendarRange, to: 'Timeline', role: 'complementar, por tempo' },
-  { from: 'Novo', icon: Columns3, to: 'Kanban', role: 'por estado, sem arrastar: mover à mão pularia uma autorização' },
-  { from: 'C', icon: Sparkles, to: 'Síntese da Aurelia', role: 'em qualquer perspectiva; como tela, repetia a fila em prosa', ai: true },
+  { from: 'A', icon: Inbox, to: 'Inbox', role: 'padrão' },
+  { from: 'B', icon: CalendarRange, to: 'Timeline', role: 'complementar' },
+  { from: 'Novo', icon: Columns3, to: 'Kanban', role: 'por estado' },
+  { from: 'C', icon: Sparkles, to: 'Síntese da Aurelia', role: 'em qualquer perspectiva', ai: true },
 ];
 
 export default function Decide() {
@@ -76,9 +76,8 @@ export default function Decide() {
                 </TableBody>
               </Table>
             </div>
-            <figcaption className="grid gap-1 text-sm text-pretty text-muted-foreground">
-              <span>Onde outro conceito vale mais, ele seria o padrão. Se as exceções fossem quase todas de prazo e pagamento, nenhum dos três: um radar de prazos, que ficou como reserva e não foi desenhado.</span>
-              <span>Adequação ao contexto, não placar. É hipótese de produto: nada foi testado com concierges.</span>
+            <figcaption className="text-sm text-pretty text-muted-foreground">
+              Adequação, não placar: onde outro conceito vale mais, ele seria o padrão. Fora dos três, um radar de prazos ficou como reserva, sem desenho. Hipótese, sem teste com concierges.
             </figcaption>
           </figure>
         </div>
@@ -86,20 +85,18 @@ export default function Decide() {
 
       {/* After the choice: the architecture, drawn once */}
       <section aria-labelledby="anatomia" className="grid gap-8">
-        <Lead id="anatomia" kicker="Anatomia da Aurelia" title="Depois da escolha, os três conceitos viraram formas de ver o mesmo caso">
-          Três perspectivas, um núcleo compartilhado, um ciclo de trabalho entre a concierge e a Aurelia.
-        </Lead>
-        <ul aria-label="O que cada conceito virou" className="grid grid-cols-4 gap-4">
-          {BECAME.map((b) => (
-            <li key={b.to} className={cn('grid content-start gap-1 border-t-2 pt-3', b.ai ? 'border-ai/50' : 'border-primary/40')}>
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
-                <b.icon className={cn('size-4', b.ai ? 'text-ai' : 'text-primary')} aria-hidden />{b.to}
-                <span className="font-normal text-muted-foreground">· {b.from === 'Novo' ? 'novo' : `de ${b.from}`}</span>
-              </span>
-              <span className="text-sm text-pretty text-muted-foreground">{b.role}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-4">
+          <Lead id="anatomia" kicker="Anatomia da Aurelia" title="Depois da escolha, os três conceitos viraram formas de ver o mesmo caso" />
+          <ul aria-label="O que cada conceito virou" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {BECAME.map((b) => (
+              <li key={b.to} className="flex items-center gap-1.5">
+                <b.icon className={cn('size-4', b.ai ? 'text-ai' : 'text-primary')} aria-hidden />
+                <span className="font-medium">{b.to}</span>
+                <span className="text-muted-foreground">{b.from === 'Novo' ? 'novo, sem arrastar' : `de ${b.from}, ${b.role}`}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <Anatomy after={<Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>} />
       </section>
     </SiteFrame>

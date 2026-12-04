@@ -71,9 +71,9 @@ export function Timeline() {
     <div className="px-8 pb-8">
       <Card className="min-w-0 gap-0 overflow-hidden py-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-          <ToggleGroup type="single" variant="outline" size="sm" value={filter} aria-label="Estadias" onValueChange={(v) => v && setFilter(v as Filter)}>
+          <ToggleGroup type="single" size="sm" value={filter} aria-label="Estadias" className="rounded-lg bg-muted p-0.5" onValueChange={(v) => v && setFilter(v as Filter)}>
             {FILTERS.map((f) => (
-              <ToggleGroupItem key={f.v} value={f.v} className="flex-none gap-1.5 px-3">{f.label}<span className="tabular text-xs text-muted-foreground">{counts[f.v]}</span></ToggleGroupItem>
+              <ToggleGroupItem key={f.v} value={f.v} className="flex-none gap-1.5 px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-xs">{f.label}<span className="tabular text-xs text-muted-foreground">{counts[f.v]}</span></ToggleGroupItem>
             ))}
           </ToggleGroup>
           <Legend />

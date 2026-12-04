@@ -27,6 +27,11 @@ export function KindBadge({ c }: { c: LiveCase }) {
     : <Badge variant="outline" className="font-normal">{c.kind}</Badge>;
 }
 
+// In dense lists the nature is a plain property; only safety, which changes the order, gets a badge.
+export function KindLabel({ c }: { c: LiveCase }) {
+  return c.safety ? <KindBadge c={c} /> : <span className="text-sm text-muted-foreground">{c.kind}</span>;
+}
+
 export function Owner({ c, label }: { c: LiveCase; label?: boolean }) {
   const who = c.owner === 'sofia' ? 'Você' : 'Aurelia';
   return (
@@ -63,7 +68,7 @@ export function GuestLine({ guestId, size = 'md', room = true }: { guestId: stri
     <span className="flex min-w-0 items-center gap-2">
       <GuestAvatar name={g.name} size={size} />
       <span className="grid min-w-0 leading-tight">
-        <span className="truncate font-medium">{g.name}</span>
+        <span className="truncate text-sm text-foreground">{g.name}</span>
         {room && <span className="flex items-center gap-1.5 text-xs text-muted-foreground">{placeOf(guestId)}{g.vip && <Badge variant="outline" className="py-0">VIP</Badge>}</span>}
       </span>
     </span>

@@ -27,7 +27,7 @@ export function ViewSwitch({ view }: { view: Perspective }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   return (
-    <ToggleGroup type="single" variant="outline" size="sm" value={view} aria-label="Visualização dos casos"
+    <ToggleGroup type="single" size="sm" value={view} aria-label="Visualização dos casos" className="rounded-lg bg-muted p-0.5"
       onValueChange={(v) => {
         if (!v) return;
         // The open case travels with her: switching the view never closes what she is looking at.
@@ -39,7 +39,7 @@ export function ViewSwitch({ view }: { view: Perspective }) {
         const Icon = ICONS[k];
         return (
           <ToggleGroupItem key={k} value={k} title={HINT[k]} aria-label={PERSPECTIVES[k].label}
-            className="gap-1.5 px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90">
+            className="gap-1.5 px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-xs">
             <Icon />{PERSPECTIVES[k].label}
           </ToggleGroupItem>
         );
@@ -52,14 +52,15 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
   const { today, next } = useCases();
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="grid gap-1 px-8 pt-6 pb-4">
-        {/* Title, views and synthesis sit together on the left: the details panel opens on the right and never hides them. */}
+      <header className="grid gap-3 px-8 pt-6 pb-4">
+        {/* Title and views on the left, where the details panel never covers them. The views organise the cases;
+            the synthesis is the Aurelia reading all of them, so it sits on the line about the shift, not among the views. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">Casos</h1>
           <ViewSwitch view={view} />
-          <ShiftSynthesis />
         </div>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <ShiftSynthesis />
           <span className="font-medium text-foreground">{needsYou(today.length)}</span>
           {next?.actBy && (
             <span className={cn('flex items-center gap-1', isUrgent(next.actBy) && 'font-medium text-warning')}>
@@ -67,7 +68,7 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
             </span>
           )}
           <span>{guests.length} hóspedes no hotel ou chegando</span>
-        </p>
+        </div>
       </header>
       <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
         {children}
@@ -111,9 +112,11 @@ export function ShiftSynthesis() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5"><Sparkles className="text-ai" />Síntese</Button>
+        <Button variant="ghost" size="sm" className="h-7 gap-1.5 rounded-full border border-ai/20 bg-ai-muted px-3 text-ai hover:bg-ai-muted/70 hover:text-ai data-[state=open]:border-ai/40" title="O que a Aurelia lê em todos os casos agora">
+          <Sparkles />Síntese
+        </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[420px] p-0" aria-label="Síntese da Aurelia">
+      <PopoverContent align="start" className="w-[420px] p-0" aria-label="Síntese da Aurelia">
         <div className="grid gap-3 p-4">
           <p className="flex items-center gap-2 text-xs text-muted-foreground"><AureliaAvatar size="xs" />Síntese da Aurelia · ter {CLOCK[s.clock]}</p>
           <p className="text-base leading-snug font-medium text-balance">

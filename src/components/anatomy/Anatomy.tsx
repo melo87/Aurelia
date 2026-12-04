@@ -247,18 +247,18 @@ export function Anatomy({ className, autoplay = true, after }: { className?: str
               <li key={s.id}>
                 <button type="button" onClick={() => show(i)} aria-current={i === step ? 'step' : undefined}
                   className="group grid w-full gap-1.5 rounded-md pt-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                  <span className="relative h-0.5 overflow-hidden rounded-full bg-border">
-                    <span className={cn('absolute inset-y-0 left-0 rounded-full bg-primary', i < step || (i === step && !playing) ? 'w-full' : 'w-0')}
+                  <span className="relative h-px overflow-hidden rounded-full bg-border">
+                    <span className={cn('absolute inset-y-0 left-0 rounded-full bg-foreground/60', i < step || (i === step && !playing) ? 'w-full' : 'w-0')}
                       style={i === step && playing && DWELL[i] ? { animation: `anat-fill ${DWELL[i]}ms linear forwards` } : undefined} />
                   </span>
-                  <span className={cn('text-xs transition-colors', i === step ? 'font-medium text-foreground' : 'text-muted-foreground group-hover:text-foreground')}>
+                  <span className={cn('text-[11px] transition-colors', i === step ? 'font-medium text-foreground' : 'text-muted-foreground/80 group-hover:text-foreground')}>
                     <span className="tabular">{i + 1}</span> {s.short}
                   </span>
                 </button>
               </li>
             ))}
           </ol>
-          <Button variant="ghost" size="icon" className="-mt-1 size-8 shrink-0" onClick={() => { setStep(0); setPlaying(true); }} aria-label="Ver a sequência de novo">
+          <Button variant="ghost" size="icon" className="-mt-1.5 size-7 shrink-0 text-muted-foreground" onClick={() => { setStep(0); setPlaying(true); }} aria-label="Ver a sequência de novo">
             <RotateCcw />
           </Button>
         </div>
