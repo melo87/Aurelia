@@ -3,10 +3,12 @@
 // properties, a message editor, and follow-up as structured work. Behaviour (session, send queue, guards) is the
 // one from PR 8: src/session.tsx is unchanged.
 // Semantic grammar, used the same way everywhere:
-//   copper  = needs a person · broken condition · time running out
-//   forest  = Aurelia acting · sage surface = Aurelia's voice (suggestion, text it wrote)
-//   ink rule + SM avatar = Sofia's own contribution · lock = depends on the guest or is a hard limit
+//   copper  = only three things: a broken condition (✕), the written authorization, time under 3 h (plus alerts)
+//   left rule = only "needs you": safety in the queue, "Decidir" returns, a paragraph at risk
+//   forest  = Aurelia acting · sage surface = Aurelia's voice · spark only inside Aurelia's avatar
+//   SM avatar = Sofia's own contribution · lock = depends on the guest or is a hard limit (neutral)
 //   Badge (flat, no border) = information · Chip/Button (border, hover, focus) = something to press.
+//   Tables are tables: a row is never a link; its one control covers the row (rowHit).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Dialog, Popover } from 'radix-ui';
@@ -83,13 +85,18 @@ function Alert({ id, children, actions, compact }: { id?: string; children: Reac
   );
 }
 
-// Cases outside this environment answer in place, in one line, and the line clears itself.
+// Cases outside this environment answer in place, in an extra line under the case: what the row says (above all a
+// safety reason) is never replaced or hidden. The line stays until her next interaction, not on a timer.
 function useUnavailable() {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
     if (!id) return;
-    const t = setTimeout(() => setId(null), 4000);
-    return () => clearTimeout(t);
+    const clear = () => setId(null);
+    const t = setTimeout(() => {
+      document.addEventListener('pointerdown', clear, { once: true });
+      document.addEventListener('keydown', clear, { once: true });
+    }, 0);
+    return () => { clearTimeout(t); document.removeEventListener('pointerdown', clear); document.removeEventListener('keydown', clear); };
   }, [id]);
   return [id, setId] as const;
 }
@@ -121,7 +128,7 @@ function Sidebar({ view }: { view: View }) {
         <div className={s.navGroup}>
           <span className={s.navLabel}>Recentes</span>
           <Link to={PATHS.case} className={cx(s.navCase, inCase && s.navCaseOn)} aria-current={inCase ? 'true' : undefined}>
-            <span className={s.navDot}>{sent ? <Icon name="spark" size={12} className={s.forest} /> : queued ? <Icon name="hourglass" size={12} /> : <span className={s.dot} />}</span>
+            <span className={s.navDot}>{sent ? <Avatar who="aurelia" size={14} /> : queued ? <Icon name="hourglass" size={12} /> : <span className={s.dot} />}</span>
             <span className={s.navText}>
               <span className={s.navTitle}>Hartley · {hartley.title}</span>
               <span className={cx(s.navSub, sent ? s.forest : s.copper)}>{sent ? 'Com a Aurelia' : queued ? `Aguardando envio · ${sendLeft} s` : 'Precisa de você'}</span>
@@ -229,15 +236,15 @@ function Shift() {
             <span aria-hidden />
           </div>
           <div className={s.group} role="row">
-            <span role="cell" className={s.groupCell}>
-              <span className={cx(s.groupName, s.copper)}><span className={s.dot} /> Hoje</span><span className={s.count}>{today.length}</span>
+            <span role="cell" aria-colspan={5} className={s.groupCell}>
+              <span className={s.groupName}>Hoje</span><span className={s.count}>{today.length}</span>
               <span className={s.groupRule}>Ordem: segurança, depois o prazo mais curto</span>
             </span>
           </div>
           {today.map((e) => <InboxRow key={e.id} e={e} sendLeft={e.guestId === 'hartley' ? sendLeft : null}
             unavailable={unavailable === e.id} onUnavailable={() => setUnavailable(e.id)} />)}
           <div className={s.group} role="row" id="semana">
-            <span role="cell" className={s.groupCell}>
+            <span role="cell" aria-colspan={5} className={s.groupCell}>
               <button className={s.groupToggle} aria-expanded={showWeek} onClick={() => setShowWeek(!showWeek)}>
                 <Icon name="chevron" size={12} className={showWeek ? s.rot : ''} /><span className={s.groupName}>Esta semana</span><span className={s.count}>{week.length}</span>
               </button>
@@ -298,15 +305,19 @@ function InboxRow({ e, quiet, sendLeft = null, unavailable, onUnavailable }: {
   const g = guestById(e.guestId);
   const isOpen = e.guestId === 'hartley';
   const urgent = !quiet && minutesLeft(e.actBy) < URGENT_MIN;
-  const cells = (
-    <>
+  // A row of a table, not a link: the case title is the one interactive element, and its hit area covers the row.
+  const label = `Abrir: ${g.name}, ${e.title}`;
+  const title = isOpen
+    ? <Link to={PATHS.case} className={cx(s.caseTitle, s.rowHit)} aria-label={label}>{e.title}</Link>
+    : <button type="button" className={cx(s.caseTitle, s.rowHit)} onClick={onUnavailable} aria-label={label}>{e.title}</button>;
+  return (
+    <div role="row" className={cx(s.tRow, e.safety && s.tRowSafety, !isOpen && s.tRowClosed)}>
       <span role="cell" className={s.caseCell}>
-        <span className={s.caseTitle}>{e.title}</span>
-        {unavailable
-          ? <span className={cx(s.caseSub, s.ink)} role="status">{UNAVAILABLE}</span>
-          : sendLeft !== null
-            ? <span className={cx(s.caseSub, s.forest)}><Icon name="hourglass" size={12} /> Aguardando envio · sai em {sendLeft} s · cancelável</span>
-            : <span className={s.caseSub}>{e.short}</span>}
+        {title}
+        {sendLeft !== null
+          ? <span className={cx(s.caseSub, s.forest)}><Icon name="hourglass" size={12} /> Aguardando envio · sai em {sendLeft} s · cancelável</span>
+          : <span className={s.caseSub}>{e.short}</span>}
+        {unavailable && <span className={s.unavailable} role="status"><Icon name="lock" size={12} /> {UNAVAILABLE}</span>}
       </span>
       <span role="cell" className={s.guestCell}><Avatar who={g.name} size={20} /><span className={s.guestText}><span className={s.ink}>{g.name}</span><span className={s.guestSub}>{placeOf(e.guestId)}{g.vip ? ' · VIP' : ''}</span></span></span>
       <span role="cell">{e.safety ? <Badge tone="copper" icon="shield">Segurança</Badge> : <Badge>{e.kind}</Badge>}</span>
@@ -318,12 +329,8 @@ function InboxRow({ e, quiet, sendLeft = null, unavailable, onUnavailable }: {
         {e.expires && <span className={s.dueSub}>{e.expires.label}<br />vence {dayTime(e.expires.at)}</span>}
       </span>
       <span role="cell" className={s.go} aria-hidden><Icon name="chevron" size={14} /></span>
-    </>
+    </div>
   );
-  const cls = cx(s.tRow, e.safety && s.tRowSafety, !isOpen && s.tRowClosed);
-  return isOpen
-    ? <Link to={PATHS.case} role="row" className={cls} aria-label={`Abrir: ${g.name}, ${e.title}`}>{cells}</Link>
-    : <button type="button" role="row" className={cls} onClick={onUnavailable} aria-label={`Abrir: ${g.name}, ${e.title}`}>{cells}</button>;
 }
 
 /* ─── The case as an entity record ────────────────────────────────────────── */
@@ -344,7 +351,7 @@ function DeadlineBadges() {
   const urgent = minutesLeft(hartley.actBy) < URGENT_MIN;
   return (
     <>
-      <Badge tone={urgent ? 'solid' : 'copper'} icon="clock">Enviar até {hhmm(hartley.actBy)} · {relDue(hartley.actBy)}</Badge>
+      <Badge tone={urgent ? 'solid' : 'neutral'} icon="clock">Enviar até {hhmm(hartley.actBy)} · {relDue(hartley.actBy)}</Badge>
       <Badge icon="lock">Pré-reserva da B vence {dayTime(hartley.expires!.at)}</Badge>
     </>
   );
@@ -405,7 +412,7 @@ function CasePanel() {
           <li><Icon name="check" size={14} className={s.forest} /><span>Transfer</span><span>sex 14:20</span></li>
           <li><Icon name="check" size={14} className={s.forest} /><span>Jantar</span><span>sáb 20:30</span></li>
           <li><Icon name="hourglass" size={14} className={s.forest} /><span>Spa</span><span>Aguardando fornecedor</span></li>
-          <li>{sent ? <Icon name="hourglass" size={14} className={s.forest} /> : <span className={s.dotWrap}><span className={s.dot} /></span>}<span>Barco</span><span className={sent ? '' : s.copper}>{sent ? 'Aguardando os Hartley' : 'Este caso'}</span></li>
+          <li>{sent ? <Icon name="hourglass" size={14} className={s.forest} /> : <span className={s.dotWrap}><span className={s.dot} /></span>}<span>Barco</span><span className={sent ? '' : s.ink}>{sent ? 'Aguardando os Hartley' : 'Este caso'}</span></li>
         </ul>
       </section>
       <section className={s.panelBlock}>
@@ -415,7 +422,7 @@ function CasePanel() {
           <dt>Barco até</dt><dd>{eur(budgetCapEur)} <span className={s.valMeta}>preferência, não limite</span></dd>
           {sess.note && <><dt>Aniversário</dt><dd>
             <span>{anniversaryFact.value} <span className={cx(s.srcChip, s.srcMe)}>Sofia</span></span>
-            {sess.profile ? <span className={cx(s.valMeta, s.forest)}><Icon name="check" size={10} /> Salvo no perfil</span> : <span className={s.valMeta}>Só neste caso</span>}
+            {sess.profile ? <span className={cx(s.valMeta, s.forest)}><Icon name="check" size={12} /> Salvo no perfil</span> : <span className={s.valMeta}>Só neste caso</span>}
           </dd></>}
         </dl>
       </section>
@@ -453,6 +460,11 @@ function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }: {
   const noteText = sess.noteText || NOTE_TEXT;
   const [optA, optB] = boatOptions;
   const pendingNote = !note && text.trim().length > 0;
+  // Removing the note never rewrites a decision she already took: the approach (mention or surprise) stays as she
+  // left it, and the removal itself can be undone in place, like saving to the profile.
+  const [removed, setRemoved] = useState<{ noteText: string; profile: boolean } | null>(null);
+  const remove = () => { setRemoved({ noteText, profile }); update({ note: false, profile: false }); };
+  const undoRemove = () => { if (removed) update({ note: true, noteText: removed.noteText, profile: removed.profile }); setRemoved(null); };
 
   return (
     <div className={s.caseLayout}>
@@ -472,7 +484,7 @@ function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }: {
                 <span role="columnheader" className={s.cmpCorner}>Condição do pedido</span>
                 {[optA, optB].map((o) => (
                   <span key={o.id} role="columnheader" className={s.cmpOpt}>
-                    <span className={s.cmpTop}><span className={s.optKey}>{o.id}</span>{o.isPrivate ? 'Privativo' : 'Compartilhado'}{o.id === 'B' && <span className={s.aiTag}><Icon name="spark" size={10} /> 1º na mensagem</span>}</span>
+                    <span className={s.cmpTop}><span className={s.optKey}>{o.id}</span>{o.isPrivate ? 'Privativo' : 'Compartilhado'}{o.id === 'B' && <span className={s.aiTag}>1º na mensagem</span>}</span>
                     <span className={s.price}>{eur(o.priceEur)}</span>
                   </span>
                 ))}
@@ -512,14 +524,14 @@ function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }: {
                 <RequestPopover className={s.reasonChip}><Icon name="doc" size={12} /> pediram algo privativo e íntimo</RequestPopover>
                 {note && <span className={cx(s.reasonChip, s.reasonMe)}><Icon name="user" size={12} /> 10 anos de casamento no domingo</span>}
               </div>
-              <span className={s.cardFoot}>Ordem, não escolha. Você confirma ou muda na mensagem.</span>
+              <span className={s.cardFoot}>Você confirma ou troca na mensagem.</span>
             </section>
 
             {note ? (
               <section className={s.meCard} aria-label="Sua contribuição">
                 <header className={s.cardHead}>
                   <Avatar who="sofia" size={18} /><span className={s.cardKicker}>Adicionado por você · usado neste caso</span>
-                  <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={() => update({ note: false, profile: false, tone: 'mention' })}>Remover</button>
+                  <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={remove}>Remover</button>
                 </header>
                 <p className={s.meSay}>{anniversaryFact.label} · {anniversaryFact.value}</p>
                 <span className={s.muted}>“{noteText}”</span>
@@ -536,7 +548,7 @@ function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }: {
                 </div>
               </section>
             ) : (
-              <form className={cx(s.meCard, s.teach, pendingNote && s.teachPending)} onSubmit={(ev) => { ev.preventDefault(); onSubmitNote(); }}>
+              <form className={cx(s.meCard, s.teach, pendingNote && s.teachPending)} onSubmit={(ev) => { ev.preventDefault(); setRemoved(null); onSubmitNote(); }}>
                 <header className={s.cardHead}><Avatar who="sofia" size={18} /><label htmlFor="know" className={s.cardKicker}>Adicione o que você sabe</label></header>
                 <textarea id="know" className={s.input} rows={2} value={text} onChange={(ev) => setText(ev.target.value)}
                   onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); onSubmitNote(); } }}
@@ -544,7 +556,9 @@ function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }: {
                 <div className={s.teachFoot}>
                   {unrecognized
                     ? <span className={s.ink} role="status">Nesta demonstração, a Aurelia só reconhece o aniversário dos Hartley. O texto continua no campo.</span>
-                    : <span className={s.muted}>A Aurelia só sabe o pedido e o perfil.</span>}
+                    : removed && !text.trim()
+                      ? <span className={s.ink} role="status">Nota removida{sess.tone === 'surprise' ? '; a surpresa continua escolhida' : ''}. <button type="button" className={s.link} onClick={undoRemove}>Desfazer</button></span>
+                      : <span className={s.muted}>A Aurelia só sabe o pedido e o perfil.</span>}
                   <button className={cx(s.btn, s.btnSm, text.trim() && s.btnReady)} type="submit" disabled={!text.trim()}>Usar neste caso</button>
                 </div>
               </form>
@@ -558,7 +572,7 @@ function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }: {
               <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onSubmitNote}>Usar a nota</button>
               <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={onDiscardNote}>Descartar a nota</button>
             </>}>
-              <b>Sua nota ainda não foi usada.</b> Se seguir agora, a mensagem é escrita sem ela.
+              <b>Nota ainda não usada.</b> A mensagem será escrita sem ela.
             </Alert>
           ) : <span className={s.iconLabel}><Icon name="lock" size={12} /> Nada sai sem você enviar</span>}
           <Link to={PATHS.message} className={cx(s.btn, s.btnPrimary)}>Revisar mensagem <Icon name="chevron" size={14} /></Link>
@@ -599,7 +613,7 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
           onKeyDown={(ev) => { if (ev.key === 'Escape') (ev.target as HTMLTextAreaElement).blur(); }} />
       ) : (
         <div className={s.paraText} role="button" tabIndex={0} aria-label={`Editar o ${ORDINAL[n]} parágrafo`}
-          onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); setEditing(true); } }}>
+          onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
           {edited ? edit!.text : p.parts.map((x, j) => x.added ? <mark key={j} className={s.added}>{x.text}</mark> : <Fragment key={j}>{x.text}</Fragment>)}
           <span className={s.editCue} aria-hidden><Icon name="pencil" size={12} /></span>
         </div>
@@ -609,7 +623,7 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
           <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onRevert}>Usar o texto da Aurelia</button>
           <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={onKeep}>Manter minha edição</button>
         </>}>
-          <b>Você escolheu a surpresa, mas este parágrafo é uma edição sua da versão que citava o aniversário.</b> Se ainda citar, os Hartley leem antes de domingo.
+          <b>Este parágrafo pode revelar a surpresa.</b> Você o editou quando a mensagem citava o aniversário.
         </Alert>
       ) : stale ? (
         <Alert compact actions={<>
@@ -642,7 +656,7 @@ function Options<T extends string>({ label, value, options, onChange }: {
             <span className={s.optionText}>
               <span className={s.optionTop}>
                 <span className={s.optionTitle}>{o.title}</span>
-                {o.suggested && <span className={s.aiTag}><Icon name="spark" size={10} /> Sugestão</span>}
+                {o.suggested && <span className={s.aiTag}>Sugestão</span>}
                 {o.aside && <span className={s.optionAside}>{o.aside}</span>}
               </span>
               <span className={s.optionEffect} id={`opt-${o.v}`}>{o.effect}</span>
@@ -675,7 +689,7 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   const posOf = (p: DraftParagraph) => ORDINAL[paragraphs.indexOf(p)];
   // Every open divergence, in reading order, with where it lives. Sending waits for all of them.
   const pendings = [
-    ...(pendingNote ? [{ what: 'sua nota não foi usada', target: 'pending-note-draft' }] : []),
+    ...(pendingNote ? [{ what: 'nota ainda não usada', target: 'pending-note-draft' }] : []),
     ...paragraphs.filter((p) => openConflicts.includes(p) || otherStale.includes(p)).map((p) => ({
       what: openConflicts.includes(p) ? `o ${posOf(p)} parágrafo pode ainda citar o aniversário` : `o ${posOf(p)} parágrafo é anterior à nova abordagem`,
       target: `para-${p.id}`,
@@ -705,10 +719,10 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
           <div className={s.editorCol}>
             {pendingNote && (
               <Alert id="pending-note-draft" actions={<>
-                <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onUseNote}>Voltar e usar a nota</button>
+                <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onUseNote}>Usar a nota</button>
                 <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={onDiscardNote}>Descartar a nota</button>
               </>}>
-                <b>Sua nota não foi usada.</b> A mensagem foi escrita sem “{pendingNote.length > 48 ? pendingNote.slice(0, 48) + '…' : pendingNote}”
+                <b>Nota ainda não usada.</b> A mensagem foi escrita sem ela: “{pendingNote.length > 48 ? pendingNote.slice(0, 48) + '…' : pendingNote}”
               </Alert>
             )}
             <div className={s.composer}>
@@ -727,8 +741,7 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
                 ))}
               </div>
               <div className={s.composerFoot}>
-                <span className={s.iconLabel}><Icon name="pencil" size={12} /> Clique num parágrafo para editar</span>
-                {aureliaChanged && <span className={s.iconLabel}><mark className={s.added}>Destaque</mark> escrito a partir da sua nota · não vai no e-mail</span>}
+                {aureliaChanged && <span className={s.iconLabel}><mark className={s.added}>Destaque</mark> veio da sua nota · a marcação não vai no e-mail</span>}
                 <span className={s.iconLabel}><Icon name="doc" size={12} /> Em inglês, o idioma dos hóspedes</span>
               </div>
             </div>
@@ -771,13 +784,13 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
                 <button className={s.link} onClick={() => goTo(pendings[0].target)}>Ir para o aviso</button>
               </span>
             ) : keptConflicts.length > 0 ? (
-              <span className={s.copper}>No texto: o {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, mantido da versão que citava o aniversário. A Aurelia não confere o que ele diz.</span>
+              <span className={s.copper}>No texto: o {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, da versão com o aniversário. A Aurelia não o revisou.</span>
             ) : (
               <span className={s.muted}>No texto: {nEdited === 0 ? 'como a Aurelia escreveu' : nEdited === 1 ? '1 parágrafo seu, o resto da Aurelia' : `${nEdited} parágrafos seus, o resto da Aurelia`}</span>
             )}
           </div>
           <button className={cx(s.btn, s.btnPrimary, unresolved > 0 && s.btnHeld)} onClick={trySend} aria-describedby={unresolved > 0 ? 'send-blocked' : undefined}>
-            <Icon name="send" size={14} /> Enviar para James Hartley
+            <Icon name={unresolved > 0 ? 'alert' : 'send'} size={14} /> Enviar para James Hartley
           </button>
         </div>
       </div>
@@ -798,7 +811,7 @@ function PlanView({ onCancel }: { onCancel: () => void }) {
         <RecordHeader
           badges={queued
             ? <><Badge tone="copper" icon="hourglass">Aguardando envio · ainda com você</Badge><DeadlineBadges /></>
-            : <><Badge tone="forest" icon="spark">Com a Aurelia</Badge><Badge icon="hourglass">Aguardando os Hartley</Badge><Badge icon="lock">Pré-reserva da B vence {dayTime(hartley.expires!.at)}</Badge></>}
+            : <><Badge tone="forest">Com a Aurelia</Badge><Badge icon="hourglass">Aguardando os Hartley</Badge><Badge icon="lock">Pré-reserva da B vence {dayTime(hartley.expires!.at)}</Badge></>}
           actions={!queued && <button className={cx(s.btn, mine && s.btnOn)} aria-pressed={mine} onClick={() => update({ owned: !mine })}>{mine ? 'Devolver para a Aurelia' : 'Assumir este caso'}</button>} />
 
         <div className={s.caseBody}>
@@ -834,9 +847,13 @@ function PlanView({ onCancel }: { onCancel: () => void }) {
                   const p = plan.find((x) => x.id === w.id)!;
                   const isOpen = open === w.id;
                   return (
-                    <div key={w.id} className={s.workItem}>
-                      <button className={cx(s.workRow, s.workBtn)} role="row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : w.id)}>
-                        <span role="cell" className={s.ink}><Icon name="chevron" size={12} className={isOpen ? s.rot : ''} /> {w.title}</span>
+                    <div key={w.id} className={s.workItem} role="rowgroup">
+                      <div className={cx(s.workRow, s.workBtn)} role="row">
+                        <span role="cell" className={s.ink}>
+                          <button type="button" className={s.rowHit} aria-expanded={isOpen} aria-controls={`work-${w.id}`} onClick={() => setOpen(isOpen ? null : w.id)}>
+                            <Icon name="chevron" size={12} className={isOpen ? s.rot : ''} /> {w.title}
+                          </button>
+                        </span>
                         <span role="cell" className={s.stackCell}>
                           <Badge icon={w.expires ? 'lock' : 'hourglass'}>{w.id === 'reply' && queued ? `Sai em ${sendLeft} s` : w.status}</Badge>
                           {w.expires && <span className={s.cellMeta}>{w.expires}</span>}
@@ -847,13 +864,15 @@ function PlanView({ onCancel }: { onCancel: () => void }) {
                             <span className={s.srOnly}>{w.back.type === 'decide' ? ', para decidir' : ', só revisar e enviar'}</span></span>
                           {w.back.why && <span className={s.cellMeta}>{w.back.why}</span>}
                         </span>
-                        <span role="cell" className={s.muted}>{isOpen ? 'Ocultar' : 'Detalhes'}</span>
-                      </button>
+                        <span role="cell" className={s.muted} aria-hidden>{isOpen ? 'Ocultar' : 'Detalhes'}</span>
+                      </div>
                       <AnimatePresence initial={false}>
                         {isOpen && (
-                          <motion.dl className={s.branches} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}>
-                            {p.branches.map((b) => <Fragment key={b.when}><dt>{b.when}</dt><dd>{b.then}</dd></Fragment>)}
-                          </motion.dl>
+                          <motion.div role="row" id={`work-${w.id}`} className={s.branchRow} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}>
+                            <dl role="cell" aria-colspan={5} className={s.branches}>
+                              {p.branches.map((b) => <Fragment key={b.when}><dt>{b.when}</dt><dd>{b.then}</dd></Fragment>)}
+                            </dl>
+                          </motion.div>
                         )}
                       </AnimatePresence>
                     </div>
@@ -862,7 +881,7 @@ function PlanView({ onCancel }: { onCancel: () => void }) {
               </div>
             </Section>
 
-            <Section title="Quando volta para você" count={returns.length} aside={<span className={s.muted}>Todas as situações. Fora delas, nada chega até você.</span>}>
+            <Section title="Quando volta para você" count={returns.length} aside={<span className={s.muted}>Fora destas situações, nada chega até você.</span>}>
               <ul className={s.returns}>
                 {returns.map((c) => (
                   <li key={c.trigger} className={cx(s.ret, c.type === 'decide' && s.retDecide)}>
@@ -928,7 +947,11 @@ export default function Workspace({ view }: { view: View }) {
   const discardNote = () => { update({ noteInput: '' }); setUnrecognized(false); };
   const onSend = () => { if (queueSend()) navigate(PATHS.case, { replace: true }); };
   const onCancel = () => { if (cancelSend()) navigate(PATHS.message); };
-  const useNoteFromDraft = () => { navigate(PATHS.case); setTimeout(() => document.getElementById('pending-note')?.focus(), 400); };
+  // From the message, "Usar a nota" applies it right there; only a note the demo can't read sends her back to the case.
+  const useNoteFromDraft = () => {
+    if (isAnniversaryNote(sess.noteInput.trim())) { submitNote(); return; }
+    navigate(PATHS.case); setTimeout(() => document.getElementById('pending-note')?.focus(), 400);
+  };
 
   const showPlan = view === 'case' && status !== 'draft';
   return (

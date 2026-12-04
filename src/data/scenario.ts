@@ -95,7 +95,7 @@ export const exceptions: Exception[] = [
   { id: 'x-okafor-checkout', kind: 'Conflito de quarto', short: 'Pediram saída às 15:00 · chegada antecipada às 13:00', guestId: 'okafor', actBy: '2027-06-08T11:00',
     title: 'Late checkout',
     reason: 'Pediram checkout às 15:00; o quarto tem uma chegada antecipada às 13:00.' },
-  { id: 'x-hartley-boat', kind: 'Serviço indisponível', short: 'Privativo esgotado · A compartilhada, B acima do orçamento', guestId: 'hartley', actBy: '2027-06-08T18:00',
+  { id: 'x-hartley-boat', kind: 'Serviço indisponível', short: 'Privativo esgotado · A compartilhada, B acima da preferência', guestId: 'hartley', actBy: '2027-06-08T18:00',
     expires: { label: 'pré-reserva', at: '2027-06-10T18:00' },
     title: 'Barco ao pôr do sol no domingo',
     reason: 'O barco privativo esgotou e cada alternativa quebra uma das condições deles. A mensagem precisa sair hoje para darem resposta antes de a pré-reserva vencer.' },
@@ -230,7 +230,7 @@ export const hartleyProfile = {
   channel: 'E-mail',
   facts: [
     { label: 'Prefere', value: 'Experiências tranquilas e íntimas', source: 'Pedido do hóspede' },
-    { label: 'Orçamento do barco', value: 'Até €1.000', source: 'Pedido do hóspede' },
+    { label: 'Preferência para o barco', value: 'Até €1.000', source: 'Pedido do hóspede' },
   ] as ProfileFact[],
 };
 
@@ -283,7 +283,7 @@ export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; le
     P('status', { text: 'Your airport transfer and Saturday dinner are arranged, and we will be in touch about your spa treatment.' }),
     P('intro', { text: 'The private sunset cruise you asked about is not available on Sunday. We would be glad to offer one of these instead:' }),
     ...(lead === 'B' ? [optB, optA] : [optA, optB]),
-    P('close', { text: 'Simply let us know which you would prefer.' }),
+    P('close', { text: 'Please let us know which you would prefer.' }),
     P('signature', { text: 'Warm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' }),
   ];
 }
@@ -332,7 +332,7 @@ export const plan: PlanItem[] = [
   { id: 'spa', title: 'Tratamento no spa', waitingOn: 'Aguardando Thermae Spa', branches: [
     { when: 'Agora', then: 'Cobrando a cada 3 h o tratamento que eles pediram.' },
     { when: 'O spa confirma', then: 'A Aurelia registra e a confirmação aparece em “Com a Aurelia”. Nada para você fazer.' },
-    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e chama você com as alternativas que verificou. Trocar o tratamento ou o lugar muda a experiência, então só com a sua decisão.' },
+    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e chama você com as alternativas que verificou. Trocar tratamento ou lugar só com a sua decisão.' },
   ] },
   { id: 'hold', title: 'Pré-reserva da opção B', waitingOn: 'Aguardando o operador', branches: [
     { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00. Se o operador aceitar, é só margem: a mensagem e os prazos acima não mudam.' },

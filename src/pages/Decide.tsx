@@ -48,7 +48,7 @@ export default function Decide() {
           <h2 className={s.h3}>Por que A</h2>
           <ul className={s.list}>
             <li>Neste cenário, escolhi a decisão como unidade principal de trabalho. O briefing descreve supervisão por exceção: a Aurelia opera, a concierge acompanha cerca de 40 hóspedes e intervém quando precisa. É uma hipótese de produto, não uma regra: com outro volume ou outro tipo de pedido, a escolha muda (ao lado).</li>
-            <li>O recurso escasso é a atenção, não a informação. A primeira tela precisa responder “o que precisa de mim hoje?” sem leitura.</li>
+            <li>O recurso escasso é a atenção da Sofia. A primeira tela precisa responder “o que precisa de mim hoje?” sem leitura.</li>
             <li>O contexto que muda este caso, o aniversário, não está em sistema nenhum: está na memória da Sofia. Nenhum dos três conceitos o mostraria. A fila põe o lugar de dizê-lo dentro da decisão, onde o efeito aparece na hora.</li>
           </ul>
         </div>

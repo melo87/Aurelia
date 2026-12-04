@@ -1,4 +1,4 @@
-// Functional icons for the refinement directions (A/B comparison). 16px, 1.5 stroke, linear.
+// Functional icons. Sizes 12 (12 px text), 14 (13 px text), 16 (alerts, nav); stroke 1.25 / 1.5 px, not scaled.
 // Each icon carries meaning, never decoration: state, constraint, actor or consequence.
 type Name = 'clock' | 'lock' | 'check' | 'x' | 'send' | 'pencil' | 'spark' | 'shield' | 'chevron' | 'eyeOff' | 'user' | 'mail' | 'hourglass' | 'undo' | 'alert' | 'inbox' | 'dots' | 'doc' | 'bed' | 'flag' | 'side';
 
@@ -28,10 +28,11 @@ const P: Record<Name, string> = {
 
 export function Icon({ name, size = 16, className, label }: { name: Name; size?: number; className?: string; label?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={size <= 12 ? 1.25 : 1.5}
       strokeLinecap="round" strokeLinejoin="round" className={className} role={label ? 'img' : undefined}
       aria-label={label} aria-hidden={label ? undefined : true} style={{ flex: 'none' }}>
-      <path d={P[name]} />
+      {/* Stroke in screen pixels, not scaled with the icon: 12 and 14/16 px icons share one line weight. */}
+      <path d={P[name]} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
