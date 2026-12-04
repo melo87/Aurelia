@@ -1,9 +1,9 @@
-// The workspace shell: shadcn Sidebar (inset variant) + a header with breadcrumb, story clock and the
-// environment badge. The sidebar only navigates: "Turno" opens the perspective she chose last (Inbox, Timeline or
-// Briefing), and the open case keeps its place under Recentes. The queue itself is never repeated here.
+// The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar only navigates: "Casos" opens the view
+// she chose last (Inbox, Timeline or Kanban) and Recentes keeps the cases she opened, with their state. The shift is
+// context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { CircleDot, Clock, FlaskConical, Hand, Hourglass, Inbox, Send } from 'lucide-react';
+import { Clock, FlaskConical, FolderOpen } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
   SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
@@ -20,33 +20,39 @@ import {
 } from '@/components/ui/alert-dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { CLOCK, PATHS, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
-import { SofiaAvatar, decisions, hartley, useShift } from './shared';
+import { guestById } from '../data/scenario';
+import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
+import { SofiaAvatar } from './shared';
+import { useCases } from './model';
+import { STATE_ICON } from './caseui';
+import { CaseSheet, pathOf } from './CaseDetails';
+import { SearchButton } from './Search';
+import { needsYou } from './Cases';
 
-export type View = Perspective | 'case' | 'message';
+export type View = Perspective | 'case' | 'message' | 'page';
 export const isPerspective = (v: View): v is Perspective => v in PERSPECTIVES;
 
-export function AppShell({ view, children }: { view: View; children: ReactNode }) {
+export function AppShell({ view, caseId, children }: { view: View; caseId?: string; children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
       <SidebarProvider className="h-svh overflow-hidden">
-        <AppSidebar view={view} />
+        <AppSidebar view={view} caseId={caseId} />
         <SidebarInset className="min-h-0 overflow-hidden md:peer-data-[variant=inset]:my-2">
-          <SiteHeader view={view} />
+          <SiteHeader view={view} caseId={caseId} />
           <div id="work" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
         </SidebarInset>
+        <CaseSheet />
       </SidebarProvider>
     </TooltipProvider>
   );
 }
 
-function AppSidebar({ view }: { view: View }) {
-  const { s: sess, sent, today, stage, stageLabel: caseState } = useShift();
-  const queued = stage === 'queued';
-  const inCase = !isPerspective(view);
-  const visited = sess.clock >= 1 || inCase;
-  const owned = stage === 'owned';
-  const home = PERSPECTIVES[sess.perspective].path;
+function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
+  const { s } = useSession();
+  const { today, byId } = useCases();
+  const home = PERSPECTIVES[s.perspective].path;
+  const inList = isPerspective(view);
+  const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
 
   return (
     <Sidebar variant="inset" collapsible="icon" aria-label="Navegação">
@@ -54,7 +60,7 @@ function AppSidebar({ view }: { view: View }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Aurelia · Palazzo Lumen">
-              <Link to={home} aria-label="Aurelia · turno">
+              <Link to={home} aria-label="Aurelia · casos">
                 <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground" aria-hidden>A</span>
                 <span className="grid flex-1 text-left leading-tight">
                   <span className="font-semibold tracking-tight">Aurelia</span>
@@ -70,29 +76,35 @@ function AppSidebar({ view }: { view: View }) {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={!inCase} tooltip={`Turno · ${PERSPECTIVES[sess.perspective].label}`}>
-                <Link to={home} aria-current={!inCase ? 'page' : undefined}><Inbox /><span>Turno</span></Link>
+              <SidebarMenuButton asChild isActive={inList} tooltip={`Casos · ${PERSPECTIVES[s.perspective].label}`}>
+                <Link to={home} aria-current={inList ? 'page' : undefined}><FolderOpen /><span>Casos</span></Link>
               </SidebarMenuButton>
-              <SidebarMenuBadge className={cn('tabular', today.length > 0 && 'bg-warning-muted text-warning')} aria-label={decisions(today.length)}>{today.length}</SidebarMenuBadge>
+              <SidebarMenuBadge className={cn('tabular', today.length > 0 && 'bg-warning-muted text-warning')} aria-label={needsYou(today.length)}>{today.length}</SidebarMenuBadge>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
 
-        {visited && (
+        {recent.length > 0 && (
           <SidebarGroup>
             <SidebarGroupLabel>Recentes</SidebarGroupLabel>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton size="lg" asChild isActive={inCase} tooltip={`Hartley · ${hartley.title} · ${caseState}`} className="group-data-[collapsible=icon]:!p-2">
-                  <Link to={PATHS.case} aria-current={inCase ? 'true' : undefined}>
-                    {owned ? <Hand /> : sent ? <Send className="text-success" /> : queued ? <Hourglass className="text-warning" /> : <CircleDot className="text-warning" />}
-                    <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-                      <span className="truncate">Hartley · {hartley.title}</span>
-                      <span className={cn('truncate text-xs', owned ? 'text-muted-foreground' : sent ? 'text-success' : 'text-warning')}>{caseState}</span>
-                    </span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {recent.map((c) => {
+                const Icon = STATE_ICON[c!.state];
+                const here = !inList && caseId === c!.id;
+                return (
+                  <SidebarMenuItem key={c!.id}>
+                    <SidebarMenuButton size="lg" asChild isActive={here} tooltip={`${c!.title} · ${c!.status}`} className="group-data-[collapsible=icon]:!p-2">
+                      <Link to={pathOf(c!)} aria-current={here ? 'true' : undefined}>
+                        <Icon className={cn(c!.state === 'needs-you' ? 'text-warning' : c!.state === 'done' ? 'text-success' : c!.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} />
+                        <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
+                          <span className="truncate">{guestById(c!.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · {c!.title}</span>
+                          <span className={cn('truncate text-xs', c!.state === 'needs-you' ? 'text-warning' : 'text-muted-foreground')}>{c!.status}</span>
+                        </span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroup>
         )}
@@ -103,7 +115,7 @@ function AppSidebar({ view }: { view: View }) {
           <SofiaAvatar size="lg" />
           <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">Sofia Marchetti</span>
-            <span className="truncate text-xs text-muted-foreground">Concierge · 08:00–16:00</span>
+            <span className="truncate text-xs text-muted-foreground">Concierge · turno da manhã</span>
           </span>
         </div>
       </SidebarFooter>
@@ -112,32 +124,40 @@ function AppSidebar({ view }: { view: View }) {
   );
 }
 
-function SiteHeader({ view }: { view: View }) {
-  const { s: sess } = useSession();
-  const p = PERSPECTIVES[sess.perspective];
-  // The way back always leads to the perspective she came from.
-  const crumbs: [string, string | null][] = [['Turno', isPerspective(view) ? null : p.path]];
-  if (isPerspective(view)) crumbs.push([PERSPECTIVES[view].label, null]);
-  else crumbs.push([`Hartley · ${hartley.title}`, view === 'case' ? null : PATHS.case]);
-  if (view === 'message') crumbs.push(['Mensagem', null]);
+function SiteHeader({ view, caseId }: { view: View; caseId?: string }) {
+  const { s } = useSession();
+  const { byId } = useCases();
+  const p = PERSPECTIVES[s.perspective];
+  const c = caseId ? byId(caseId) : undefined;
+  // The way back always leads to the view she came from. In the views themselves, the page title says where she is.
+  const crumbs: [string, string | null][] = [];
+  if (!isPerspective(view) && c) {
+    crumbs.push([`Casos · ${p.label}`, p.path]);
+    crumbs.push([`${guestById(c.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · ${c.title}`, view === 'message' ? pathOf(c) : null]);
+    if (view === 'message') crumbs.push(['Mensagem', null]);
+  }
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger className="-ml-1" aria-label="Recolher ou abrir a navegação" />
-      <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-      <Breadcrumb>
-        <BreadcrumbList>
-          {crumbs.map(([label, to], i) => (
-            <Fragment key={label}>
-              {i > 0 && <BreadcrumbSeparator />}
-              <BreadcrumbItem>
-                {to ? <BreadcrumbLink asChild><Link to={to}>{label}</Link></BreadcrumbLink> : <BreadcrumbPage>{label}</BreadcrumbPage>}
-              </BreadcrumbItem>
-            </Fragment>
-          ))}
-        </BreadcrumbList>
-      </Breadcrumb>
+      {crumbs.length > 0 && <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />}
+      {crumbs.length > 0 && (
+        <Breadcrumb>
+          <BreadcrumbList>
+            {crumbs.map(([label, to], i) => (
+              <Fragment key={label}>
+                {i > 0 && <BreadcrumbSeparator />}
+                <BreadcrumbItem>
+                  {to ? <BreadcrumbLink asChild><Link to={to}>{label}</Link></BreadcrumbLink> : <BreadcrumbPage>{label}</BreadcrumbPage>}
+                </BreadcrumbItem>
+              </Fragment>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
+      )}
       <div className="ml-auto flex items-center gap-3">
-        <span className="tabular flex items-center gap-1.5 text-sm text-muted-foreground"><Clock className="size-3.5" aria-hidden /> ter {CLOCK[sess.clock]}</span>
+        <SearchButton />
+        <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
+        <span className="tabular flex items-center gap-1.5 text-sm text-muted-foreground" title="Turno da manhã, 08:00–16:00"><Clock className="size-3.5" aria-hidden /> ter {CLOCK[s.clock]}</span>
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
         <DemoControl />
       </div>
@@ -163,7 +183,7 @@ function DemoControl() {
           <div className="grid gap-3">
             <div className="grid gap-1">
               <p className="font-medium">Ambiente de demonstração</p>
-              <p className="text-muted-foreground">Hotel, hóspedes e fornecedores são fictícios. Só o caso dos Hartley abre, e a Aurelia só reconhece a nota sobre o aniversário deles.</p>
+              <p className="text-muted-foreground">Hotel, hóspedes e fornecedores são fictícios. Todos os casos abrem para consulta; Hartley, Nakamura e Okafor têm intervenção. Respostas de cozinha, recepção e hóspedes nesses dois últimos são simuladas, e a Aurelia só reconhece a nota sobre o aniversário dos Hartley.</p>
               <p className="text-muted-foreground">O que você faz fica guardado nesta aba.</p>
             </div>
             <div className="flex items-center justify-between gap-2">

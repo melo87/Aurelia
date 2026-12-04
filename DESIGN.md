@@ -27,7 +27,7 @@ Nomes do shadcn, valores da Aurelia. Três grupos que não se misturam: **marca*
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--primary` / `--ring` | `#123f34` (forest) | marca, ação principal (CTA), item selecionado na troca de perspectiva, anel de foco |
+| `--primary` / `--ring` | `#123f34` (forest) | marca, ação principal (CTA), item selecionado na troca de visualização, anel de foco |
 | `--primary-foreground` | `#f7f7f2` (marfim) | texto sobre forest |
 | `--sidebar` | `#f5f5f0` | moldura marfim ao redor da superfície branca |
 
@@ -52,7 +52,7 @@ Mesmo padrão de nome do shadcn (`--x`, `--x-muted`). Um sentido por cor, igual 
 | `--success` / `-muted` | `#17804f` / `#e6f4ec` | feito ou confirmado. Verde próprio, mais claro e saturado que a marca | serviços confirmados, condição atendida, "Enviada" |
 | `--warning` / `-muted` | `#9a5b00` / `#fdf3e0` (âmbar) | atenção: condição quebrada, prazo < 3 h, divergência, autorização por escrito | "Precisa de você", X na comparação, pendências da mensagem, retorno "Decidir" |
 | `--destructive` / `-muted` | `#b42318` / `#fdeceb` | risco: segurança do hóspede, erro, ação destrutiva | badge Segurança, "Recomeçar do início" |
-| `--ai` / `-muted` | `#5b47b8` / `#f1eefb` (íris) | atuação da Aurelia. Sempre com a faísca (Sparkles) e o nome, nunca só a cor | avatar, sugestão, "Com a Aurelia", trecho que veio da nota |
+| `--ai` / `-muted` | `#5b47b8` / `#f1eefb` (íris) | atuação da Aurelia. Sempre com a faísca (Sparkles) e o nome, nunca só a cor | avatar, sugestão, síntese, "Em andamento com a Aurelia", trecho que veio da nota. **Cor pendente de aprovação** |
 | neutro | `--muted`, `outline` | informação e estado sem urgência | Aguardando fornecedor, natureza do caso |
 
 ## 3. Tipografia e espaço
@@ -83,6 +83,8 @@ Só três arquivos do shadcn foram tocados, todos acrescentando variantes com to
 - `alert.tsx`: `warning`, `success`, `ai`.
 - `index.css`: tokens semânticos.
 
+Adicionados do registro do shadcn (new-york), sem alteração: `dialog.tsx` e `command.tsx` (cmdk).
+
 Regras de uso:
 
 | Componente | Regra |
@@ -93,13 +95,15 @@ Regras de uso:
 | Table | Tabela é tabela: a linha nunca é link. O único controle da linha (título do caso, nome da frente) cobre a linha com `after:absolute after:inset-0` e recebe o anel de foco. Grupos (Hoje, Esta semana) são linhas de grupo. |
 | Card | Agrupa uma pergunta e sua resposta (Alternativas, Abordagem, Quando volta para você). Cartão com tabela usa `py-0 gap-0` e cabeçalho com borda. |
 | RadioGroup + Field | Escolha com consequência = cartão de rádio (`FieldLabel` > `Field` > `RadioGroupItem` + `FieldContent`): título, valor e efeito visíveis antes de escolher. |
-| Tabs | Vistas de uma mesma lista (Inbox: Precisa de você / Com a Aurelia / Concluídas). Vista na URL (`?vista=`). |
-| ToggleGroup | Troca de perspectiva (Inbox, Timeline, Briefing) no cabeçalho do turno: `outline`, `sm`, item ativo em forest. Filtro de estadias da Timeline (`?estadias=`), ativo em `accent`. |
-| Accordion | Perguntas preparadas do Briefing, com resposta fixa e a hipótese dita. Nunca um campo de texto livre. |
-| Popover | Fonte de uma afirmação (Pedido original) e o selo Demonstração. Fecha com Esc. |
+| Tabs | Abas dos Detalhes do caso (Contexto, Atividades, Intervenção, Comunicação), variante `line`. Aba na URL (`?aba=`); a aba padrão muda com o caso (Intervenção quando há o que fazer, Contexto num concluído). |
+| ToggleGroup | Troca de visualização (Inbox, Timeline, Kanban) ao lado do título Casos, à esquerda, onde o painel nunca a cobre: `outline`, `sm`, item ativo em forest; leva junto o caso e a aba abertos. Filtro de estadias da Timeline (`?estadias=`), ativo em `accent`. |
+| Accordion | O que é estável e consultável fica recolhido ("A Aurelia nunca, neste caso"); o que decide fica aberto. |
+| Popover | Síntese da Aurelia (ao lado do seletor, em qualquer visualização), fonte de uma afirmação (Pedido original), O que não muda, e o selo Demonstração. Fecha com Esc. |
+| Sheet | Detalhes do caso: lado direito, 560 px, **não modal** (`modal={false}`, clique fora não fecha): a visualização continua à vista e utilizável, outra linha troca o caso no mesmo painel. Fecha com X ou Esc (de qualquer foco, se não houver camada acima). Caso na URL (`?caso=`). |
+| Command + Dialog | Busca (⌘K / Ctrl K, botão no cabeçalho): `Dialog` + `Command` com `shouldFilter={false}`, porque a ordem vem de `searchCases` (nome, quarto, título, natureza, serviço, termos de contexto, sinônimos simples). Cada resultado diz por que apareceu. Abre os mesmos Detalhes. Nunca chamada de semântica. |
 | AlertDialog | Só para perda de trabalho (Recomeçar, ponte do case study). Ação segura com foco inicial. |
-| Sidebar | `variant="inset"`, `collapsible="icon"`. Só navega: Turno (contagem de hoje; abre a última perspectiva escolhida) e Recentes (o caso aberto, com estado). Nunca repete a fila. |
-| Breadcrumb | Sempre o caminho completo; o último item é a página atual. No caso, "Turno" volta à perspectiva de onde ela veio. |
+| Sidebar | `variant="inset"`, `collapsible="icon"`. Só navega: Casos (contagem de hoje; abre a última visualização escolhida) e Recentes (os últimos casos abertos, com estado). Turno é contexto no rodapé, não navegação. Nunca repete a fila. |
+| Breadcrumb | Só nas páginas de caso (Casos · visualização → caso → Mensagem). Nas visualizações não aparece: o título Casos já diz onde se está. |
 | Progress | Janela de cancelamento do envio (10 s), em âmbar. |
 | Avatar | Três autores, sempre distintos: Aurelia (disco íris com faísca), Sofia (disco tinta, SM), hóspede (disco neutro com iniciais). |
 | Tooltip | Nome de um marcador da Timeline (serviço confirmado, vencimento da pré-reserva) e de controles recolhidos. |
@@ -114,24 +118,30 @@ Antes de compor uma tela: objetivo, informação necessária, decisão, ação, 
 - **Região comum.** Cartão, tabela e painel lateral delimitam o que pertence junto.
 - **Reconhecimento.** Regras, limites e prazos que pesam na decisão ficam à vista na tela da decisão.
 
-### Três perspectivas, um núcleo
+### Um modelo de casos, três visualizações
 
-O turno tem três portas de entrada para o mesmo trabalho. Elas compartilham sessão (`src/session.tsx`), dados (`src/data/scenario.ts`) e a leitura do estado (`useShift()` em `src/product/shared.tsx`): hóspedes, casos, estados, prioridades, regras, caso, mensagem e acompanhamento são os mesmos. Nenhuma perspectiva tem fluxo de intervenção próprio: todas levam a `/aurelia/casos/hartley`.
+A unidade é o caso. `src/data/cases.ts` define todos (Hartley, Nakamura, Okafor, os que aguardam fornecedor e os 31 concluídos pela Aurelia) com os mesmos campos: hóspede, quarto, natureza, segurança, prazo para agir, data da experiência, dependências, contexto, limites e histórico. `src/product/model.ts` (`useCases()`) deriva o estado vivo de cada um a partir da sessão: estado, responsável, status, fila de envio, quando volta. As três visualizações leem só isso; nenhuma tem estado próprio nem fluxo de intervenção próprio.
 
-| Perspectiva | Rota | Pergunta | Organização |
+| Visualização | Rota | Pergunta | Organização |
 |---|---|---|---|
-| Inbox (padrão) | `/aurelia` | O que precisa de mim agora? | tabela agrupada Hoje / Esta semana, segurança primeiro, depois prazo |
-| Timeline | `/aurelia/timeline` | O que vem por aí, e onde colide? | estadias em 8 dias; prazo para agir acima da estadia, experiência sobre ela, antecedência tracejada; painel da estadia (`?hospede=`) |
-| Briefing | `/aurelia/briefing` | O que mudou e o que importa hoje? | passagem de turno escrita a partir do estado; mesma ordem da Inbox; ações contextuais e perguntas preparadas |
+| Inbox (padrão) | `/aurelia` | O que precisa de mim? | tabela agrupada: Precisa de você hoje (segurança, depois prazo) / esta semana / Com a Aurelia / Concluídos (recolhido) |
+| Timeline | `/aurelia/timeline` | O que vem por aí, e onde colide? | estadias em 8 dias; prazo para agir acima da estadia, experiência sobre ela; dependência (mesmo quarto) como estadia ligada |
+| Kanban | `/aurelia/kanban` | De quem é o próximo passo? | quatro colunas, os estados do modelo: Precisa de você / Em andamento com a Aurelia / Aguardando resposta ou fornecedor / Concluído |
 
-Cabeçalho compartilhado (`TurnoFrame`): título, resumo (decisões, próximo prazo, hóspedes) e a troca de perspectiva. A escolha fica em `session.perspective`; trocar não muda nada do trabalho.
+- **Kanban sem arrastar.** O estado muda pelo que acontece no caso (envio, resposta, encaminhamento). Mover um cartão à mão confirmaria um serviço ou pularia uma autorização; a tela diz isso em uma linha.
+- **Estado ≠ responsável.** Assumir um caso muda o responsável, não a coluna ("Aguarda James Hartley · com você").
+- **Cabeçalho único** (`CasesFrame`): título Casos, seletor e Síntese à esquerda; abaixo, o resumo (quantos precisam de você, próximo prazo, hóspedes). A escolha fica em `session.perspective`.
+- **Detalhes do caso** (`CaseDetails.tsx`): o mesmo padrão em qualquer visualização. Fixos no topo: natureza, estado, título, hóspede; propriedades críticas (Agir até ou Volta para você, Experiência, Responsável ou Aguarda, pré-reserva quando houver); síntese da Aurelia em uma frase. Abaixo, abas. "Abrir em página" (`/aurelia/casos/:id`) mostra o mesmo conteúdo com Intervenção e Comunicação na área principal; o Hartley tem área de trabalho própria (caso, mensagem, acompanhamento).
+- **Síntese** (antigo Briefing): popover calculado dos casos e da sessão. Uma frase, o que mudou desde o início do turno, números que levam ao Kanban. Não reconta casos e não responde perguntas livres. `/aurelia/briefing` abre a síntese sobre a visualização preferida.
+- **Simulado é marcado.** Respostas do chef, da recepção e dos hóspedes nos casos Nakamura e Okafor só acontecem por um botão tracejado com frasco (`Simulate`) e ficam marcadas "dado simulado" no histórico e no contexto.
 
 | Superfície | Ordem na tela |
 |---|---|
-| Inbox | abas Precisa de você / Com a Aurelia / Concluídas → tabela agrupada Hoje / Esta semana. Depois do envio, alerta "Hartley saiu da sua fila" com caminho para o acompanhamento. |
-| Timeline | filtro de estadias + legenda → grade (hóspede, 8 dias, linha do agora) → painel: prazos para agir e chegadas, ou a estadia selecionada (estado, eventos em ordem, feito pela Aurelia, Abrir caso). |
-| Briefing | passagem de turno (frase de síntese, números que levam às listas) → Precisa de você hoje (mesma ordem; a linha dos Hartley acompanha o que a Sofia já fez) → Mais adiante → lateral: Com a Aurelia, Movimento de hoje. |
-| Caso | cabeçalho → alerta do conflito com a fonte → Alternativas contra as condições do pedido → Como apresentar: O que você sabe (causa, à esquerda) → Sugestão da Aurelia (ordem, porquê, aniversário, o que pedir a cada opção; mostra a escolha da Sofia quando difere) → barra de ação abaixo da área que rola. Painel lateral: Perfil, Limites, Serviços, Estadia, Atividade. |
+| Inbox | linhas de grupo → linhas (Caso com resumo, Hóspede, Natureza, Com, Prazo). Estado só aparece quando não é o óbvio do grupo (fila de envio, protocolo recebido). |
+| Kanban | uma linha "Sem arrastar" → colunas com contagem e o que significam → cartões: natureza (e estado quando especial), título, hóspede e quarto, responsável, o que aguarda ou o próximo passo, prazo. Concluídos compactos. Segurança com borda vermelha à esquerda. |
+| Timeline | filtro de estadias + legenda → grade (hóspede, 8 dias, linha do agora; estadias ligadas logo abaixo) → marcadores abrem os Detalhes. |
+| Detalhes do caso | natureza e estado → título → hóspede → propriedades críticas → síntese → abas: Contexto (propriedades com fonte, estadia, fornecedor, ligações, limites recolhidos), Atividades (histórico), Intervenção (o que decide), Comunicação (o que sai ao hóspede e o que já saiu). |
+| Caso (Hartley) | título e propriedades críticas → síntese da Aurelia e Pedido original (popover); O que não muda sob demanda → Alternativas contra as condições do pedido → Como apresentar: O que você sabe (causa, à esquerda) → Sugestão da Aurelia → barra de ação abaixo da área que rola. Lateral: Contexto e Atividades, as mesmas abas do painel. |
 | Mensagem | Abordagem à esquerda (rola sozinha) → e-mail à direita: cabeçalho, corpo que rola, barra de envio fixa no rodapé do cartão, descrevendo o conteúdo que sai. |
 | Acompanhamento | dono e Assumir/Devolver → envio (fila com progresso e Cancelar, ou Enviada) → Quando volta para você (4 condições) → Em andamento (detalhe sob demanda). Mesmo painel do caso. |
 
@@ -142,8 +152,8 @@ Barras de ação nunca ficam por cima do conteúdo: ficam fora da área que rola
 - Estados nativos do shadcn em todos os controles: hover, `focus-visible` (anel forest de 3 px), selecionado (`data-state=checked/active`), desabilitado, inválido (`aria-invalid`).
 - Prevenção: nota digitada e não usada é avisada no caso, na mensagem e bloqueia o envio; edição feita na versão com aniversário bloqueia o envio quando a surpresa é escolhida, até usar o texto da Aurelia ou manter a edição; edição anterior a uma mudança de abordagem é avisada no parágrafo.
 - Recuperação: remover a nota tem Desfazer no lugar e não muda a abordagem escolhida; salvar no perfil tem Desfazer; envio tem 10 s para cancelar e volta à mensagem com tudo como estava.
-- Continuidade: estado em `sessionStorage` (`src/session.tsx`), endereço só diz onde se está (perspectiva, aba, filtro e estadia selecionada também na URL); trocar de perspectiva não reinicia nem altera nada; Voltar do navegador nunca reabre o envio; a lateral e o breadcrumb levam de volta à perspectiva e ao caso no estado em que ficaram.
-- Movimento: troca de perspectiva com fade + deslocamento de 4 px (200 ms) só no corpo, o cabeçalho fica parado; painel da estadia entra pela direita (200 ms); accordion abre com altura animada; reordenação dos parágrafos com `motion` (posição, 300 ms); tudo respeita `prefers-reduced-motion`. Sem toasts.
+- Continuidade: estado em `sessionStorage` (`src/session.tsx`), endereço só diz onde se está (visualização, caso aberto, aba e filtro também na URL); trocar de visualização mantém o caso e a aba abertos e não altera nada; Recentes guarda os últimos casos abertos; Voltar do navegador nunca reabre o envio; a lateral e o breadcrumb levam de volta à visualização e ao caso no estado em que ficaram.
+- Movimento: troca de visualização com fade + deslocamento de 4 px (200 ms) só no corpo, o cabeçalho fica parado; os Detalhes do caso entram pela direita; accordion abre com altura animada; reordenação dos parágrafos com `motion` (posição, 300 ms); tudo respeita `prefers-reduced-motion`. Sem toasts.
 
 ## 7. Conteúdo
 
@@ -155,8 +165,11 @@ Português no produto; mensagens ao hóspede em inglês. Frases curtas, sem defe
 - Mudar variantes existentes do shadcn; estender só com tokens.
 - Usar âmbar, vermelho, verde de sucesso ou íris como decoração.
 - Usar o verde da marca para dizer "feito".
-- Criar um fluxo de intervenção dentro de uma perspectiva: todas levam ao mesmo caso.
-- Simular interpretação livre (campo de pergunta no Briefing) que o protótipo não tem.
+- Criar um fluxo de intervenção dentro de uma visualização: todas abrem os mesmos Detalhes do caso.
+- Permitir arrastar no Kanban, ou qualquer atalho que mude estado sem o acontecimento que o justifica.
+- Simular interpretação livre (campo de pergunta na síntese) que o protótipo não tem.
+- Mostrar resposta de fornecedor, recepção ou hóspede sem marcá-la como simulada.
+- Criar um estado de caso que o modelo não tem só para encher uma coluna.
 - Repetir na lateral o que a área principal já mostra.
 - Pôr o resultado antes da intenção que o produz.
 
@@ -165,7 +178,7 @@ Português no produto; mensagens ao hóspede em inglês. Frases curtas, sem defe
 As páginas `/`, `/explore`, `/decide` e `/fundamentos` usam a mesma fundação do produto: componentes de `src/components/ui`, tokens de `src/index.css`, Inter, Lucide. Não há CSS próprio (os antigos `tokens.css` e `Site.module.css` foram removidos). A composição é mais narrativa (coluna larga, títulos 36/600, seções espaçadas) sem imitar o layout operacional.
 
 - Moldura: `SiteFrame` (`src/pages/Site.tsx`) com navegação, CTA "Abrir a Aurelia" e "A seguir" no rodapé.
-- Conteúdo das perspectivas numa fonte só: `src/pages/perspectives.tsx` (usada por Visão geral, Explorar e Decidir).
+- As três explorações originais (Inbox, Timeline, Briefing) numa fonte só: `src/pages/perspectives.tsx` (Visão geral, Explorar e Decidir). Ficam como foram feitas; Decidir conta em "Como a solução evoluiu" o que veio depois (Briefing virou síntese, Kanban como evolução por estado), sem apresentá-lo como conceito original.
 - Comparações em `Table`; adequação ao contexto com ícone e palavra neutros (Vale mais, Apoia, Custa mais, Mesmo caso), nunca placar ou semáforo.
 - Imagens das perspectivas em `public/perspectivas/` são capturas do próprio produto (1440×900).
 

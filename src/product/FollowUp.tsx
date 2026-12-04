@@ -12,7 +12,9 @@ import { cn } from '@/lib/utils';
 import { plan, returns, workstreams } from '../data/scenario';
 import { SEND_WINDOW_S, useSession } from '../session';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from './shared';
-import { CaseHeader, CasePanel, DeadlineBadges } from './Case';
+import { WorkspaceHeader } from './Case';
+import { CaseSide } from './CaseDetails';
+import { useCases } from './model';
 
 const WAITS_ON: Record<string, { who: string; guest?: boolean }> = {
   reply: { who: 'James Hartley', guest: true },
@@ -25,18 +27,12 @@ export function FollowUpView({ onCancel }: { onCancel: () => void }) {
   const mine = sess.owned;
   const queued = sess.send.status === 'queued';
   const [open, setOpen] = useState<string | null>(null);
+  const live = useCases().byId('hartley')!;
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-h-0 flex-col overflow-y-auto">
-        <CaseHeader
-          status={queued
-            ? <><Badge variant="warning"><Hourglass />Aguardando envio · ainda com você</Badge><DeadlineBadges /></>
-            : <>{mine
-                ? <Badge variant="outline"><SofiaAvatar size="xs" className="-ml-1" />Com você</Badge>
-                : <Badge variant="ai"><AureliaAvatar size="xs" className="-ml-1" />Com a Aurelia</Badge>}
-              <Badge variant="outline" className="font-normal"><Hourglass />Aguardando os Hartley</Badge>
-              <Badge variant="outline" className="font-normal"><Lock />Pré-reserva da B vence qui 18:00</Badge></>}
+        <WorkspaceHeader
           actions={!queued && (mine
             ? <Button variant="outline" size="sm" aria-pressed onClick={() => update({ owned: false })}><Undo2 />Devolver para a Aurelia</Button>
             : <Button variant="outline" size="sm" aria-pressed={false} onClick={() => update({ owned: true })}><Hand />Assumir este caso</Button>)} />
@@ -157,7 +153,7 @@ export function FollowUpView({ onCancel }: { onCancel: () => void }) {
 
         </div>
       </div>
-      <CasePanel />
+      <CaseSide c={live} />
     </div>
   );
 }

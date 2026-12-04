@@ -2,7 +2,7 @@
 // tokens, so this page cannot drift from the implementation. Documented in DESIGN.md.
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, CalendarRange, Check, CircleAlert, Inbox, ScrollText, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, List, Maximize2, Search as SearchIcon, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -20,7 +20,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
+import { useCases } from '../product/model';
+import { KeyFacts, Synthesis, CaseTitle } from '../product/CaseDetails';
+import { Due, KindBadge, Owner, StateBadge } from '../product/caseui';
 
 // Brand and state live in separate groups: forest is the brand and the primary action, never "done".
 const BRAND: [string, string, string][] = [
@@ -206,10 +210,12 @@ export default function Sistema() {
             </Spec>
           </Block>
 
-          <Block title="Perspectivas e linha do tempo" note="Uma troca de perspectiva é um ToggleGroup no cabeçalho do turno; a seleção usa a cor da marca. Na Timeline, o prazo para agir fica acima da estadia, a experiência sobre ela, e a antecedência entre os dois é tracejada.">
-            <Spec label="Troca de perspectiva">
-              <ToggleGroup type="single" variant="outline" size="sm" defaultValue="inbox" aria-label="Perspectiva">
-                {[['inbox', Inbox, 'Inbox'], ['timeline', CalendarRange, 'Timeline'], ['briefing', ScrollText, 'Briefing']].map(([v, I, l]) => {
+          <CasePatterns />
+
+          <Block title="Visualizações e linha do tempo" note="A troca de visualização é um ToggleGroup ao lado do título Casos, à esquerda, onde o painel de detalhes nunca a cobre; a seleção usa a cor da marca e leva junto o caso aberto. Na Timeline, o prazo para agir fica acima da estadia, a experiência sobre ela, e a antecedência entre os dois é tracejada.">
+            <Spec label="Troca de visualização">
+              <ToggleGroup type="single" variant="outline" size="sm" defaultValue="inbox" aria-label="Visualização">
+                {[['inbox', List, 'Inbox'], ['timeline', CalendarRange, 'Timeline'], ['kanban', Columns3, 'Kanban']].map(([v, I, l]) => {
                   const Icon = I as typeof Inbox;
                   return <ToggleGroupItem key={v as string} value={v as string} className="gap-1.5 px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"><Icon />{l as string}</ToggleGroupItem>;
                 })}
@@ -224,7 +230,7 @@ export default function Sistema() {
               <span className="flex size-4 items-center justify-center rounded-full bg-success text-white"><Check className="size-2.5" /></span><span className="text-xs text-muted-foreground">serviço confirmado</span>
             </Spec>
             <Accordion type="single" collapsible className="max-w-xl rounded-lg border px-4">
-              <AccordionItem value="a"><AccordionTrigger>Por que precisa sair hoje, se a pré-reserva vence na quinta?</AccordionTrigger><AccordionContent className="text-muted-foreground">Accordion: perguntas preparadas do Briefing, com resposta fixa. Sem campo de texto livre.</AccordionContent></AccordionItem>
+              <AccordionItem value="a"><AccordionTrigger>A Aurelia nunca, neste caso</AccordionTrigger><AccordionContent className="text-muted-foreground">Accordion: o que é estável e consultável (limites, histórico) fica recolhido; o que decide fica aberto.</AccordionContent></AccordionItem>
             </Accordion>
           </Block>
 
@@ -256,5 +262,57 @@ export default function Sistema() {
         </div>
       </div>
     </TooltipProvider>
+  );
+}
+
+/* Patterns of the case workspace, rendered with the live cases of the session: the same components the views use. */
+function CasePatterns() {
+  const { byId } = useCases();
+  const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
+  return (
+    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso: Sheet não modal à direita (a visualização continua à vista e utilizável), com propriedades críticas fixas e quatro abas. Abrir em página leva ao mesmo conteúdo com mais espaço.">
+      <div className="grid grid-cols-[560px_1fr] gap-6">
+        <div className="grid content-start gap-0 self-start rounded-xl border shadow-xl" aria-label="Detalhes do caso (amostra)">
+          <div className="flex items-start gap-3 px-6 pt-5 pb-4">
+            <div className="min-w-0 flex-1"><CaseTitle c={n} /></div>
+            <span className="flex items-center gap-1 text-muted-foreground"><Maximize2 className="size-4" aria-hidden /><X className="size-4" aria-hidden /></span>
+          </div>
+          <div className="grid gap-3 px-6 pb-4"><KeyFacts c={n} /><Synthesis c={n} /></div>
+          <div className="px-6 pb-5">
+            <Tabs defaultValue="intervencao">
+              <TabsList variant="line" className="w-full justify-start border-b"><TabsTrigger value="contexto">Contexto</TabsTrigger><TabsTrigger value="atividades">Atividades</TabsTrigger><TabsTrigger value="intervencao">Intervenção</TabsTrigger><TabsTrigger value="comunicacao">Comunicação</TabsTrigger></TabsList>
+              <TabsContent value="intervencao" className="pt-3 text-sm text-muted-foreground">Detalhes do caso: a aba muda com o caso (Intervenção primeiro quando há o que fazer; Contexto num concluído).</TabsContent>
+            </Tabs>
+          </div>
+        </div>
+        <div className="grid content-start gap-6">
+          <Spec label="Estado e responsável · derivados do que aconteceu no caso">
+            {[n, o, h].map((c) => <span key={c.id} className="flex items-center gap-2"><KindBadge c={c} /><StateBadge c={c} short /><Owner c={c} /></span>)}
+          </Spec>
+          <Spec label="Prazo para agir, nunca confundido com a data da experiência"><Due c={o} align="start" /><Due c={h} align="start" /></Spec>
+          <Spec label="Dado simulado · sempre marcado">
+            <Badge variant="outline" className="gap-1 border-dashed font-normal"><FlaskConical />dado simulado</Badge>
+            <Button variant="outline" size="sm" className="border-dashed"><FlaskConical />Simular resposta do chef</Button>
+          </Spec>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Command · busca por palavras e sinônimos simples, sem backend (⌘K)</span>
+            <Command className="max-w-md rounded-lg border shadow-xs" shouldFilter={false}>
+              <CommandInput placeholder="Buscar casos, hóspedes, quartos…" value="lancha" readOnly />
+              <CommandList>
+                <CommandEmpty>Nada encontrado</CommandEmpty>
+                <CommandGroup heading="Casos abertos">
+                  <CommandItem><SearchIcon />Barco ao pôr do sol no domingo<span className="ml-auto text-xs text-muted-foreground">barco ≈ lancha</span></CommandItem>
+                  <CommandItem><SearchIcon />Barco em família para Capri<span className="ml-auto text-xs text-muted-foreground">barco ≈ lancha</span></CommandItem>
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </div>
+          <Card className="gap-2 border-ai/20 bg-ai-muted/60 py-4">
+            <CardHeader className="px-5"><CardTitle className="flex items-center gap-2 text-sm"><Sparkles className="size-4 text-ai" aria-hidden />Síntese da Aurelia</CardTitle></CardHeader>
+            <CardContent className="px-5 text-sm">Popover ao lado do seletor, em qualquer visualização: uma frase, o que mudou desde o início do turno, números que levam à visualização. Não responde perguntas livres.</CardContent>
+          </Card>
+        </div>
+      </div>
+    </Block>
   );
 }

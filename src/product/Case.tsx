@@ -4,49 +4,36 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
-  ArrowRight, Check, CheckCircle2, Clock, FileText, Hourglass, Lock, Mail, User, X, XCircle,
+  ArrowRight, Check, Clock, FileText, Lock, Mail, User, X, XCircle,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import {
-  anniversaryFact, boatOptions, budgetCapEur, guestById, guestRequest, limits, recommendation, relied,
+  anniversaryFact, boatOptions, budgetCapEur, guestRequest, recommendation, relied,
 } from '../data/scenario';
 import { NOTE_TEXT, PATHS, useSession } from '../session';
-import { AureliaAvatar, GuestAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, eur, hartley, hhmm, isUrgent, relDue } from './shared';
+import { AureliaAvatar, SofiaAvatar, dayTime, eur } from './shared';
+import { useCases } from './model';
+import { CaseSide, CaseTitle, KeyFacts, Synthesis } from './CaseDetails';
 
-/* ─── Header shared by every view of the case ──────────────────────────────── */
-export function CaseHeader({ status, actions, title = hartley.title }: { status: ReactNode; actions?: ReactNode; title?: string }) {
+/* ─── Header shared by every view of the Hartley workspace: the same title and key facts as the details panel ─── */
+export function WorkspaceHeader({ title, actions }: { title?: string; actions?: ReactNode }) {
+  const { byId } = useCases();
+  const c = byId('hartley')!;
   return (
-    <header className="flex items-start justify-between gap-6 px-8 pt-5 pb-4">
-      <div className="grid min-w-0 gap-2">
-        <span className="flex items-center gap-2 text-sm text-muted-foreground">
-          <GuestAvatar name="James & Claire Hartley" size="sm" />
-          <span className="font-medium text-foreground">James &amp; Claire Hartley</span>
-          <span aria-hidden>·</span><span>Chegam sex, 4 noites</span>
-          <Badge variant="outline">VIP</Badge>
-        </span>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <div className="flex flex-wrap items-center gap-2">{status}</div>
+    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-8 pt-5 pb-4">
+      <CaseTitle c={c} as="h1" title={title} />
+      <div className="flex items-start gap-3">
+        {actions && <div className="flex shrink-0 items-center gap-2 pt-1">{actions}</div>}
+        <KeyFacts c={c} className="w-[600px]" />
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2 pt-6">{actions}</div>}
     </header>
-  );
-}
-
-export function DeadlineBadges({ hold = true }: { hold?: boolean }) {
-  const urgent = isUrgent(hartley.actBy);
-  return (
-    <>
-      <Badge variant={urgent ? 'warning' : 'outline'} className="font-normal"><Clock />Enviar até {hhmm(hartley.actBy)} · {relDue(hartley.actBy)}</Badge>
-      {hold && <Badge variant="outline" className="font-normal"><Lock />Pré-reserva da B vence {dayTime(hartley.expires!.at)}</Badge>}
-    </>
   );
 }
 
@@ -75,103 +62,6 @@ export function RequestPopover({ children, variant = 'outline' }: { children: Re
   );
 }
 
-/* ─── Side panel: properties, limits, history ──────────────────────────────── */
-function PanelSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-3 px-5 py-4">
-      <h2 className="text-xs font-medium text-muted-foreground">{title}</h2>
-      {children}
-    </section>
-  );
-}
-function Prop({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[80px_1fr] items-baseline gap-2 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
-    </div>
-  );
-}
-
-export function CasePanel() {
-  const { s: sess } = useSession();
-  const sent = sess.send.status === 'sent';
-  const queued = sess.send.status === 'queued';
-  const g = guestById('hartley');
-  const d = (iso: string) => { const x = new Date(iso + 'T12:00'); return `${WEEKDAYS[x.getDay()]}, ${x.getDate()} jun`; };
-  const activity: [string, 'aurelia' | 'sofia' | string, ReactNode][] = [];
-  if (sent) activity.push(['ter 09:24', 'sofia', <><b className="font-medium">Sofia</b> enviou a mensagem</>]);
-  if (queued) activity.push(['ter 09:24', 'sofia', <><b className="font-medium">Sofia</b> pôs a mensagem na fila de envio</>]);
-  if (sess.note) activity.push(['ter 09:18', 'sofia', <><b className="font-medium">Sofia</b> adicionou o aniversário{sess.profile ? ', salvo no perfil' : ''}</>]);
-  activity.push(
-    ['seg 23:30', 'aurelia', <><b className="font-medium">Aurelia</b> reservou o jantar, sáb 20:30</>],
-    ['seg 22:18', 'aurelia', <><b className="font-medium">Aurelia</b> confirmou o transfer, sex 14:20</>],
-    ['seg 17:40', 'aurelia', <><b className="font-medium">Aurelia</b> pediu o tratamento ao spa</>],
-    ['seg 16:02', 'James Hartley', <><b className="font-medium">James Hartley</b> enviou o pedido</>],
-  );
-  const service = (icon: ReactNode, name: string, value: ReactNode) => (
-    <li className="grid grid-cols-[16px_72px_1fr] items-center gap-2 text-sm">{icon}<span>{name}</span><span className="text-muted-foreground">{value}</span></li>
-  );
-
-  return (
-    <aside aria-label="Detalhes do caso" className="min-h-0 overflow-y-auto border-l bg-muted/20">
-      <PanelSection title="Perfil">
-        <dl className="grid gap-2">
-          <Prop label="Prefere">Tranquilo e íntimo <span className="text-muted-foreground">· pedido</span></Prop>
-          <Prop label="Barco até">{eur(budgetCapEur)} <span className="text-muted-foreground">· preferência</span></Prop>
-          {sess.note && (
-            <Prop label="Aniversário">
-              <span className="grid gap-1">
-                <span className="flex items-center justify-between gap-1.5">{anniversaryFact.value}<Badge variant="outline" className="h-5 gap-1 px-1.5 font-normal"><SofiaAvatar size="xs" className="-ml-0.5" />Sofia</Badge></span>
-                {sess.profile
-                  ? <span className="flex items-center gap-1 text-xs text-success"><Check className="size-3" aria-hidden />Salvo no perfil</span>
-                  : <span className="text-xs text-muted-foreground">Só neste caso</span>}
-              </span>
-            </Prop>
-          )}
-        </dl>
-      </PanelSection>
-      <Separator />
-      <PanelSection title="A Aurelia nunca, neste caso">
-        <ul className="grid gap-1.5">
-          {limits.map((l) => <li key={l} className="flex items-start gap-2 text-sm"><Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />{l}</li>)}
-        </ul>
-      </PanelSection>
-      <Separator />
-      <PanelSection title="Serviços da estadia">
-        <ul className="grid gap-2">
-          {service(<CheckCircle2 className="size-4 text-success" aria-label="Confirmado" />, 'Transfer', 'sex 14:20')}
-          {service(<CheckCircle2 className="size-4 text-success" aria-label="Confirmado" />, 'Jantar', 'sáb 20:30')}
-          {service(<Hourglass className="size-4 text-muted-foreground" aria-label="Aguardando" />, 'Spa', 'Aguardando fornecedor')}
-          {service(sent || queued ? <Hourglass className="size-4 text-muted-foreground" aria-label="Aguardando" /> : <XCircle className="size-4 text-warning" aria-label="Precisa de você" />,
-            'Barco', sent ? 'Aguardando os Hartley' : queued ? 'Mensagem saindo' : <span className="font-medium text-foreground">Este caso</span>)}
-        </ul>
-      </PanelSection>
-      <Separator />
-      <PanelSection title="Estadia">
-        <dl className="grid gap-2">
-          <Prop label="Chegada">{d(g.arrival)}</Prop>
-          <Prop label="Saída">{d(g.departure)} <span className="text-muted-foreground">· 4 noites</span></Prop>
-          <Prop label="Quarto"><span className="text-muted-foreground">A atribuir</span></Prop>
-          <Prop label="Histórico">2ª estadia <span className="text-muted-foreground">· jun 2024</span></Prop>
-          <Prop label="Contato">E-mail <span className="text-muted-foreground">· em inglês</span></Prop>
-        </dl>
-      </PanelSection>
-      <Separator />
-      <PanelSection title="Atividade">
-        <ol className="relative grid gap-3 before:absolute before:top-2 before:bottom-2 before:left-[9px] before:w-px before:bg-border">
-          {activity.map(([at, who, what]) => (
-            <li key={at + who} className="relative grid grid-cols-[20px_1fr] gap-2 text-sm">
-              <span className="relative z-10 bg-muted/20"><Who who={who} size="sm" /></span>
-              <span className="grid leading-snug"><span>{what}</span><span className="tabular text-xs text-muted-foreground">{at}</span></span>
-            </li>
-          ))}
-        </ol>
-      </PanelSection>
-    </aside>
-  );
-}
-
 /* ─── Decision view ─────────────────────────────────────────────────────────── */
 function Meets({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
@@ -186,6 +76,7 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
   unrecognized: boolean; onSubmitNote: () => void; onDiscardNote: () => void; setText: (v: string) => void;
 }) {
   const { s: sess, update } = useSession();
+  const live = useCases().byId('hartley')!;
   const { note, profile } = sess;
   const text = sess.noteInput;
   const noteText = sess.noteText || NOTE_TEXT;
@@ -201,15 +92,13 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-h-0 flex-col">
        <div className="min-h-0 flex-1 overflow-y-auto">
-        <CaseHeader status={<><Badge variant="warning"><span className="size-1.5 rounded-full bg-warning" aria-hidden />Precisa de você</Badge><DeadlineBadges /></>} />
+        <WorkspaceHeader />
 
         <div className="grid gap-5 px-8 pb-8">
-          <Alert variant="warning" className="has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]">
-            <XCircle />
-            <AlertTitle>O barco privativo esgotou no domingo</AlertTitle>
-            <AlertDescription>Cada alternativa quebra uma condição do pedido.</AlertDescription>
-            <div className="col-start-3 row-span-2 row-start-1 self-center"><RequestPopover><FileText className="size-3.5" />Pedido original</RequestPopover></div>
-          </Alert>
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1"><Synthesis c={live} /></div>
+            <RequestPopover><FileText className="size-3.5" />Pedido original</RequestPopover>
+          </div>
 
           <Card className="gap-0 py-0">
             <CardHeader className="border-b px-5 py-3.5 [.border-b]:pb-3.5">
@@ -275,10 +164,14 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
                   <CardContent className="grid gap-3 px-5">
                     <p className="text-base font-medium">{anniversaryFact.value}</p>
                     <p className="text-sm text-muted-foreground">“{noteText}”</p>
-                    <div className="grid gap-1.5 rounded-md border bg-muted/30 p-3">
-                      <span className="text-xs font-medium text-muted-foreground">Não muda</span>
-                      <ul className="grid gap-1">{recommendation.doesNotChange.map((d) => <li key={d} className="flex items-start gap-2 text-sm"><Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />{d}</li>)}</ul>
-                    </div>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" size="sm" className="h-7 w-fit gap-1.5 px-2 text-xs font-normal"><Lock className="size-3" />O que não muda<Badge variant="secondary" className="tabular h-4 px-1">{recommendation.doesNotChange.length}</Badge></Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-80 text-sm">
+                        <ul className="grid gap-1.5">{recommendation.doesNotChange.map((d) => <li key={d} className="flex items-start gap-2"><Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />{d}</li>)}</ul>
+                      </PopoverContent>
+                    </Popover>
                   </CardContent>
                   <CardFooter className="gap-2 px-5">
                     {profile
@@ -358,7 +251,7 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
           <Button asChild variant={pendingNote ? 'outline' : 'default'}><Link to={PATHS.message}>Revisar mensagem <ArrowRight /></Link></Button>
         </footer>
       </div>
-      <CasePanel />
+      <CaseSide c={live} />
     </div>
   );
 }

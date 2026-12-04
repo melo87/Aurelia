@@ -15,7 +15,7 @@ const moments: Moment[] = [
     n: 1, id: 'entender', name: 'Entender', question: 'O que precisa de mim hoje?',
     open: [['Abrir o turno', 'turno']],
     notes: [
-      ['Três portas, um núcleo', 'Inbox, Timeline e Briefing leem a mesma sessão. Uma nota, uma edição ou um envio feitos numa aparecem nas outras.'],
+      ['Três visualizações, um modelo', 'Inbox, Timeline e Kanban leem os mesmos casos e a mesma sessão. Uma nota, uma edição ou um envio feitos numa aparecem nas outras.'],
       ['Segurança primeiro, depois o prazo', 'A mesma ordem nas três perspectivas. Sem pontuação escondida que a Sofia não possa contestar.'],
       ['Gravidade e urgência, sinais separados', 'Segurança é natureza: badge com ícone e palavra. Urgência é tempo: abaixo de 3 h, o prazo vira âmbar.'],
       ['Prazo para agir ≠ data da experiência', `A pré-reserva vence qui 18:00 e o barco é no domingo, mas o casal precisa de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese): a mensagem sai hoje. A Timeline mostra essa distância.`],
@@ -114,8 +114,8 @@ export default function Fundamentos() {
         <SectionTitle id="limites" title="Limites deste protótipo" />
         <ul className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
           <li>Só o caso dos Hartley abre. Os outros existem para dar escala e ordem, e respondem “indisponível nesta demonstração”.</li>
-          <li>Timeline e Briefing têm profundidade proporcional ao desafio: mostram e levam ao caso, não são um sistema de gestão hoteleira.</li>
-          <li>A Aurelia só reconhece a nota sobre o aniversário. O Briefing não aceita perguntas livres, porque o protótipo não as interpreta.</li>
+          <li>Timeline e Kanban têm profundidade proporcional ao desafio: mostram e levam ao caso, não são um sistema de gestão hoteleira.</li>
+          <li>A Aurelia só reconhece a nota sobre o aniversário. A síntese não aceita perguntas livres, porque o protótipo não as interpreta. Respostas de fornecedores e da recepção são simuladas e marcadas assim.</li>
           <li>Nada é enviado de verdade. O que você faz fica guardado na aba até “Recomeçar a demonstração”.</li>
           <li>Hotel, hóspedes e fornecedores são fictícios. Nada foi testado com concierges.</li>
         </ul>
