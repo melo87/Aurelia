@@ -1,162 +1,216 @@
-// Fundamentação: the interaction decisions that matter most for each moment, shown on real crops of the product
-// with a few short annotations, then the autonomy rule as a diagram, the risks accepted and the limits.
+// Fundamentação: each moment shown on real crops of the product (public/case/<momento>-*.webp), with pins where
+// the text points at something; then the autonomy rule, the risks accepted and the limits of the prototype.
 // Each moment opens in the product through the scene gate, which never replaces work in progress without asking.
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { GUEST_REPLY_WINDOW_H } from '../data/scenario';
-import { Lead, PageIntro, Shot, SiteFrame } from './Site';
+import { Lead, PageIntro, PinNotes, Shot, SiteFrame } from './Site';
 
-type Decision = { shot: string; w: number; h: number; alt: string; title: string; points: string[] };
-type Moment = { n: number; id: string; name: string; idea: string; open: [string, string][]; decisions: Decision[] };
+const IMG = '/case/';
 
-const MOMENTS: Moment[] = [
-  {
-    n: 1, id: 'entender', name: 'Entender', idea: 'Só sobe o que pede julgamento, na ordem em que deixa de ter conserto.',
-    open: [['Abrir o turno', 'turno']],
-    decisions: [
-      {
-        shot: '/case/timeline.webp', w: 760, h: 430, alt: 'A Timeline: cada estadia como uma faixa, com o prazo para agir marcado antes da experiência.',
-        title: 'Prazo para agir não é a data da experiência',
-        points: [
-          `O barco é no domingo, mas a pré-reserva vence quinta às 18:00 e o casal precisa de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese). A mensagem sai hoje.`,
-          'Segurança primeiro, depois o prazo: a mesma ordem nas três perspectivas, sem pontuação escondida.',
-          'Gravidade é natureza (ícone e palavra); urgência é tempo (âmbar abaixo de 3 h).',
-        ],
-      },
-      {
-        shot: '/case/painel.webp', w: 556, h: 720, alt: 'Os Detalhes do caso Hartley abertos ao lado da Inbox, com as abas Contexto, Atividades, Intervenção e Comunicação.',
-        title: 'Qualquer perspectiva abre os mesmos detalhes',
-        points: [
-          'O painel fica ao lado, sem bloquear: a fila continua à vista e outra linha troca o caso.',
-          'Até quando agir, a experiência e quem está com o caso ficam sempre no topo.',
-        ],
-      },
-    ],
-  },
-  {
-    n: 2, id: 'intervir', name: 'Intervir', idea: 'A concierge decide como apresentar. Quem escolhe o passeio é o hóspede.',
-    open: [['Abrir o caso', 'caso'], ['Abrir a mensagem com a nota', 'mensagem']],
-    decisions: [
-      {
-        shot: '/case/caso.webp', w: 800, h: 370, alt: 'Alternativas A e B lidas contra as condições do pedido, com ✓ e ✕.',
-        title: 'Alternativas contra as condições do pedido',
-        points: [
-          'A diagonal de ✓ e ✕ é o dilema: A quebra o privativo, B passa da preferência.',
-          'Nenhuma opção é clicável. Confirmar não é autorizar: A pede uma resposta curta, B autorização por escrito.',
-        ],
-      },
-      {
-        shot: '/case/mensagem.webp', w: 1180, h: 590, alt: 'A mensagem aos Hartley: a abordagem à esquerda e o rascunho em inglês à direita.',
-        title: 'A intenção vem antes do resultado',
-        points: [
-          'A abordagem fica à esquerda; cada escolha reescreve o e-mail ao lado.',
-          'A nota do aniversário muda a sugestão na hora. O que não muda fica a um clique.',
-          'A edição da Sofia nunca é sobrescrita. Com pendência, Enviar fica indisponível e o botão ao lado leva até ela.',
-        ],
-      },
-    ],
-  },
-  {
-    n: 3, id: 'continuar', name: 'Continuar', idea: 'Depois do envio, o caso muda de dono e volta só quando precisa dela.',
-    open: [['Abrir o caso depois do envio', 'enviado']],
-    decisions: [
-      {
-        shot: '/case/enviado.webp', w: 790, h: 530, alt: 'O caso depois do envio: as quatro situações em que ele volta para a Sofia.',
-        title: 'Quatro situações combinadas antes do envio',
-        points: [
-          '10 s para cancelar, de qualquer perspectiva. Só depois o caso passa para a Aurelia.',
-          'Revisar e enviar não é decidir: escolhas novas voltam marcadas “Decidir”.',
-          '“Assumir este caso” faz a Aurelia parar de agir; ela só prepara rascunhos.',
-        ],
-      },
-    ],
-  },
-];
+// A moment: its rule as the title, and the scenes that open it in the product.
+function Moment({ n, id, name, rule, open, children }: { n: number; id: string; name: string; rule: string; open: [string, string][]; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`h-${id}`} className="grid scroll-mt-20 gap-14">
+      <div className="flex items-end justify-between gap-8 border-t pt-8">
+        <Lead id={`h-${id}`} kicker={`${n} · ${name}`} title={rule} />
+        <div className="flex shrink-0 gap-2">
+          {open.map(([label, scene]) => <Button key={scene} variant="outline" size="sm" asChild><Link to={`/aurelia?cena=${scene}`}>{label}<ArrowRight /></Link></Button>)}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// One demonstration inside a moment: a short claim, then the evidence.
+function Claim({ title, children, className }: { title: string; children?: ReactNode; className?: string }) {
+  return (
+    <div className={cn('grid content-start gap-3', className)}>
+      <h3 className="text-xl font-semibold tracking-tight text-balance">{title}</h3>
+      {children}
+    </div>
+  );
+}
 
 // One rule for every case: the cost of a mistake, and whether it can be undone.
-const LADDER: { level: string; who: 'ai' | 'both' | 'guest' | 'never'; example: string }[] = [
-  { level: 'Age', who: 'ai', example: 'Contatar fornecedores, cobrar a cada 3 h, pedir extensão de pré-reserva sem custo.' },
-  { level: 'Age e avisa', who: 'ai', example: 'Ordenar a fila; seguir cobrando o spa e avisar.' },
-  { level: 'Propõe', who: 'both', example: 'Como apresentar, o tom, todo rascunho. Só a concierge envia.' },
-  { level: 'O hóspede decide', who: 'guest', example: 'Reservar a A, ou a B a €1.400.' },
-  { level: 'Nunca', who: 'never', example: 'Descontos ou extras para cobrir a diferença de €400.' },
+const LADDER: { who: string; tone: 'ai' | 'brand' | 'guest' | 'never'; levels: [string, string][] }[] = [
+  { who: 'A Aurelia', tone: 'ai', levels: [
+    ['Age', 'Contatar fornecedores, cobrar o spa a cada 3 h, pedir extensão da pré-reserva sem custo.'],
+    ['Age e avisa', 'Ordenar a fila; seguir cobrando o spa e avisar.'],
+    ['Propõe', 'Alternativas verificadas, a abordagem, o tom, todo rascunho.'],
+  ] },
+  { who: 'A concierge', tone: 'brand', levels: [['Decide e envia', 'Como apresentar, o que dizer, trocar tratamento ou lugar. Só ela envia.']] },
+  { who: 'O hóspede', tone: 'guest', levels: [['Escolhe e autoriza', 'Reservar a A; ou a B, a €1.400, com autorização por escrito.']] },
+  { who: 'Ninguém', tone: 'never', levels: [['Nunca', 'Desconto ou extra para cobrir os €400; confirmar a B sem autorização.']] },
 ];
-const BAR = { ai: 'bg-ai', both: '', guest: 'bg-foreground/30', never: 'bg-destructive' };
+const TONE = { ai: 'bg-ai', brand: 'bg-primary', guest: 'bg-foreground/35', never: 'bg-destructive' };
+const TONE_TEXT = { ai: 'text-ai', brand: 'text-primary', guest: 'text-foreground', never: 'text-destructive' };
 
 const RISKS = [
-  ['A Inbox pode virar máquina de aprovar.', 'Só sobe o que exige julgamento e o Enviar descreve o que sai. Reduz o risco, não elimina.'],
-  ['A ordem depende do prazo que a Aurelia calcula.', 'O prazo aparece com a origem. A janela de 48 h para responder é hipótese.'],
+  ['A Inbox pode virar máquina de aprovar.', 'Só sobe o que exige julgamento e o Enviar diz o que sai. Reduz o risco, não elimina.'],
+  ['A ordem depende do prazo que a Aurelia calcula.', `O prazo aparece com a origem. A janela de ${GUEST_REPLY_WINDOW_H} h para responder é hipótese.`],
   ['Três perspectivas podem dividir a atenção.', 'Uma só é padrão, e todas abrem os mesmos detalhes do caso.'],
 ];
-
 const LIMITS = [
   'Só o caso dos Hartley vai de ponta a ponta. Nakamura e Okafor usam o mesmo modelo com eventos simulados, marcados assim.',
   'A síntese não aceita perguntas livres e a busca é por palavras. Nada é enviado de verdade.',
   'Hotel, hóspedes e fornecedores são fictícios. Nada foi testado com concierges.',
 ];
 
-function DecisionRow({ d, flip }: { d: Decision; flip: boolean }) {
-  const tall = d.h > d.w;
-  return (
-    <div className={cn('grid items-start gap-10', tall ? 'grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : flip ? 'grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : 'grid-cols-[minmax(0,7fr)_minmax(0,5fr)]')}>
-      <Shot src={d.shot} alt={d.alt} w={d.w} h={d.h} className={cn(flip && !tall && 'order-2', tall && 'max-w-sm justify-self-end')} />
-      <div className="grid content-start gap-4 pt-2">
-        <h3 className="text-xl font-semibold tracking-tight text-balance">{d.title}</h3>
-        <ol className="grid gap-3">
-          {d.points.map((p, i) => (
-            <li key={p} className="grid grid-cols-[22px_1fr] gap-x-2 text-pretty">
-              <span className="tabular mt-0.5 flex size-5 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">{i + 1}</span>
-              <span>{p}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>
-  );
-}
-
 export default function Fundamentos() {
-  let k = 0;
   return (
     <SiteFrame title="Fundamentação" next={{ to: '/aurelia', label: 'Abrir a Aurelia' }}>
-      <PageIntro eyebrow="Fundamentação" title="Por que a Aurelia funciona assim">
-        <p>As decisões que mais pesam em cada momento, sobre o produto como ele é. Os links abrem o momento na Aurelia.</p>
+      <PageIntro title="Cada momento tem uma regra, e a interface a deixa visível">
+        <p>Recortes da Aurelia como ela está. Os links abrem o momento no produto.</p>
       </PageIntro>
 
-      {MOMENTS.map((m) => (
-        <section key={m.id} id={m.id} aria-labelledby={`h-${m.id}`} className="grid scroll-mt-20 gap-10">
-          <div className="flex items-end justify-between gap-6">
-            <Lead id={`h-${m.id}`} kicker={`${m.n} · ${m.name}`} title={m.idea} />
-            <div className="flex shrink-0 gap-2">
-              {m.open.map(([label, scene]) => <Button key={scene} variant="outline" size="sm" asChild><Link to={`/aurelia?cena=${scene}`}>{label}<ArrowRight /></Link></Button>)}
-            </div>
-          </div>
-          {m.decisions.map((d) => <DecisionRow key={d.title} d={d} flip={k++ % 2 === 1} />)}
-        </section>
-      ))}
+      <Moment n={1} id="entender" name="Entender" rule="Só sobe o que pede julgamento, na ordem em que deixa de ter conserto" open={[['Abrir o turno', 'turno']]}>
+        <div className="grid gap-6">
+          <Claim title="Risco e urgência são sinais diferentes" />
+          <Shot src={`${IMG}entender-inbox.webp`} w={1110} h={328} pins={[{ n: 1, x: 49.5, y: 34 }, { n: 2, x: 88, y: 63 }]}
+            alt="A Inbox: os três casos que precisam da Sofia hoje, com natureza e prazo." />
+          <PinNotes className="grid-cols-2 gap-x-10" items={[
+            'Gravidade é natureza: só segurança ganha cor e sobe primeiro. Nakamura vence às 16:00 e fica acima do Okafor, às 11:00.',
+            'Urgência é tempo: o prazo fica âmbar abaixo de 3 h, sem mudar a natureza do caso.',
+          ]} />
+        </div>
 
-      {/* Human–AI collaboration: one rule, drawn as a ladder */}
-      <section aria-labelledby="autonomia" className="grid gap-8">
-        <Lead id="autonomia" kicker="Colaboração humano–IA" title="Quanto a Aurelia faz sozinha depende de quanto custa errar">
-          E de se dá para desfazer. A mesma regra em todos os casos e em todas as perspectivas.
-        </Lead>
-        <div className="grid gap-3">
-          <div className="flex justify-between text-xs text-muted-foreground"><span>Reversível, sem compromisso</span><span>Muda o pedido, o gasto ou a relação</span></div>
-          <ol className="grid grid-cols-5 gap-3">
-            {LADDER.map((l) => (
-              <li key={l.level} className="grid content-start gap-3">
-                {l.who === 'both'
-                  ? <span className="flex h-1.5 gap-0.5" aria-hidden><span className="flex-1 rounded-full bg-ai" /><span className="flex-1 rounded-full bg-primary" /></span>
-                  : <span className={cn('h-1.5 rounded-full', BAR[l.who])} aria-hidden />}
-                <span className="font-semibold">{l.level}</span>
-                <span className="text-sm text-pretty text-muted-foreground">{l.example}</span>
+        <div className="grid gap-6">
+          <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,8fr)] items-start gap-10">
+            <Claim title="Prazo para agir não é a data da experiência" />
+            <PinNotes className="grid-cols-2 gap-x-10" items={[
+              `Agir até ter 18:00: a pré-reserva vence qui 18:00 e o casal precisa de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese).`,
+              'O barco é no domingo, às 19:00. Por isso a mensagem sai hoje.',
+            ]} />
+          </div>
+          <Shot src={`${IMG}entender-timeline.webp`} w={1112} h={300} pins={[{ n: 1, x: 26.5, y: 83 }, { n: 2, x: 76.5, y: 93 }]}
+            alt="A Timeline: na linha dos Hartley, o prazo para agir na terça e o barco no domingo." />
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,5fr)_40px_minmax(0,6fr)] items-center gap-6">
+          <div className="grid gap-5">
+            <Claim title="Qualquer perspectiva abre os mesmos detalhes">
+              <p className="text-pretty text-muted-foreground">O mesmo caso na Inbox, na Timeline e no Kanban. O painel abre ao lado, sem bloquear a lista.</p>
+            </Claim>
+            {[['Inbox', 'entender-mesmo-caso-inbox.webp', 570, 87], ['Timeline', 'entender-mesmo-caso-timeline.webp', 832, 64], ['Kanban', 'entender-mesmo-caso-kanban.webp', 260, 163]].map(([v, f, w, h]) => (
+              <div key={v} className="grid gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">{v}</span>
+                <Shot src={IMG + f} w={w as number} h={h as number} alt={`O caso dos Hartley na ${v}.`} className={v === 'Kanban' ? 'max-w-[260px]' : undefined} />
+              </div>
+            ))}
+          </div>
+          <ArrowRight className="size-5 justify-self-center text-muted-foreground" aria-hidden />
+          <Shot src={`${IMG}entender-mesmo-caso-detalhes.webp`} w={560} h={361} pins={[{ n: 1, x: 3.2, y: 40 }, { n: 2, x: 3.2, y: 93 }]}
+            alt="Os Detalhes do caso Hartley: prazo, experiência, responsável e as quatro abas.">
+            <PinNotes className="mt-2 text-base text-foreground" items={[
+              'Até quando agir, a experiência e quem está com o caso ficam sempre no topo.',
+              'As mesmas quatro abas, de onde quer que se chegue.',
+            ]} />
+          </Shot>
+        </div>
+      </Moment>
+
+      <Moment n={2} id="intervir" name="Intervir" rule="A concierge decide como apresentar. Quem escolhe o passeio é o hóspede."
+        open={[['Abrir o caso', 'caso'], ['Abrir a mensagem com a nota', 'mensagem']]}>
+        <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,4fr)] items-center gap-12">
+          <Shot src={`${IMG}intervir-alternativas.webp`} w={808} h={379}
+            pins={[{ n: 1, x: 28, y: 48 }, { n: 1, x: 61.5, y: 58 }, { n: 2, x: 28.5, y: 81 }, { n: 2, x: 63.5, y: 81 }]}
+            alt="As alternativas A e B lidas contra as condições do pedido, com ✓ e ✕, e o que cada uma pede para reservar." />
+          <Claim title="Cada alternativa quebra uma condição, e cada uma pede um sim diferente">
+            <PinNotes items={[
+              'A diagonal de ✕ é o dilema: A deixa de ser privativo, B passa €400 da preferência. Nenhuma opção é clicável.',
+              'Confirmar não é autorizar. A pede uma resposta curta; B, autorização por escrito dos €1.400.',
+            ]} />
+          </Claim>
+        </div>
+
+        <div className="grid gap-6">
+          <Claim title="O que só ela sabe muda a abordagem, e a abordagem reescreve a mensagem" />
+          <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,3fr)] items-start gap-6">
+            <div className="grid gap-6">
+              <Step n={1} text="Ela conta o que a Aurelia não tem como saber. A sugestão muda na hora e diz de onde veio.">
+                <Shot src={`${IMG}intervir-nota-e-sugestao.webp`} w={808} h={370} alt="A nota do aniversário salva no caso e a sugestão da Aurelia, agora com a nota como motivo." />
+              </Step>
+              <Step n={3} text="Cada escolha reescreve o rascunho. O que mudou fica marcado, e a edição dela nunca é sobrescrita.">
+                <Shot src={`${IMG}intervir-paragrafo.webp`} w={734} h={80} alt="Um parágrafo da mensagem com o trecho do aniversário marcado como novo." />
+              </Step>
+            </div>
+            <Step n={2} text="A intenção vem antes do texto: por qual opção começar, e se o aniversário é citado ou fica como surpresa.">
+              <Shot src={`${IMG}intervir-abordagem.webp`} w={336} h={489} alt="A abordagem: começar pela B e mencionar o aniversário, ambos sugeridos pela Aurelia." />
+            </Step>
+          </div>
+        </div>
+
+        <div className="grid gap-8 rounded-2xl bg-muted/50 p-10">
+          <Claim title="Nada sai com uma divergência aberta" className="max-w-2xl">
+            <p className="text-pretty text-muted-foreground">Uma nota escrita e não usada, ou um parágrafo dela anterior a uma nova abordagem, viram pendência. Enviar fica indisponível, diz o motivo, e o botão ao lado leva até ela.</p>
+          </Claim>
+          <div className="grid grid-cols-[336px_minmax(0,1fr)] items-end gap-8">
+            <Shot src={`${IMG}intervir-pendencia-nota.webp`} w={336} h={160} alt="Aviso: nota ainda não usada, com Usar a nota e Descartar." />
+            <Shot src={`${IMG}intervir-pendencia-enviar.webp`} w={778} h={77} alt="Barra de envio: Enviar indisponível e Ir para a pendência." />
+          </div>
+        </div>
+      </Moment>
+
+      <Moment n={3} id="continuar" name="Continuar" rule="Depois do envio, o caso muda de dono e volta só quando precisa dela"
+        open={[['Abrir o caso depois do envio', 'enviado']]}>
+        <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-12">
+          <Claim title="O envio transfere o caso, com dez segundos para voltar atrás">
+            <ol className="grid gap-3 text-pretty">
+              <li>Enviar abre uma janela de 10 s para cancelar, visível de qualquer perspectiva.</li>
+              <li>Depois, o caso passa para a Aurelia. O topo troca “Agir até” por “Volta para você”.</li>
+              <li>“Assumir este caso” faz a Aurelia parar de agir; ela só prepara rascunhos.</li>
+            </ol>
+          </Claim>
+          <div className="grid gap-3">
+            <Shot src={`${IMG}continuar-janela-de-envio.webp`} w={808} h={96} alt="Aguardando envio, sai em 10 s, com Cancelar envio." />
+            <ArrowDown className="size-4 justify-self-center text-muted-foreground" aria-hidden />
+            <Shot src={`${IMG}continuar-enviado.webp`} w={812} h={221} alt="O caso depois do envio: Assumir este caso, volta para você quando responderem, e a confirmação do envio." />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,4fr)] items-center gap-12">
+          <Shot src={`${IMG}continuar-retorno.webp`} w={808} h={424} pins={[{ n: 1, x: 49, y: 30 }, { n: 2, x: 49, y: 62.5 }]}
+            alt="Quando volta para você: as quatro situações, com Revisar e enviar ou Decidir." />
+          <Claim title="Volta em quatro situações, e nem toda volta é uma decisão nova">
+            <PinNotes items={[
+              'Revisar e enviar: a Aurelia já preparou o passo seguinte. Ela confere e envia.',
+              'Decidir: uma escolha nova, como trocar o tratamento ou o lugar. Vem marcada para não ser aprovada no automático.',
+            ]} />
+          </Claim>
+        </div>
+
+        <div className="grid gap-8">
+          <Claim title="Quanto a Aurelia faz sozinha depende de quanto custa errar, e de se dá para desfazer">
+            <p className="text-muted-foreground">A mesma regra em todos os casos e em todas as perspectivas.</p>
+          </Claim>
+          <ol className="grid grid-cols-6 gap-x-4" aria-label="Escada de autonomia">
+            {LADDER.map((g) => (
+              <li key={g.who} className="grid content-start gap-4" style={{ gridColumn: `span ${g.levels.length}` }}>
+                <span className="grid gap-2">
+                  <span className={cn('text-sm font-semibold', TONE_TEXT[g.tone])}>{g.who}</span>
+                  <span className={cn('h-1.5 rounded-full', TONE[g.tone])} aria-hidden />
+                </span>
+                <ol className={cn('grid gap-4', g.levels.length > 1 && 'grid-cols-3')}>
+                  {g.levels.map(([level, example]) => (
+                    <li key={level} className="grid content-start gap-1">
+                      <span className="font-semibold">{level}</span>
+                      <span className="text-sm text-pretty text-muted-foreground">{example}</span>
+                    </li>
+                  ))}
+                </ol>
               </li>
             ))}
           </ol>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+            <span>Reversível, sem compromisso</span><span className="h-px flex-1 bg-border" /><ArrowRight className="size-3.5" /><span>Muda o pedido, o gasto ou a relação</span>
+          </div>
         </div>
-      </section>
+      </Moment>
 
       <section aria-label="Riscos e limites" className="grid grid-cols-2 gap-12 border-t pt-10">
         <div className="grid content-start gap-4">
@@ -169,5 +223,18 @@ export default function Fundamentos() {
         </div>
       </section>
     </SiteFrame>
+  );
+}
+
+// A numbered step of a cause-and-effect chain, its line above the crop.
+function Step({ n, text, children }: { n: number; text: string; children: ReactNode }) {
+  return (
+    <div className="grid content-start gap-3">
+      <p className="grid grid-cols-[24px_1fr] gap-x-3 text-pretty">
+        <span className="tabular mt-px flex size-6 items-center justify-center rounded-full border text-xs font-semibold" aria-hidden>{n}</span>
+        <span>{text}</span>
+      </p>
+      {children}
+    </div>
   );
 }

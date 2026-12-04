@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720" font-family="Inter, ui-sans-serif, system-ui, sans-serif"><title>Conceito C · Briefing do turno (wireframe)</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="960" height="720" fill="#fafafa"/>
+<rect x="180" y="24" width="600" height="672" rx="10" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="212" y="62" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">Terça, 09:10</text>
+<text x="212" y="96" font-size="20" fill="#27272a" font-weight="600" text-anchor="start">Bom dia, Sofia. Três coisas precisam de você.</text>
+<text x="212" y="136" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">1. Okafor, 214: late checkout × chegada antecipada. Até 11:00.</text>
+<rect x="212" y="148" width="122" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="273.0" y="168" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Oferecer 13:00</text>
+<rect x="342" y="148" width="122" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="403.0" y="168" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Mudar chegada</text>
+<text x="212" y="206" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">2. Nakamura, 305: protocolo de alergia sem confirmação.</text>
+<rect x="212" y="218" width="132" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="278.0" y="238" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Ligar para o chef</text>
+<rect x="352" y="218" width="122" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="413.0" y="238" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Trocar de lugar</text>
+<text x="212" y="276" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">3. Hartley: o barco privativo esgotou. A €700, B €1.400.</text>
+<text x="212" y="298" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">Sugestão: os dois, começando pela B. Pré-reserva vence qui.</text>
+<text x="212" y="330" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">O resto está andando: 31 feitas à noite, 4 aguardando ▸</text>
+<rect x="432" y="350" width="316" height="58" rx="14" fill="#f4f4f5" stroke="#f4f4f5" stroke-width="1.5"/>
+<text x="448" y="374" font-size="14" fill="#27272a" font-weight="400" text-anchor="start">Sofia: Começa pela B. Domingo eles</text>
+<text x="448" y="394" font-size="14" fill="#27272a" font-weight="400" text-anchor="start">fazem 10 anos de casados; menciona.</text>
+<text x="212" y="438" font-size="14" fill="#27272a" font-weight="500" text-anchor="start">Rascunho atualizado, 2 frases mudaram:</text>
+<rect x="212" y="450" width="536" height="92" rx="8" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<rect x="232" y="470" width="200" height="9" rx="4.5" fill="#c4c4c9"/>
+<rect x="436" y="470" width="180" height="9" rx="4.5" fill="#e4e4e7"/>
+<rect x="232" y="494" width="480" height="9" rx="4.5" fill="#e4e4e7"/>
+<rect x="232" y="518" width="380" height="9" rx="4.5" fill="#e4e4e7"/>
+<text x="212" y="566" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">A B ainda exige autorização deles; o hotel não cobre os €400.</text>
+<rect x="212" y="580" width="150" height="30" rx="15" fill="#18181b" stroke="#18181b" stroke-width="1.5"/>
+<text x="287.0" y="600" font-size="13" fill="#fff" font-weight="500" text-anchor="middle">Enviar para James</text>
+<rect x="370" y="580" width="90" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="415.0" y="600" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Editar</text>
+<rect x="468" y="580" width="126" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="531.0" y="600" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Fazer surpresa</text>
+<rect x="200" y="632" width="560" height="44" rx="22" fill="#ffffff" stroke="#27272a" stroke-width="1.5"/>
+<text x="224" y="659" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">Responda à Aurelia ou pergunte “o que falta no spa?”</text>
+</svg>

@@ -5,7 +5,6 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 const links: [string, string][] = [
@@ -37,7 +36,7 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
           <Button size="sm" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>
         </div>
       </header>
-      <main className="mx-auto grid max-w-6xl gap-16 px-8 pt-12 pb-16">{children}</main>
+      <main className="mx-auto grid max-w-6xl gap-20 px-8 pt-14 pb-20">{children}</main>
       {next && (
         <footer className="border-t">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-8 py-6">
@@ -50,45 +49,55 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
   );
 }
 
-export function PageIntro({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children?: ReactNode }) {
-  return (
-    <section className="grid max-w-3xl gap-4">
-      <Badge variant="outline" className="font-normal text-muted-foreground">{eyebrow}</Badge>
-      <h1 className="text-4xl font-semibold tracking-tight text-balance">{title}</h1>
-      {children && <div className="text-lg leading-relaxed text-pretty text-muted-foreground">{children}</div>}
-    </section>
-  );
+// The page's thesis. The navigation already names the page, so there is no eyebrow repeating it.
+export function PageIntro({ title, children }: { title: ReactNode; children?: ReactNode }) {
+  return <Lead as="h1" title={title}>{children}</Lead>;
 }
 
-export function SectionTitle({ title, children, id }: { title: ReactNode; children?: ReactNode; id?: string }) {
+// A real crop of the product, framed like a window onto it. Never a mock-up: every image in public/case/ was
+// captured from the running product (PR 12 build, 1440 px, 2x) by element, so it shows one component at a time.
+// Pins mark what the text next to it refers to; positions are percentages of the image.
+export type Pin = { n: number; x: number; y: number };
+export function Shot({ src, alt, w, h, pins, className, frame = true, children }: {
+  src: string; alt: string; w: number; h: number; pins?: Pin[]; className?: string; frame?: boolean; children?: ReactNode;
+}) {
   return (
-    <div className="grid max-w-3xl gap-1.5">
-      <h2 id={id} className="text-2xl font-semibold tracking-tight">{title}</h2>
-      {children && <p className="text-pretty text-muted-foreground">{children}</p>}
-    </div>
-  );
-}
-
-// A real crop of the product, framed like a window onto it. Never a mock-up: the images come from the running
-// product (public/case/, captured from the PR 12 build at 1440 px).
-export function Shot({ src, alt, w, h, className, children }: { src: string; alt: string; w: number; h: number; className?: string; children?: ReactNode }) {
-  return (
-    <figure className={cn('grid gap-2.5', className)}>
-      <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+    <figure className={cn('grid content-start gap-3', className)}>
+      <div className={cn('relative overflow-hidden', frame && 'rounded-xl border bg-card shadow-sm')}>
         <img src={src} alt={alt} width={w} height={h} loading="lazy" className="block h-auto w-full" />
+        {pins?.map((p, i) => (
+          <span key={i} aria-hidden style={{ left: `${p.x}%`, top: `${p.y}%` }}
+            className="tabular absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background ring-[3px] ring-background">
+            {p.n}
+          </span>
+        ))}
       </div>
-      {children && <figcaption className="text-sm text-muted-foreground">{children}</figcaption>}
+      {children && <figcaption className="text-sm text-pretty text-muted-foreground">{children}</figcaption>}
     </figure>
   );
 }
 
-// Section heading for the case study: one idea per section, stated as the title. The kicker names the section.
-export function Lead({ kicker, title, children, id }: { kicker?: string; title: ReactNode; children?: ReactNode; id?: string }) {
+// The notes a Shot's pins refer to, in the same numbering.
+export function PinNotes({ items, className }: { items: ReactNode[]; className?: string }) {
   return (
-    <div className="grid max-w-3xl gap-2">
+    <ol className={cn('grid content-start gap-3', className)}>
+      {items.map((t, i) => (
+        <li key={i} className="grid grid-cols-[24px_1fr] gap-x-3 text-pretty">
+          <span className="tabular mt-px flex size-6 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background" aria-hidden>{i + 1}</span>
+          <span>{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Section heading for the case study: one idea per section, stated as the title. The kicker names the section.
+export function Lead({ kicker, title, children, id, as: As = 'h2' }: { kicker?: string; title: ReactNode; children?: ReactNode; id?: string; as?: 'h1' | 'h2' | 'h3' }) {
+  return (
+    <div className="grid max-w-3xl gap-2.5">
       {kicker && <span className="text-sm font-medium text-primary">{kicker}</span>}
-      <h2 id={id} className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>
-      {children && <p className="text-lg text-pretty text-muted-foreground">{children}</p>}
+      <As id={id} className={cn('font-semibold tracking-tight text-balance', As === 'h1' ? 'text-4xl leading-tight' : As === 'h2' ? 'text-3xl' : 'text-xl')}>{title}</As>
+      {children && <div className={cn('text-pretty text-muted-foreground', As === 'h3' ? '' : 'text-lg')}>{children}</div>}
     </div>
   );
 }

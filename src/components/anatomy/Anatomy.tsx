@@ -5,7 +5,7 @@
 // The figure serves the argument, so it asks nothing of the reader: it plays once when it comes into view
 // and rests on the complete composition. The only control is the row of six moments, which doubles as the
 // progress of the sequence; clicking one shows it. Each moment reveals only its own labels.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -45,6 +45,8 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefe
 // Assembled, the structure is shorter: the camera moves in (pivot near the floor) so it fills the same frame.
 const GROW = 0.07;
 const PIVOT = 690;
+// The frame starts below the empty band over the perspectives' labels.
+const TOP = 40;
 
 function SolidView({ s, dim }: { s: Solid; dim: boolean }) {
   const f = (dim ? WASH : FACES)[s.ink];
@@ -95,20 +97,20 @@ function Note({ at, to, children, anchor = 'start', tone = 'ink', show = true, s
         <path d={`M${from[0]} ${from[1]}L${to[0]} ${to[1]}`} stroke={C.muted} strokeOpacity={0.6} strokeWidth={0.9} fill="none" />
         <circle cx={to[0]} cy={to[1]} r={2.2} fill={C.paper} stroke={C.muted} strokeWidth={1} />
       </>}
-      <text x={at[0]} y={at[1]} textAnchor={anchor} fontSize={15} fontWeight={600} fill={fill}>{children}</text>
-      {sub && <text x={at[0]} y={at[1] + 19} textAnchor={anchor} fontSize={13.5} fill={C.muted}>{sub}</text>}
+      <text x={at[0]} y={at[1]} textAnchor={anchor} fontSize={16.5} fontWeight={600} fill={fill}>{children}</text>
+      {sub && <text x={at[0]} y={at[1] + 21} textAnchor={anchor} fontSize={14.5} fill={C.muted}>{sub}</text>}
     </g>
   );
 }
 
 function Pill({ at, children, tone, show = true, sub, align = 'middle' }: { at: Flat; children: string; tone: 'brand' | 'ai'; show?: boolean; sub?: string; align?: 'start' | 'middle' | 'end' }) {
-  const w = children.length * 8.4 + 26;
+  const w = children.length * 9.2 + 30;
   const sx = align === 'start' ? at[0] - w / 2 : align === 'end' ? at[0] + w / 2 : at[0];
   return (
     <g className="transition-opacity duration-500" style={{ opacity: show ? 1 : 0 }} aria-hidden>
-      <rect x={at[0] - w / 2} y={at[1] - 15} width={w} height={30} rx={15} fill={tone === 'ai' ? C.aiSoft : C.paper} stroke={tone === 'ai' ? C.ai : C.brand} strokeWidth={1.2} />
-      <text x={at[0]} y={at[1] + 5} textAnchor="middle" fontSize={15} fontWeight={600} fill={tone === 'ai' ? C.ai : C.brand}>{children}</text>
-      {sub && <text x={sx} y={at[1] + 36} textAnchor={align} fontSize={13.5} fill={C.muted}>{sub}</text>}
+      <rect x={at[0] - w / 2} y={at[1] - 16} width={w} height={32} rx={16} fill={tone === 'ai' ? C.aiSoft : C.paper} stroke={tone === 'ai' ? C.ai : C.brand} strokeWidth={1.2} />
+      <text x={at[0]} y={at[1] + 5} textAnchor="middle" fontSize={16.5} fontWeight={600} fill={tone === 'ai' ? C.ai : C.brand}>{children}</text>
+      {sub && <text x={sx} y={at[1] + 38} textAnchor={align} fontSize={14.5} fill={C.muted}>{sub}</text>}
     </g>
   );
 }
@@ -120,7 +122,8 @@ export const FIGURE_LABEL =
   'Na base, um anel com Entender, Intervir e Continuar. A metade da frente, de Entender a Continuar, está com a concierge; ' +
   'a metade de trás, por trás do caso, está com a Aurelia, que executa e acompanha até que uma nova exceção devolva o caso à concierge.';
 
-export function Anatomy({ className, autoplay = true }: { className?: string; autoplay?: boolean }) {
+// `after` sits beside the caption: the way out of the figure, into the product.
+export function Anatomy({ className, autoplay = true, after }: { className?: string; autoplay?: boolean; after?: ReactNode }) {
   const last = STEPS.length - 1;
   const [step, setStep] = useState(last);       // at rest, and without motion, the complete composition
   const [playing, setPlaying] = useState(false);
@@ -198,11 +201,11 @@ export function Anatomy({ className, autoplay = true }: { className?: string; au
   return (
     <div ref={root} className={cn('grid gap-5', className)}>
       <figure className="overflow-hidden rounded-xl border bg-[#fbfbf8]">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={FIGURE_LABEL} className="block h-auto w-full select-none" style={{ fontFamily: 'inherit' }}>
+        <svg viewBox={`0 ${TOP} ${W} ${H - TOP}`} role="img" aria-label={FIGURE_LABEL} className="block h-auto w-full select-none" style={{ fontFamily: 'inherit' }}>
           <defs>
             <pattern id="anat-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#efefe9" strokeWidth="0.6" /></pattern>
           </defs>
-          <rect width={W} height={H} fill="url(#anat-grid)" />
+          <rect y={TOP} width={W} height={H - TOP} fill="url(#anat-grid)" />
 
           <g transform={`translate(${W / 2} ${PIVOT}) scale(${(1 + (1 - apart) * GROW).toFixed(4)}) translate(${-W / 2} ${-PIVOT})`}>
             {items.map(({ el, k }) => k.startsWith('beam')
@@ -259,9 +262,12 @@ export function Anatomy({ className, autoplay = true }: { className?: string; au
             <RotateCcw />
           </Button>
         </div>
-        <p className="min-h-12 max-w-3xl text-pretty" aria-live="polite">
-          <span className="font-semibold">{cur.title}</span> <span className="text-muted-foreground">{cur.line}</span>
-        </p>
+        <div className="flex items-start justify-between gap-10">
+          <p className="min-h-14 max-w-2xl text-lg text-pretty" aria-live="polite">
+            <span className="font-semibold">{cur.title}</span> <span className="text-muted-foreground">{cur.line}</span>
+          </p>
+          {after && <div className="shrink-0">{after}</div>}
+        </div>
       </div>
       <style>{'@keyframes anat-fill{from{width:0}to{width:100%}}'}</style>
     </div>
