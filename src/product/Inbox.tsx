@@ -39,7 +39,7 @@ export function Inbox() {
             {rows(today)}
             <GroupRow label="Precisa de você esta semana" count={week.length} hint="Prazo entre qua e sex" />
             {rows(week)}
-            <GroupRow label="Com a Aurelia" count={others.length} hint="Em andamento ou aguardando alguém. Volta se precisar de você" />
+            <GroupRow label="Em andamento ou aguardando" count={others.length} hint="Com a Aurelia ou à espera de alguém. Volta se precisar de você" />
             {rows(others, true)}
             <GroupRow label="Concluídos" count={done.length} hint="Pela Aurelia esta noite e por você hoje"
               toggle={{ open: showDone, onToggle: () => setShowDone((v) => !v) }} />

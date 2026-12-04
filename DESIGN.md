@@ -49,11 +49,13 @@ Mesmo padrão de nome do shadcn (`--x`, `--x-muted`). Um sentido por cor, igual 
 
 | Token | Valor | Sentido | Onde aparece |
 |---|---|---|---|
-| `--success` / `-muted` | `#17804f` / `#e6f4ec` | feito ou confirmado. Verde próprio, mais claro e saturado que a marca | serviços confirmados, condição atendida, "Enviada" |
+| `--success` / `-muted` | `#167a4b` / `#e6f4ec` | feito ou confirmado. Verde próprio, mais claro e saturado que a marca | serviços confirmados, condição atendida, "Enviada" |
 | `--warning` / `-muted` | `#9a5b00` / `#fdf3e0` (âmbar) | atenção: condição quebrada, prazo < 3 h, divergência, autorização por escrito | "Precisa de você", X na comparação, pendências da mensagem, retorno "Decidir" |
 | `--destructive` / `-muted` | `#b42318` / `#fdeceb` | risco: segurança do hóspede, erro, ação destrutiva | badge Segurança, "Recomeçar do início" |
-| `--ai` / `-muted` | `#5b47b8` / `#f1eefb` (íris) | atuação da Aurelia. Sempre com a faísca (Sparkles) e o nome, nunca só a cor | avatar, sugestão, síntese, "Em andamento com a Aurelia", trecho que veio da nota. **Cor pendente de aprovação** |
+| `--ai` / `-muted` | `#5b47b8` / `#f1eefb` (íris) | atuação da Aurelia. Sempre com a faísca (Sparkles) e o nome, nunca só a cor | avatar, sugestão, síntese, "Em andamento com a Aurelia", trecho que veio da nota. |
 | neutro | `--muted`, `outline` | informação e estado sem urgência | Aguardando fornecedor, natureza do caso |
+
+Contraste medido (WCAG 2.1, texto normal pede 4,5:1). Texto sobre branco: tinta 15,8 · muted-foreground 6,4 · destructive 6,6 · warning 5,4 · success 5,4 · ai 6,9. Badge sobre o próprio fundo suave: destructive 5,8 · warning 4,9 · success 4,7 · ai 6,0. Marfim sobre forest 10,9. Contorno de controle (`--input`) 3,1 contra branco. `--border` (1,3) é só decorativo: nunca é o único limite de um controle. O success foi escurecido de `#17804f` para `#167a4b` nesta revisão porque ficava em 4,4:1 no badge.
 
 ## 3. Tipografia e espaço
 

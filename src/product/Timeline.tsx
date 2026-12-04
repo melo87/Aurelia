@@ -3,7 +3,7 @@
 // Dependencies between stays (one room, two guests) are drawn as a linked row, not as a separate object.
 import { useMemo, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { Check, Clock, Link2, Lock } from 'lucide-react';
+import { Check, Clock, Link2, Lock, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -167,7 +167,8 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen }: {
         ))}
 
         {open.filter(dated).map((c) => {
-          const Icon = STATE_ICON[c.state];
+          // Safety keeps its own icon until the case closes, not only its colour.
+          const Icon = c.safety && c.state !== 'done' ? ShieldAlert : STATE_ICON[c.state];
           const showDeadline = !dense && c.state === 'needs-you' && c.actBy && c.queuedLeft === null;
           return (
             <span key={c.id}>

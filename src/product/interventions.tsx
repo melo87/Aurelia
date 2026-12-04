@@ -81,7 +81,7 @@ export function SendWindow({ left, to, onCancel }: { left: number; to: string; o
         <Progress value={((SEND_WINDOW_S - left) / SEND_WINDOW_S) * 100} className="mt-1 h-1 bg-warning/20 [&>div]:bg-warning" aria-label="Tempo até o envio" />
       </AlertDescription>
       <div className="col-start-3 row-span-2 row-start-1 self-center">
-        <Button variant="outline" size="sm" className="bg-background" onClick={onCancel}><Undo2 />Cancelar envio</Button>
+        <Button variant="outline" size="sm" className="bg-background" onClick={onCancel} autoFocus><Undo2 />Cancelar envio</Button>
       </div>
     </Alert>
   );

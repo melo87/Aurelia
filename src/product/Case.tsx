@@ -112,9 +112,9 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
                   {[optA, optB].map((o) => (
                     <TableHead key={o.id} className="h-auto py-3 align-bottom">
                       <span className="grid gap-1">
-                        <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
                           <Badge variant="secondary" className="size-5 rounded-sm p-0 font-semibold">{o.id}</Badge>{o.isPrivate ? 'Privativo' : 'Compartilhado'}
-                          {o.id === 'B' && <Badge variant="ai" className="font-normal"><AureliaAvatar size="xs" className="-ml-1" />Sugerida para abrir</Badge>}
+                          {o.id === 'B' && <Badge variant="ai" className="font-normal" title="Sugestão da Aurelia para a mensagem: apresentar a B primeiro. Quem escolhe o passeio é o hóspede."><AureliaAvatar size="xs" className="-ml-1" />Apresentar primeiro na mensagem</Badge>}
                         </span>
                         <span className="tabular text-xl font-semibold tracking-tight text-foreground">{eur(o.priceEur)}</span>
                       </span>

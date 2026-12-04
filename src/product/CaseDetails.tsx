@@ -38,10 +38,10 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
   return (
     <dl className={cn('grid gap-4 rounded-lg border px-4 py-3', hold ? 'grid-cols-4' : 'grid-cols-3', className)}>
       {open
-        ? <Fact label="Agir até" tone={isUrgent(c.actBy!) ? 'warning' : undefined}><span className="tabular">{dayTime(c.actBy!)}</span> · {relDue(c.actBy!)}</Fact>
+        ? <Fact label="Agir até" tone={isUrgent(c.actBy!) ? 'warning' : undefined}><span className="grid"><span className="tabular">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!)}</span></span></Fact>
         : <Fact label={c.state === 'done' ? 'Concluído' : 'Volta para você'}>{c.state === 'done' ? (c.log[0]?.at ?? '—') : (c.returnsWhen ?? '—')}</Fact>}
       <Fact label="Experiência">{c.experience ? <span className="tabular">{dayTime(c.experience.at)}</span> : 'Sem data'}</Fact>
-      <Fact label={c.waitingOn && c.state === 'waiting' ? 'Aguarda' : 'Responsável'}>
+      <Fact label={c.waitingOn && c.state === 'waiting' ? 'Aguarda' : c.state === 'done' ? 'Fechado por' : 'Responsável'}>
         {c.waitingOn && c.state === 'waiting'
           ? <span>{c.waitingOn}{c.owner === 'sofia' && <span className="text-muted-foreground"> · com você</span>}</span>
           : <span className="flex items-center gap-1.5">{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>}
@@ -106,7 +106,7 @@ export function ContextSection({ c }: { c: LiveCase }) {
         </>}
         {c.context?.map((p) => <Prop key={p.label} label={p.label} simulated={p.simulated}>{p.value}{p.source && <span className="text-muted-foreground"> · {p.source}</span>}</Prop>)}
         <Prop label="Estadia">{dayMonth(g.arrival)} → {dayMonth(g.departure)} <span className="text-muted-foreground">· {nights} noites · {g.room ? `quarto ${g.room}` : 'quarto a atribuir'}</span></Prop>
-        {c.expires && <Prop label="Fornecedor"><span className="flex items-center gap-1.5"><Lock className="size-3.5 text-muted-foreground" aria-hidden />{c.expires.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires.label} vence {dayTime(c.expires.at)}</span></Prop>}
+        {c.expires && c.state === 'done' && <Prop label="Fornecedor"><span className="flex items-center gap-1.5"><Lock className="size-3.5 text-muted-foreground" aria-hidden />{c.expires.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires.label} vence {dayTime(c.expires.at)}</span></Prop>}
       </dl>
 
       {(c.depends?.length || related.length > 0) && (

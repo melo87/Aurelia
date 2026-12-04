@@ -3,7 +3,7 @@
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Clock, FlaskConical, FolderOpen } from 'lucide-react';
+import { Clock, FlaskConical, FolderOpen, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
   SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
@@ -89,16 +89,18 @@ function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
             <SidebarGroupLabel>Recentes</SidebarGroupLabel>
             <SidebarMenu>
               {recent.map((c) => {
-                const Icon = STATE_ICON[c!.state];
+                // Safety stays visible wherever the case shows up, until it is closed.
+                const risk = c!.safety && c!.state !== 'done';
+                const Icon = risk ? ShieldAlert : STATE_ICON[c!.state];
                 const here = !inList && caseId === c!.id;
                 return (
                   <SidebarMenuItem key={c!.id}>
                     <SidebarMenuButton size="lg" asChild isActive={here} tooltip={`${c!.title} · ${c!.status}`} className="group-data-[collapsible=icon]:!p-2">
                       <Link to={pathOf(c!)} aria-current={here ? 'true' : undefined}>
-                        <Icon className={cn(c!.state === 'needs-you' ? 'text-warning' : c!.state === 'done' ? 'text-success' : c!.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} />
+                        <Icon className={cn(risk ? 'text-destructive' : c!.state === 'needs-you' ? 'text-warning' : c!.state === 'done' ? 'text-success' : c!.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} />
                         <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
                           <span className="truncate">{guestById(c!.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · {c!.title}</span>
-                          <span className={cn('truncate text-xs', c!.state === 'needs-you' ? 'text-warning' : 'text-muted-foreground')}>{c!.status}</span>
+                          <span className={cn('truncate text-xs', c!.state === 'needs-you' ? 'text-warning' : 'text-muted-foreground')}>{risk ? `Segurança · ${c!.status}` : c!.status}</span>
                         </span>
                       </Link>
                     </SidebarMenuButton>

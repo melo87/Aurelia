@@ -71,7 +71,7 @@ function nakamuraLive(p: Progress | undefined): Partial<LiveCase> {
   if (step === 'confirmed') return { state: 'done', owner: 'sofia', status: 'Concluído',
     synthesis: 'Mesa confirmada com o protocolo do chef. A reserva segue marcada com o alerta de alergia grave.' };
   return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você',
-    synthesis: 'Alergia grave a castanhas e 3 dos 7 tempos as levam. O restaurante não respondeu, e a cozinha começa a preparar às 16:00.' };
+    synthesis: 'A cozinha começa a preparar às 16:00 e o restaurante não mandou o protocolo. Sem ele por escrito, a mesa não pode ser confirmada.' };
 }
 
 /* ─── Okafor: a conflict of times on one room ────────────────────────────── */
@@ -91,7 +91,7 @@ function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveC
     synthesis: p?.option === 'move'
       ? 'Oferta das 15:00 enviada. A meia diária só é cobrada com o aceite deles; a Aurelia acompanha a resposta.'
       : 'Proposta das 12:30 enviada. Se aceitarem, a Aurelia avisa a governança; se recusarem, volta para você.' };
-  if (step === 'done') return { state: 'done', owner: 'aurelia', status: 'Concluído',
+  if (step === 'done') return { state: 'done', owner: 'sofia', status: 'Concluído',
     synthesis: p?.option === 'keep' ? 'Saída às 11:00, com bagagem guardada e lounge até o transfer.'
       : p?.option === 'move' ? 'Saída às 15:00 aceita, com a meia diária. A Chiara Bianchi fica no 315.'
       : 'Saída às 12:30 aceita. A governança prepara o 214 até as 14:00, antes da Chiara Bianchi.' };
@@ -103,10 +103,10 @@ function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveC
 function baseLive(c: CaseRecord): Partial<LiveCase> {
   if (c.base === 'needs-you') return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', synthesis: reasonOf(c) ?? c.summary };
   if (c.base === 'waiting') return { state: 'waiting', owner: 'aurelia', status: `Aguardando ${c.waitingOn}`,
-    returnsWhen: 'Só se houver algo para decidir', synthesis: `Aguardando ${c.waitingOn} desde ${c.activity.at(-1)?.at}. Próximo passo: ${c.nextStep?.toLowerCase()}.` };
+    returnsWhen: 'Só se houver algo para decidir', synthesis: `Próximo passo da Aurelia: ${c.nextStep?.toLowerCase()}.` };
   if (c.base === 'with-aurelia') return { state: 'with-aurelia', owner: 'aurelia', status: 'Em andamento',
-    returnsWhen: 'Só se houver algo para decidir', synthesis: `${c.nextStep}. Nada aqui precisa de você agora.` };
-  return { state: 'done', owner: 'aurelia', status: 'Concluído', synthesis: `Feito pela Aurelia, dentro do que o hóspede pediu (${c.activity[0]?.at}).` };
+    returnsWhen: 'Só se houver algo para decidir', synthesis: `${c.nextStep}.` };
+  return { state: 'done', owner: 'aurelia', status: 'Concluído', synthesis: 'Feito pela Aurelia, dentro do que o hóspede pediu.' };
 }
 
 // Safety first, then the last moment it can still be fixed; then what others hold, by date; then what closed.
