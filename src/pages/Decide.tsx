@@ -57,7 +57,7 @@ export default function Decide() {
           <ul className={s.list}>
             <li><b>Contexto da estadia</b> (o forte do B): a decisão mostra uma linha por serviço e o pedido original. Ajuda, mas não substitui ver os dias.</li>
             <li><b>Orientar com naturalidade</b> (o forte do C): controles e campos são mais lentos que uma frase, em troca de previsibilidade.</li>
-            <li><b>Hóspedes sem problema somem</b>: “A Aurelia está cuidando” mantém o resto do hotel a um clique, não à vista.</li>
+            <li><b>Hóspedes sem problema somem</b>: “Com a Aurelia” mantém o resto do hotel a um clique, não à vista.</li>
           </ul>
         </div>
         <div>
