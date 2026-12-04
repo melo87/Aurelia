@@ -188,7 +188,8 @@ function QueueRow({ e, n, quiet }: { e: Exception; n: number; quiet?: boolean })
 /* ─── Rail (Moments 2–3): the same queue, same order ──────────────────────── */
 function Rail({ step, sendLeft }: { step: Step; sendLeft: number | null }) {
   const ranked = rankExceptions();
-  const left = step === 'plan';
+  const queued = step === 'plan' && sendLeft !== null; // still Sofia's: she can cancel
+  const left = step === 'plan' && sendLeft === null;   // sent: now with Aurelia
   const today = ranked.filter((e) => isToday(e) && !(left && e.guestId === 'hartley'));
   const week = ranked.filter((e) => !isToday(e));
   return (
@@ -201,16 +202,21 @@ function Rail({ step, sendLeft }: { step: Step; sendLeft: number | null }) {
           {today.map((e) => {
             const on = e.guestId === 'hartley';
             const urgent = minutesLeft(e.actBy) < URGENT_MIN;
+            const sending = on && queued;
             const inner = (
               <>
                 <span className={s.itemName}>{e.title}</span>
                 <span className={`${s.due} ${urgent ? '' : s.ink}`}>{urgent && <Icon name="clock" size={12} className={r.inlineIcon} />}{hhmm(e.actBy)}</span>
-                <span className={s.itemWhy}>{shortName(e.guestId)} · {placeOf(e.guestId)}{e.safety ? ' · segurança' : ''}</span>
+                <span className={s.itemWhy}>{sending
+                  ? <span className={r.withIcon}><Icon name="hourglass" size={12} /> Aguardando envio · {sendLeft} s</span>
+                  : <>{shortName(e.guestId)} · {placeOf(e.guestId)}{e.safety ? ' · segurança' : ''}</>}</span>
               </>
             );
             return (
               <li key={e.id}>
-                {on
+                {sending
+                  ? <div className={`${s.item} ${s.itemOn} ${r.railItem}`} aria-current="true">{inner}</div>
+                  : on
                   ? <Link to="?step=case" className={`${s.item} ${s.itemOn} ${r.railItem}`} aria-current="true">{inner}</Link>
                   : <button type="button" className={`${s.item} ${r.railItem} ${r.railBtn}`} onClick={demoOnly}>{inner}</button>}
               </li>
@@ -223,7 +229,7 @@ function Rail({ step, sendLeft }: { step: Step; sendLeft: number | null }) {
         <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
         <div className={s.autoList}>
           {left && <><span className={s.forest}><Icon name="hourglass" size={14} /></span><span className={`${s.ink} ${r.justMoved}`}>
-            Hartley · {sendLeft !== null ? `mensagem sai em ${sendLeft} s` : 'aguardando resposta'}
+            Hartley · aguardando resposta
             <span className={r.movedTag}>saiu da sua fila</span></span></>}
           <span className={s.forest}><Icon name="check" size={14} /></span><span>{handledOvernight.length} concluídas durante a noite</span>
           <span className={s.forest}><Icon name="hourglass" size={14} /></span><span>{waitingOnSuppliers.length} aguardando fornecedores</span>
@@ -635,11 +641,18 @@ function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits, 
           <Link to={`?step=case${keep}`} className={s.btnGhost}>← Voltar ao caso</Link>
           <div className={r.sendWhat}>
             <span className={r.sendTo}><Icon name="mail" size={14} /><span>Para <b>James Hartley</b>, por e-mail</span></span>
-            <span className={r.sendApproach}>
-              Abordagem: começa pela {lead}{note && (surprise ? ' · aniversário guardado como surpresa' : ' · cita o aniversário')}
-              {keptConflicts.length > 0 && <span className={r.sendCaveat}> · o {keptConflicts.map(posOf).join(' e o ')} parágrafo, mantido por você, veio da versão que citava o aniversário</span>}
-              {nEdited > 0 && keptConflicts.length === 0 && <> · {nEdited === 1 ? '1 parágrafo seu' : `${nEdited} parágrafos seus`}</>}
-            </span>
+            {keptConflicts.length > 0 ? (
+              // Intent and content stated apart: what Sofia chose, and what the message actually carries. Nothing claims the surprise holds.
+              <>
+                <span className={r.sendApproach}>Sua escolha: começar pela {lead} e guardar o aniversário como surpresa</span>
+                <span className={`${r.sendApproach} ${r.sendCaveat}`}>No texto: o {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, mantido da versão que citava o aniversário. A Aurelia não confere o que ele diz.</span>
+              </>
+            ) : (
+              <span className={r.sendApproach}>
+                Abordagem: começa pela {lead}{note && (surprise ? ' · aniversário guardado como surpresa' : ' · cita o aniversário')}
+                {nEdited > 0 && <> · {nEdited === 1 ? '1 parágrafo seu' : `${nEdited} parágrafos seus`}</>}
+              </span>
+            )}
           </div>
           <span className={r.sendWindow}>Sai {SEND_WINDOW_S} s depois; dá para cancelar até lá</span>
           <button className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`} onClick={trySend} aria-describedby={showBlocked ? 'send-blocked' : undefined}><Icon name="send" size={14} /> Enviar para James Hartley</button>
@@ -659,7 +672,7 @@ function PlanView({ note, profile, sendLeft, onCancel }: { note: boolean; profil
       <div className={`${r.sent} ${queued ? r.sentQueued : ''}`} role="status">
         {queued ? (
           <>
-            <span className={r.withIcon}><Icon name="hourglass" size={14} /> <b>Mensagem para James Hartley na fila de envio</b> · sai em {sendLeft} s</span>
+            <span className={r.withIcon}><Icon name="hourglass" size={14} /> <b>Aguardando envio</b> · a mensagem para James Hartley sai em {sendLeft} s</span>
             <button className={`${s.textBtn} ${r.withIcon}`} onClick={onCancel}><Icon name="undo" size={14} /> Cancelar envio</button>
             <span className={r.handoff}>Ao sair, o caso passa para a Aurelia</span>
           </>
@@ -671,7 +684,9 @@ function PlanView({ note, profile, sendLeft, onCancel }: { note: boolean; profil
         )}
       </div>
       <div className={s.caseTop}>
-        <span className={`t-label ${s.forest} ${r.withIcon}`}><Icon name="hourglass" size={12} /> A Aurelia está cuidando · {queued ? 'aguardando o envio' : 'aguardando os Hartley'}</span>
+        {queued
+          ? <span className={`t-label ${r.withIcon}`}><Icon name="hourglass" size={12} /> Aguardando envio · ainda com você até sair</span>
+          : <span className={`t-label ${s.forest} ${r.withIcon}`}><Icon name="hourglass" size={12} /> A Aurelia está cuidando · aguardando os Hartley</span>}
       </div>
       <h1 className={s.title}>Barco ao pôr do sol no domingo</h1>
       <div className={s.guestLine}><span className={s.guest}>James &amp; Claire Hartley</span></div>
@@ -692,11 +707,11 @@ function PlanView({ note, profile, sendLeft, onCancel }: { note: boolean; profil
             </ul>
           </section>
           <section className={`${r.planCol} ${r.planAi}`}>
-            <span className={`t-label ${s.forest} ${r.withIcon}`}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>A Aurelia está fazendo</span>
+            <span className={`t-label ${s.forest} ${r.withIcon}`}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>{queued ? 'Quando a mensagem sair, a Aurelia' : 'A Aurelia está fazendo'}</span>
             <ul className={r.pendList}>
-              <li>{queued ? 'Vai acompanhar a resposta dos Hartley assim que a mensagem sair' : 'Acompanhando a resposta dos Hartley'}</li>
-              <li>Cobrando o spa a cada 3 h</li>
-              <li>Pedindo, qua 10:00, extensão da pré-reserva até sex 12:00</li>
+              <li>{queued ? 'Acompanha a resposta dos Hartley' : 'Acompanhando a resposta dos Hartley'}</li>
+              <li>{queued ? 'Segue cobrando o spa a cada 3 h' : 'Cobrando o spa a cada 3 h'}</li>
+              <li>{queued ? 'Pede, qua 10:00, extensão da pré-reserva até sex 12:00' : 'Pedindo, qua 10:00, extensão da pré-reserva até sex 12:00'}</li>
             </ul>
           </section>
         </div>
@@ -762,12 +777,12 @@ const NOTES: Record<Step, [string, string][]> = {
   draft: [
     ['Abordagem à esquerda, efeito à direita', 'O painel mostra o efeito de cada escolha antes do clique; o e-mail ao lado é exatamente o que James Hartley vai receber.'],
     ['A palavra da Sofia vence, mas não em silêncio', 'A Aurelia nunca reescreve um parágrafo editado. Se a abordagem muda depois da edição, o parágrafo e a barra de envio avisam, e a Sofia escolhe: revisar, usar o texto novo ou manter o dela.'],
-    ['O resumo não promete o que não verificou', 'A barra diz a abordagem escolhida, não o conteúdo. Quando há uma divergência conhecida, como guardar a surpresa com um parágrafo editado da versão que citava o aniversário, ela diz a consequência concreta. O protótipo sabe de onde veio o texto, não lê o que ela escreveu.'],
+    ['O resumo não promete o que não verificou', 'A barra diz a abordagem escolhida, não o conteúdo. Quando há uma divergência conhecida, como guardar a surpresa com um parágrafo editado da versão que citava o aniversário, ela diz a consequência concreta. Se a Sofia mantém a edição, a barra separa a escolha dela do que o texto contém e não afirma que a surpresa está garantida. O protótipo sabe de onde veio o texto, não lê o que ela escreveu.'],
     ['Só a concierge envia, e há uma janela para cancelar', 'O botão nomeia o destinatário. Avisos não resolvidos impedem o envio e levam a eles. A mensagem fica 10 s na fila de envio antes de sair; depois disso, não há como recuperar.'],
     ['Interface em português, mensagem em inglês', 'A Sofia trabalha em português; os Hartley escreveram em inglês, então o rascunho segue o idioma deles.'],
   ],
   plan: [
-    ['A passagem de responsabilidade é visível', 'Uma faixa diz que a mensagem está na fila de envio e pode ser cancelada; quando sai, vira “Enviada” e “Agora com a Aurelia”. No rail, os Hartley saem da fila da Sofia.'],
+    ['A passagem de responsabilidade é visível', 'Durante os 10 s o estado é “Aguardando envio”: o caso continua com a Sofia, na fila dela, e pode ser cancelado. Só quando a mensagem sai ele vira “Enviada” e “Agora com a Aurelia”, e os Hartley saem da fila da Sofia.'],
     ['Três perguntas, não uma agenda', 'O que está pendente, o que a Aurelia está fazendo e quando a Sofia volta a agir. As quatro situações de retorno ficam sempre visíveis; o plano recolhido só detalha como a Aurelia chega lá.'],
     ['Enviar não é decidir', 'Confirmações, lembretes e pedidos de autorização voltam só para a Sofia revisar e enviar. Escolhas novas vêm marcadas como “Para decidir”, com filete cobre e texto.'],
     ['As regras valem depois do envio', 'A Aurelia nunca reserva a B sem autorização por escrito, e autorizar não garante a vaga: antes de reservar, ela confirma disponibilidade e valor, e se não seguir, volta para a Sofia. Só libera a pré-reserva depois que o hóspede escolhe a A.'],
