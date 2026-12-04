@@ -2,8 +2,10 @@
 // tokens, so this page cannot drift from the implementation. Documented in DESIGN.md.
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, Check, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarRange, Check, CircleAlert, Inbox, ScrollText, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,20 +22,42 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 
-const COLORS: [string, string, string][] = [
-  ['primary', 'Forest · ação principal, seleção, foco', 'bg-primary'],
+// Brand and state live in separate groups: forest is the brand and the primary action, never "done".
+const BRAND: [string, string, string][] = [
+  ['primary', 'Forest · marca, ação principal, seleção, foco', 'bg-primary'],
+  ['primary-foreground', 'Marfim · texto sobre forest', 'bg-primary-foreground'],
+  ['sidebar', 'Moldura marfim do app', 'bg-sidebar'],
+];
+const NEUTRAL: [string, string, string][] = [
   ['foreground', 'Tinta · texto', 'bg-foreground'],
   ['muted-foreground', 'Texto secundário · 6,4:1', 'bg-muted-foreground'],
+  ['muted', 'Superfície neutra, estado sem urgência', 'bg-muted'],
   ['border', 'Divisores e contornos de cartão', 'bg-border'],
   ['input', 'Contorno de controle · 3:1', 'bg-input'],
-  ['sidebar', 'Moldura marfim do app', 'bg-sidebar'],
-  ['muted', 'Superfície neutra', 'bg-muted'],
-  ['ai / ai-muted', 'Voz e trabalho da Aurelia', 'bg-ai-muted'],
-  ['warning', 'Cobre · precisa de você', 'bg-warning'],
-  ['warning-muted', 'Fundo de aviso', 'bg-warning-muted'],
-  ['success', 'Feito ou confirmado', 'bg-success'],
-  ['destructive', 'Segurança do hóspede · ação destrutiva', 'bg-destructive'],
 ];
+const STATE: [string, string, string][] = [
+  ['success', 'Feito ou confirmado · verde próprio, não o da marca', 'bg-success'],
+  ['warning', 'Âmbar · atenção: condição quebrada, prazo < 3 h, divergência', 'bg-warning'],
+  ['destructive', 'Risco: segurança do hóspede, erro, ação destrutiva', 'bg-destructive'],
+  ['ai', 'Íris · atuação da Aurelia, sempre com a faísca e o nome', 'bg-ai'],
+];
+const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted']];
+
+function Swatches({ label, items }: { label: string; items: [string, string, string][] }) {
+  return (
+    <div className="grid gap-2">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <div className="grid grid-cols-5 gap-3">
+        {items.map(([name, use, cls]) => (
+          <div key={name} className="overflow-hidden rounded-lg border">
+            <div className={`h-12 ${cls}`} />
+            <div className="grid gap-0.5 p-3"><code className="text-xs font-medium">--{name}</code><span className="text-xs text-muted-foreground">{use}</span></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Block({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
@@ -55,25 +79,31 @@ export default function Sistema() {
         <div className="mx-auto max-w-6xl px-10 py-10">
           <header className="flex items-end justify-between gap-6 pb-6">
             <div>
-              <p className="font-serif text-xl text-primary">Aurelia</p>
+              <p className="flex items-center gap-2 font-semibold tracking-tight"><span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">A</span>Aurelia</p>
               <h1 className="mt-1 text-3xl font-semibold tracking-tight">Sistema de interface</h1>
-              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Folha interna de componentes. Fundação: shadcn/ui (Radix, estilo clássico new-york, ícones Lucide, Inter). Cada exemplo é o componente que o produto usa. Regras em DESIGN.md.</p>
+              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Folha interna de componentes. Fundação única de todo o projeto, produto e case study: shadcn/ui (Radix, estilo new-york, Lucide, Inter, Tailwind). Cada exemplo é o componente em uso. Regras em DESIGN.md.</p>
             </div>
             <Button variant="outline" asChild><Link to="/aurelia">Abrir a Aurelia</Link></Button>
           </header>
 
-          <Block title="Cor" note="Uma cor, um sentido, em todas as superfícies. Cobre nunca é decoração: só condição quebrada, prazo abaixo de 3 h, divergência e autorização. Vermelho só para segurança do hóspede e ação destrutiva.">
-            <div className="grid grid-cols-4 gap-3">
-              {COLORS.map(([name, use, cls]) => (
-                <div key={name} className="overflow-hidden rounded-lg border">
-                  <div className={`h-14 ${cls}`} />
-                  <div className="grid gap-0.5 p-3"><code className="text-xs font-medium">--{name}</code><span className="text-xs text-muted-foreground">{use}</span></div>
-                </div>
-              ))}
-            </div>
+          <Block title="Cor" note="Marca e estado são grupos separados. O verde-floresta é marca e ação principal, nunca sinônimo de sucesso. Cada cor de estado tem um sentido só, e nunca aparece sem ícone e palavra.">
+            <Swatches label="Marca" items={BRAND} />
+            <Swatches label="Neutros" items={NEUTRAL} />
+            <Swatches label="Estado" items={STATE} />
+            <Spec label="Superfícies de estado">
+              {MUTED.map(([n, c]) => <span key={n} className={`flex h-9 items-center rounded-md border px-3 text-xs ${c}`}><code>--{n}</code></span>)}
+            </Spec>
+            <Spec label="Os quatro lado a lado, como aparecem">
+              <Button size="sm"><Send />Ação principal</Button>
+              <Badge variant="success"><Check />Confirmado</Badge>
+              <Badge variant="warning"><Clock />em 1 h 50</Badge>
+              <Badge variant="destructive"><ShieldAlert />Segurança</Badge>
+              <Badge variant="ai"><Sparkles />Aurelia</Badge>
+              <Badge variant="outline"><Hourglass />Aguardando</Badge>
+            </Spec>
           </Block>
 
-          <Block title="Tipografia" note="Inter em todo o produto. A serifa (Source Serif 4) ficou só na marca e no case study.">
+          <Block title="Tipografia" note="Inter em todo o projeto: produto, marca e case study. Sem serifa.">
             <div className="grid gap-3">
               <p className="text-2xl font-semibold tracking-tight">Título de página · 24/600</p>
               <p className="text-base font-semibold">Título de cartão · 16/600</p>
@@ -81,7 +111,9 @@ export default function Sistema() {
               <p className="text-sm">Corpo e células de tabela · 14/400</p>
               <p className="text-xs text-muted-foreground">Meta, legendas e cabeçalhos de painel · 12/400–500</p>
               <p className="tabular text-xl font-semibold">€1.400 · 18:00 · números tabulares</p>
-              <p className="font-serif text-xl text-primary">Aurelia · marca</p>
+              <p className="text-4xl font-semibold tracking-tight">Título do case study · 36/600</p>
+              <p className="text-lg text-muted-foreground">Abertura do case study · 18/400</p>
+              <p className="flex items-center gap-2 font-semibold tracking-tight"><span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">A</span>Aurelia · marca</p>
             </div>
           </Block>
 
@@ -99,7 +131,8 @@ export default function Sistema() {
               <Button size="sm" variant="outline">Pequeno</Button>
               <Button disabled>Desabilitado</Button>
               <Button disabled><Spinner />Enviando</Button>
-              <Button className="bg-primary/60 hover:bg-primary/60"><AlertTriangle />Retido por pendência</Button>
+              <Button variant="outline" className="border-warning/50 text-warning hover:bg-warning-muted hover:text-warning">Ir para a pendência<ArrowRight /></Button>
+              <Button disabled><Send />Enviar (com pendência)</Button>
             </Spec>
           </Block>
 
@@ -116,7 +149,7 @@ export default function Sistema() {
             </Spec>
           </Block>
 
-          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco floresta com faísca), Sofia (disco tinta com iniciais), hóspedes (disco neutro).">
+          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco íris com faísca), Sofia (disco tinta com iniciais), hóspedes (disco neutro).">
             <Spec label="Avatares">
               <span className="flex items-center gap-2 text-sm"><AureliaAvatar size="md" />Aurelia</span>
               <span className="flex items-center gap-2 text-sm"><SofiaAvatar size="md" />Sofia</span>
@@ -173,10 +206,32 @@ export default function Sistema() {
             </Spec>
           </Block>
 
+          <Block title="Perspectivas e linha do tempo" note="Uma troca de perspectiva é um ToggleGroup no cabeçalho do turno; a seleção usa a cor da marca. Na Timeline, o prazo para agir fica acima da estadia, a experiência sobre ela, e a antecedência entre os dois é tracejada.">
+            <Spec label="Troca de perspectiva">
+              <ToggleGroup type="single" variant="outline" size="sm" defaultValue="inbox" aria-label="Perspectiva">
+                {[['inbox', Inbox, 'Inbox'], ['timeline', CalendarRange, 'Timeline'], ['briefing', ScrollText, 'Briefing']].map(([v, I, l]) => {
+                  const Icon = I as typeof Inbox;
+                  return <ToggleGroupItem key={v as string} value={v as string} className="gap-1.5 px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"><Icon />{l as string}</ToggleGroupItem>;
+                })}
+              </ToggleGroup>
+            </Spec>
+            <Spec label="Marcadores da Timeline">
+              <span className="flex items-center gap-1.5 text-xs"><span className="flex size-4 items-center justify-center rounded-full border border-foreground/40"><Clock className="size-2.5" /></span>agir até 18:00</span>
+              <span className="h-0 w-16 border-t border-dashed border-foreground/40" />
+              <span className="flex h-7 items-center gap-1 rounded-md border border-warning/50 bg-warning-muted px-1.5 text-xs font-medium text-warning"><CircleAlert className="size-3.5" />Barco ao pôr do sol</span>
+              <span className="flex h-7 items-center gap-1 rounded-md border border-destructive/50 bg-destructive-muted px-1.5 text-xs font-medium text-destructive"><ShieldAlert className="size-3.5" />Mesa do chef</span>
+              <span className="flex h-7 items-center gap-1 rounded-md border border-ai/30 bg-ai-muted px-1.5 text-xs font-medium text-ai"><Sparkles className="size-3.5" />Com a Aurelia</span>
+              <span className="flex size-4 items-center justify-center rounded-full bg-success text-white"><Check className="size-2.5" /></span><span className="text-xs text-muted-foreground">serviço confirmado</span>
+            </Spec>
+            <Accordion type="single" collapsible className="max-w-xl rounded-lg border px-4">
+              <AccordionItem value="a"><AccordionTrigger>Por que precisa sair hoje, se a pré-reserva vence na quinta?</AccordionTrigger><AccordionContent className="text-muted-foreground">Accordion: perguntas preparadas do Briefing, com resposta fixa. Sem campo de texto livre.</AccordionContent></AccordionItem>
+            </Accordion>
+          </Block>
+
           <Block title="Padrões de composição" note="Composições recorrentes. Usam só os componentes acima.">
             <div className="grid grid-cols-2 gap-6">
               <Card className="gap-0 py-0">
-                <CardHeader className="border-b px-5 py-4 [.border-b]:pb-4"><CardTitle>Comparação contra condições</CardTitle><CardDescription>Atende com check verde; não atende com X e texto em cobre.</CardDescription></CardHeader>
+                <CardHeader className="border-b px-5 py-4 [.border-b]:pb-4"><CardTitle>Comparação contra condições</CardTitle><CardDescription>Atende com check verde; não atende com X e texto em âmbar.</CardDescription></CardHeader>
                 <Table>
                   <TableHeader><TableRow><TableHead className="pl-5">Condição</TableHead><TableHead>A</TableHead><TableHead>B</TableHead></TableRow></TableHeader>
                   <TableBody>
@@ -184,9 +239,9 @@ export default function Sistema() {
                   </TableBody>
                 </Table>
               </Card>
-              <Card className="gap-3 border-ai/15 bg-ai-muted/60 py-5">
+              <Card className="gap-3 border-ai/20 bg-ai-muted/60 py-5">
                 <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><AureliaAvatar size="sm" />Voz da Aurelia</CardTitle></CardHeader>
-                <CardContent className="px-5 text-sm">Sugestões da Aurelia ficam em superfície sálvia. A contribuição humana fica em cartão branco, ao lado e antes, porque é a causa.</CardContent>
+                <CardContent className="px-5 text-sm">Sugestões da Aurelia ficam em superfície íris, com a faísca e o nome. A contribuição humana fica em cartão branco, ao lado e antes, porque é a causa.</CardContent>
               </Card>
             </div>
             <Separator />

@@ -7,15 +7,20 @@ import {
   AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { PATHS, SCENES, progressOf, sceneIsSafe, useSession, type SceneId } from '../session';
-import { AppShell, type View } from './shell';
+import { AppShell, isPerspective, type View } from './shell';
 import { Shift } from './Shift';
+import { TurnoFrame } from './Turno';
+import { Timeline } from './Timeline';
+import { Briefing } from './Briefing';
 import { CaseView } from './Case';
 import { MessageView } from './Message';
 import { FollowUpView } from './FollowUp';
 import { hartley, isAnniversaryNote } from './shared';
 
 const TITLES: Record<View, string> = {
-  shift: 'Turno da manhã · Aurelia',
+  inbox: 'Inbox · Turno da manhã · Aurelia',
+  timeline: 'Timeline · Turno da manhã · Aurelia',
+  briefing: 'Briefing · Turno da manhã · Aurelia',
   case: `Hartley · ${hartley.title} · Aurelia`,
   message: 'Mensagem para os Hartley · Aurelia',
 };
@@ -23,7 +28,7 @@ const TITLES: Record<View, string> = {
 export default function Workspace({ view }: { view: View }) {
   const { s: sess, update, send: queueSend, cancelSend } = useSession();
   const navigate = useNavigate();
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const [params] = useSearchParams();
   const scene = params.get('cena') as SceneId | null;
   const [unrecognized, setUnrecognized] = useState(false);
@@ -31,11 +36,12 @@ export default function Workspace({ view }: { view: View }) {
   const pendingNote = !sess.note && sess.noteInput.trim() ? sess.noteInput.trim() : '';
 
   // Where she is, and how far the morning has gone: the clock only moves forward.
-  const reached = view === 'shift' ? 0 : view === 'case' ? 1 : 2;
+  const reached = isPerspective(view) ? 0 : view === 'case' ? 1 : 2;
   useEffect(() => {
     if (scene) return;
-    update((p) => ({ lastPath: pathname + hash, clock: Math.max(p.clock, reached) }));
-  }, [pathname, hash, reached, scene, update]);
+    // A perspective is remembered as her way of looking at the shift; it never touches the work itself.
+    update((p) => ({ lastPath: pathname + search + hash, clock: Math.max(p.clock, reached), ...(isPerspective(view) ? { perspective: view } : {}) }));
+  }, [pathname, search, hash, reached, scene, update, view]);
   useEffect(() => { document.title = TITLES[view]; }, [view]);
   useEffect(() => { document.getElementById('work')?.scrollTo(0, 0); }, [view]);
 
@@ -61,8 +67,14 @@ export default function Workspace({ view }: { view: View }) {
   const showPlan = view === 'case' && status !== 'draft';
   return (
     <AppShell view={view}>
-      <div key={showPlan ? 'plan' : view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-200 motion-reduce:animate-none">
-        {view === 'shift' && <Shift />}
+      <div key={showPlan ? 'plan' : isPerspective(view) ? 'turno' : view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+        {isPerspective(view) && (
+          <TurnoFrame view={view}>
+            {view === 'inbox' && <Shift />}
+            {view === 'timeline' && <Timeline />}
+            {view === 'briefing' && <Briefing />}
+          </TurnoFrame>
+        )}
         {view === 'case' && !showPlan && <CaseView unrecognized={unrecognized} onSubmitNote={submitNote} onDiscardNote={discardNote}
           setText={(v) => { update({ noteInput: v }); setUnrecognized(false); }} />}
         {showPlan && <FollowUpView onCancel={onCancel} />}

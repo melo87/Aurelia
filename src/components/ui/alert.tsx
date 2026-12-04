@@ -15,6 +15,8 @@ const alertVariants = cva(
           "border-warning/40 bg-warning-muted text-foreground *:data-[slot=alert-description]:text-foreground/80 [&>svg]:text-warning",
         success:
           "border-success/30 bg-success-muted text-foreground *:data-[slot=alert-description]:text-foreground/80 [&>svg]:text-success",
+        ai:
+          "border-ai/20 bg-ai-muted text-foreground *:data-[slot=alert-description]:text-foreground/80 [&>svg]:text-ai",
       },
     },
     defaultVariants: {

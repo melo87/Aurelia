@@ -1,5 +1,6 @@
 // The workspace shell: shadcn Sidebar (inset variant) + a header with breadcrumb, story clock and the
-// environment badge. The sidebar only navigates: the queue lives on the Turno page and is never repeated here.
+// environment badge. The sidebar only navigates: "Turno" opens the perspective she chose last (Inbox, Timeline or
+// Briefing), and the open case keeps its place under Recentes. The queue itself is never repeated here.
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CircleDot, Clock, FlaskConical, Hand, Hourglass, Inbox, Send } from 'lucide-react';
@@ -19,11 +20,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { isToday, rankExceptions } from '../data/scenario';
-import { CLOCK, PATHS, progressOf, useSession } from '../session';
-import { SofiaAvatar, decisions, hartley } from './shared';
+import { CLOCK, PATHS, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
+import { SofiaAvatar, decisions, hartley, useShift } from './shared';
 
-export type View = 'shift' | 'case' | 'message';
+export type View = Perspective | 'case' | 'message';
+export const isPerspective = (v: View): v is Perspective => v in PERSPECTIVES;
 
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
   return (
@@ -40,14 +41,12 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
 }
 
 function AppSidebar({ view }: { view: View }) {
-  const { s: sess, sendLeft } = useSession();
-  const sent = sess.send.status === 'sent';
-  const queued = sess.send.status === 'queued';
-  const today = rankExceptions().filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
-  const visited = sess.clock >= 1 || view !== 'shift';
-  const inCase = view !== 'shift';
-  const owned = sent && sess.owned;
-  const caseState = owned ? 'Com você' : sent ? 'Com a Aurelia' : queued ? `Aguardando envio · ${sendLeft} s` : 'Precisa de você';
+  const { s: sess, sent, today, stage, stageLabel: caseState } = useShift();
+  const queued = stage === 'queued';
+  const inCase = !isPerspective(view);
+  const visited = sess.clock >= 1 || inCase;
+  const owned = stage === 'owned';
+  const home = PERSPECTIVES[sess.perspective].path;
 
   return (
     <Sidebar variant="inset" collapsible="icon" aria-label="Navegação">
@@ -55,10 +54,10 @@ function AppSidebar({ view }: { view: View }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Aurelia · Palazzo Lumen">
-              <Link to={PATHS.shift} aria-label="Aurelia · turno">
-                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary font-serif text-lg text-primary-foreground" aria-hidden>A</span>
+              <Link to={home} aria-label="Aurelia · turno">
+                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground" aria-hidden>A</span>
                 <span className="grid flex-1 text-left leading-tight">
-                  <span className="font-serif text-[17px] text-primary">Aurelia</span>
+                  <span className="font-semibold tracking-tight">Aurelia</span>
                   <span className="truncate text-xs text-muted-foreground">Palazzo Lumen · Amalfi</span>
                 </span>
               </Link>
@@ -71,8 +70,8 @@ function AppSidebar({ view }: { view: View }) {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={view === 'shift'} tooltip="Turno">
-                <Link to={PATHS.shift} aria-current={view === 'shift' ? 'page' : undefined}><Inbox /><span>Turno</span></Link>
+              <SidebarMenuButton asChild isActive={!inCase} tooltip={`Turno · ${PERSPECTIVES[sess.perspective].label}`}>
+                <Link to={home} aria-current={!inCase ? 'page' : undefined}><Inbox /><span>Turno</span></Link>
               </SidebarMenuButton>
               <SidebarMenuBadge className={cn('tabular', today.length > 0 && 'bg-warning-muted text-warning')} aria-label={decisions(today.length)}>{today.length}</SidebarMenuBadge>
             </SidebarMenuItem>
@@ -115,8 +114,11 @@ function AppSidebar({ view }: { view: View }) {
 
 function SiteHeader({ view }: { view: View }) {
   const { s: sess } = useSession();
-  const crumbs: [string, string | null][] = [['Turno', view === 'shift' ? null : PATHS.shift]];
-  if (view !== 'shift') crumbs.push([`Hartley · ${hartley.title}`, view === 'case' ? null : PATHS.case]);
+  const p = PERSPECTIVES[sess.perspective];
+  // The way back always leads to the perspective she came from.
+  const crumbs: [string, string | null][] = [['Turno', isPerspective(view) ? null : p.path]];
+  if (isPerspective(view)) crumbs.push([PERSPECTIVES[view].label, null]);
+  else crumbs.push([`Hartley · ${hartley.title}`, view === 'case' ? null : PATHS.case]);
   if (view === 'message') crumbs.push(['Mensagem', null]);
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
@@ -150,7 +152,7 @@ function DemoControl() {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const lost = progressOf(sess);
-  const restart = () => { reset(); setConfirm(false); setOpen(false); navigate(PATHS.shift); };
+  const restart = () => { reset({ ...initialSession, perspective: sess.perspective }); setConfirm(false); setOpen(false); navigate(PERSPECTIVES[sess.perspective].path); };
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>

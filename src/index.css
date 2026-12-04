@@ -1,18 +1,14 @@
 /* Aurelia · design system foundation: shadcn/ui (Radix base, classic "new-york" style, Lucide, Inter).
-   This file is the single source of truth for the product's tokens. Documented in DESIGN.md.
-   Layer order: the case study's legacy tokens (tokens.css) sit between Tailwind's base and its utilities,
-   so they never override a shadcn component, and shadcn's preflight never overrides the case study. */
-@layer theme, base, legacy, components, utilities;
-
+   Single source of truth for every token of the project: product (/aurelia…) and case study (/, /explore,
+   /decide, /fundamentos) alike. Documented in DESIGN.md; specimens in /sistema. */
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./tokens.css" layer(legacy);
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Source Serif 4 Variable", Georgia, serif; /* brand wordmark only */
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -47,12 +43,14 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   /* Aurelia semantic extensions (same naming pattern as shadcn's own tokens) */
+  --color-destructive-muted: var(--destructive-muted);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-muted: var(--warning-muted);
   --color-success: var(--success);
   --color-success-muted: var(--success-muted);
   --color-ai: var(--ai);
+  --color-ai-foreground: var(--ai-foreground);
   --color-ai-muted: var(--ai-muted);
 }
 
@@ -80,15 +78,18 @@
   --primary-foreground: #f7f7f2;  /* ivory */
   --ring: #123f34;
 
-  /* Semantics. One meaning per hue, the same on every surface. */
-  --destructive: #b0362a;         /* guest safety and destructive actions · 5.6:1 */
-  --warning: #985139;             /* copper · needs you: a broken condition, a deadline under 3 h, a divergence · 5.9:1 */
+  /* State. Separate from the brand: forest never means "done". One meaning per hue, the same on every
+     surface, and never colour alone (always icon + word). */
+  --destructive: #b42318;         /* guest safety, error, destructive action · 6.0:1 */
+  --destructive-muted: #fdeceb;
+  --warning: #9a5b00;             /* amber · attention: a broken condition, a deadline under 3 h, a divergence · 5.4:1 */
   --warning-foreground: #ffffff;
-  --warning-muted: #f8ede7;
-  --success: #1f6b52;             /* done or confirmed · 6.3:1 */
-  --success-muted: #e7f0ea;
-  --ai: #123f34;                  /* Aurelia's voice and work: forest */
-  --ai-muted: #eaf0eb;            /* sage surface for what Aurelia says */
+  --warning-muted: #fdf3e0;
+  --success: #17804f;             /* done or confirmed · brighter, more saturated green than the brand · 4.9:1 */
+  --success-muted: #e6f4ec;
+  --ai: #5b47b8;                  /* iris · Aurelia's voice and work, always with the sparkle and her name · 6.9:1 */
+  --ai-foreground: #ffffff;
+  --ai-muted: #f1eefb;
 
   /* Shell: ivory frame around a white work surface */
   --sidebar: #f5f5f0;

@@ -199,7 +199,8 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex min-h-0 flex-col overflow-y-auto">
+      <div className="flex min-h-0 flex-col">
+       <div className="min-h-0 flex-1 overflow-y-auto">
         <CaseHeader status={<><Badge variant="warning"><span className="size-1.5 rounded-full bg-warning" aria-hidden />Precisa de você</Badge><DeadlineBadges /></>} />
 
         <div className="grid gap-5 px-8 pb-8">
@@ -312,26 +313,37 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
                 </Card>
               )}
 
-              <Card className="gap-3 border-ai/15 bg-ai-muted/60 py-5" aria-label="Sugestão da Aurelia">
+              <Card className="gap-3 border-ai/20 bg-ai-muted/60 py-5" aria-label="Sugestão da Aurelia">
                 <CardHeader className="px-5">
                   <CardTitle className="flex items-center gap-2"><AureliaAvatar size="sm" />Sugestão da Aurelia</CardTitle>
-                  {note && <CardAction><Badge variant="ai" className="bg-background/70">Atualizada com a sua nota</Badge></CardAction>}
+                  {note && <CardAction><Badge variant="ai" className="bg-background/70">Com a sua nota</Badge></CardAction>}
                 </CardHeader>
                 <CardContent className="grid gap-3 px-5">
-                  <p className="text-base font-medium">Apresentar as duas, começando pela B</p>
-                  <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                    <span className="text-muted-foreground">Porque</span>
-                    <RequestPopover variant="outline"><FileText className="size-3" />pediram algo privativo e íntimo</RequestPopover>
-                    {note && <Badge variant="outline" className="h-7 gap-1.5 bg-background px-2 font-normal"><SofiaAvatar size="xs" />10 anos de casamento no domingo</Badge>}
-                  </div>
+                  <p className="text-base font-medium">Oferecer as duas, começando pela B</p>
+                  <dl className="grid grid-cols-[88px_1fr] gap-x-3 gap-y-2 text-sm">
+                    <dt className="text-muted-foreground">Porque</dt>
+                    <dd className="flex flex-wrap items-center gap-1.5">
+                      <RequestPopover variant="outline"><FileText className="size-3" />pediram algo privativo e íntimo</RequestPopover>
+                      {note && <Badge variant="outline" className="h-7 gap-1.5 bg-background px-2 font-normal"><SofiaAvatar size="xs" />10 anos de casamento no domingo</Badge>}
+                    </dd>
+                    {note && (<><dt className="text-muted-foreground">Aniversário</dt><dd>Citar e dar os parabéns</dd></>)}
+                    <dt className="text-muted-foreground">Pedir</dt>
+                    <dd className="grid gap-0.5"><span>B: autorização por escrito dos {eur(optB.priceEur)}</span><span>A: uma resposta curta confirmando</span></dd>
+                  </dl>
                 </CardContent>
-                <CardFooter className="px-5 text-xs text-muted-foreground">Você confirma ou troca a ordem na mensagem.</CardFooter>
+                <CardFooter className="px-5 text-xs text-muted-foreground">
+                  {sess.lead !== 'B' || (note && sess.tone === 'surprise')
+                    ? <span className="flex items-center gap-1.5 text-foreground"><SofiaAvatar size="xs" />Na mensagem, você escolheu {[sess.lead !== 'B' && 'começar pela A', note && sess.tone === 'surprise' && 'guardar o aniversário como surpresa'].filter(Boolean).join(' e ')}.</span>
+                    : 'A ordem e o tom são seus: você confirma ou muda na mensagem.'}
+                </CardFooter>
               </Card>
             </div>
           </section>
         </div>
+       </div>
 
-        <footer className="sticky bottom-0 z-10 mt-auto flex items-center justify-between gap-4 border-t bg-background/95 px-8 py-3 backdrop-blur">
+        {/* The action bar sits below the scroll area, never on top of the content. */}
+        <footer className="flex shrink-0 items-center justify-between gap-4 border-t bg-background px-8 py-3">
           {pendingNote ? (
             <Alert id="pending-note" tabIndex={-1} variant="warning" className="w-auto flex-1 py-2 has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]">
               <XCircle />

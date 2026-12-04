@@ -25,11 +25,20 @@ export interface Session {
   owned: boolean;         // Sofia took the case back from Aurelia
   clock: number;          // furthest moment reached: 0 shift, 1 case, 2 message, 3 sent. Time never runs back.
   lastPath: string;       // where she was, for "continue where I left off"
+  perspective: Perspective; // the way she chose to look at the shift: same work, another entry point
 }
+
+// Three perspectives on the same shift. Inbox is the default: decisions and exceptions, ranked.
+export type Perspective = 'inbox' | 'timeline' | 'briefing';
+export const PERSPECTIVES: Record<Perspective, { label: string; path: string }> = {
+  inbox: { label: 'Inbox', path: '/aurelia' },
+  timeline: { label: 'Timeline', path: '/aurelia/timeline' },
+  briefing: { label: 'Briefing', path: '/aurelia/briefing' },
+};
 
 export const initialSession: Session = {
   note: false, noteText: '', noteInput: '', profile: false, tone: 'mention', lead: 'B',
-  edits: {}, send: { status: 'draft' }, owned: false, clock: 0, lastPath: '/aurelia',
+  edits: {}, send: { status: 'draft' }, owned: false, clock: 0, lastPath: '/aurelia', perspective: 'inbox',
 };
 
 export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
@@ -37,6 +46,8 @@ export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
 // Places in the product, as addresses.
 export const PATHS = {
   shift: '/aurelia',
+  timeline: '/aurelia/timeline',
+  briefing: '/aurelia/briefing',
   case: '/aurelia/casos/hartley',
   message: '/aurelia/casos/hartley/mensagem',
 } as const;

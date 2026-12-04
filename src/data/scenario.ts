@@ -86,26 +86,29 @@ export interface Exception {
   safety?: boolean; // guest safety: always today, always first
   actBy: string; // ISO local time
   expires?: { label: string; at: string };
+  // The experience the exception affects, on the guest's calendar. Not the same as actBy: the boat is on
+  // Sunday, but the message has to leave on Tuesday. The Timeline shows both, and the gap between them.
+  experience: { label: string; at: string };
 }
 
 export const exceptions: Exception[] = [
-  { id: 'x-nakamura-allergy', kind: 'Segurança', short: 'Alergia grave a castanhas · protocolo do restaurante não confirmado', guestId: 'nakamura', safety: true, actBy: '2027-06-08T16:00',
+  { id: 'x-nakamura-allergy', kind: 'Segurança', short: 'Alergia grave a castanhas · protocolo do restaurante não confirmado', guestId: 'nakamura', safety: true, actBy: '2027-06-08T16:00', experience: { label: 'Mesa do chef', at: '2027-06-08T20:00' },
     title: 'Mesa do chef hoje à noite',
     reason: 'Alergia grave a castanhas no perfil; o restaurante ainda não confirmou o protocolo de alérgenos.' },
-  { id: 'x-okafor-checkout', kind: 'Conflito de quarto', short: 'Pediram saída às 15:00 · chegada antecipada às 13:00', guestId: 'okafor', actBy: '2027-06-08T11:00',
+  { id: 'x-okafor-checkout', kind: 'Conflito de quarto', short: 'Pediram saída às 15:00 · chegada antecipada às 13:00', guestId: 'okafor', actBy: '2027-06-08T11:00', experience: { label: 'Saída pedida', at: '2027-06-08T15:00' },
     title: 'Late checkout',
     reason: 'Pediram checkout às 15:00; o quarto tem uma chegada antecipada às 13:00.' },
-  { id: 'x-hartley-boat', kind: 'Serviço indisponível', short: 'Privativo esgotado · A compartilhada, B acima da preferência', guestId: 'hartley', actBy: '2027-06-08T18:00',
+  { id: 'x-hartley-boat', kind: 'Serviço indisponível', short: 'Privativo esgotado · A compartilhada, B acima da preferência', guestId: 'hartley', actBy: '2027-06-08T18:00', experience: { label: 'Barco ao pôr do sol', at: '2027-06-13T19:00' },
     expires: { label: 'pré-reserva', at: '2027-06-10T18:00' },
     title: 'Barco ao pôr do sol no domingo',
     reason: 'O barco privativo esgotou e cada alternativa quebra uma das condições deles. A mensagem precisa sair hoje para darem resposta antes de a pré-reserva vencer.' },
-  { id: 'x-becker-room', kind: 'Reclamação', short: '2ª queixa de barulho · quarto silencioso livre amanhã, tarifa maior', guestId: 'becker', actBy: '2027-06-09T12:00',
+  { id: 'x-becker-room', kind: 'Reclamação', short: '2ª queixa de barulho · quarto silencioso livre amanhã, tarifa maior', guestId: 'becker', actBy: '2027-06-09T12:00', experience: { label: 'Quarto silencioso livre', at: '2027-06-09T14:00' },
     title: 'Troca de quarto',
     reason: 'Segunda reclamação de barulho; um quarto mais silencioso fica livre amanhã, com tarifa maior.' },
-  { id: 'x-duarte-heli', kind: 'Clima', short: 'Vento previsto qui de manhã · de carro, sair 2 h antes', guestId: 'duarte', actBy: '2027-06-09T14:00',
+  { id: 'x-duarte-heli', kind: 'Clima', short: 'Vento previsto qui de manhã · de carro, sair 2 h antes', guestId: 'duarte', actBy: '2027-06-09T14:00', experience: { label: 'Voo para Nápoles', at: '2027-06-10T09:00' },
     title: 'Helicóptero para Nápoles',
     reason: 'Previsão de vento na quinta de manhã; ir de carro significa sair 2 h antes.' },
-  { id: 'x-lindqvist-table', kind: 'Lista de espera', short: 'Lotado · dois lugares parecidos têm mesa', guestId: 'lindqvist', actBy: '2027-06-10T12:00',
+  { id: 'x-lindqvist-table', kind: 'Lista de espera', short: 'Lotado · dois lugares parecidos têm mesa', guestId: 'lindqvist', actBy: '2027-06-10T12:00', experience: { label: 'Jantar no Da Adolfo', at: '2027-06-11T20:30' },
     title: 'Mesa no Da Adolfo na sexta',
     reason: 'Lotado; em lista de espera. Dois lugares parecidos têm mesa.' },
 ];
@@ -187,6 +190,7 @@ export interface Service {
   id: string;
   name: string;
   when: string;
+  at?: string; // ISO, when the service has a date (the spa has none yet)
   status: ServiceStatus;
   note?: string;
 }
@@ -211,10 +215,10 @@ export const relied = ['private sunset boat excursion', 'quiet, intimate experie
 export const budgetCapEur = 1000;
 
 export const services: Service[] = [
-  { id: 'transfer', name: 'Transfer do aeroporto', when: 'sex 14:20', status: 'confirmed' },
-  { id: 'dinner', name: 'Jantar', when: 'sáb 20:30', status: 'confirmed', note: 'Terraço, mesa para dois' },
+  { id: 'transfer', name: 'Transfer do aeroporto', when: 'sex 14:20', at: '2027-06-11T14:20', status: 'confirmed' },
+  { id: 'dinner', name: 'Jantar', when: 'sáb 20:30', at: '2027-06-12T20:30', status: 'confirmed', note: 'Terraço, mesa para dois' },
   { id: 'spa', name: 'Tratamento no spa', when: 'A definir', status: 'waiting', note: 'Aguardando o fornecedor desde seg 17:40; a Aurelia está cobrando.' },
-  { id: 'boat', name: 'Barco ao pôr do sol', when: 'dom', status: 'needs-judgment', note: 'A opção privativa preferida está indisponível.' },
+  { id: 'boat', name: 'Barco ao pôr do sol', when: 'dom', at: '2027-06-13T19:00', status: 'needs-judgment', note: 'A opção privativa preferida está indisponível.' },
 ];
 
 export const boatOptions: BoatOption[] = [
