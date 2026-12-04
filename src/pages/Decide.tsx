@@ -24,7 +24,7 @@ const autonomy: [string, string, string][] = [
 
 export default function Decide() {
   return (
-    <SiteFrame next={{ to: '/prototype', label: 'Ver no protótipo' }}>
+    <SiteFrame next={{ to: '/fundamentos', label: 'Como cada momento foi desenhado' }}>
       <section className={s.intro}>
         <div className="t-label">Decidir</div>
         <h1 className={s.title}>Uma fila de decisões como porta de entrada</h1>

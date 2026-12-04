@@ -1,42 +1,38 @@
-// /prototype — the three moments of the Hartley story, concept A (decision queue), visual direction B
-// (Quiet Intelligence with semantic differentiation and intentional surfaces; Léo, 03/12 20h57).
-// State lives in the URL so every moment opens directly:
-//   ?step=discover | case | draft | plan   &note=1 (anniversary used in this case)
-//   &profile=1 (also saved to the guest profile)   &tone=mention|surprise   &lead=B|A
+// /aurelia — the product: Sofia's shift, concept A (decision queue), visual direction B (Quiet Intelligence with
+// semantic differentiation and intentional surfaces; Léo, 03/12 20h57). Nothing here addresses a reviewer:
+// the case study (cover, Explore, Decide, Fundamentação) explains it. Addresses are places in the product:
+//   /aurelia (the shift) · /aurelia/casos/hartley (the case; after sending, its plan) · …/mensagem (the draft)
+// What Sofia did lives in the session (src/session.tsx), so navigation, reload and Back never lose or repeat it.
 // Semantic system: copper = needs a person / broken condition / time running out · forest = Aurelia acting,
 // available action · sage = Aurelia's voice (recommendation, text it wrote) · ink line + SM = Sofia's own
 // contribution · lock = depends on the guest. Every signal pairs colour with an icon and words.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Dialog, Popover } from 'radix-ui';
 import { motion, useReducedMotion } from 'motion/react';
 import s from './Prototype.module.css';
 import r from './Refine.module.css';
 import { Icon } from './Icon';
 import {
   anniversaryFact, boatOptions, budgetCapEur, buildDraft, callbacks, draft, exceptions,
-  GUEST_REPLY_WINDOW_H, guestById, guestRequest, guests, handledOvernight, hartleyProfile, isToday,
+  guestById, guestRequest, guests, handledOvernight, hartleyProfile, isToday,
   minutesLeft, pending, plan, rankExceptions, recommendation, relied, waitingOnSuppliers,
   type DraftParagraph, type Exception, type Lead, type Tone,
 } from '../data/scenario';
+import {
+  CLOCK, NOTE_TEXT, PATHS, SCENES, SEND_WINDOW_S, progressOf, sceneIsSafe, useSession,
+  type Edit, type SceneId,
+} from '../session';
 
-type Step = 'discover' | 'case' | 'draft' | 'plan';
+type View = 'shift' | 'case' | 'message';
 
 const eur = (n: number) => `€${n.toLocaleString('pt-BR')}`;
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const ORDINAL = ['1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º', '9º'];
-const clock: Record<Step, string> = { discover: '09:10', case: '09:18', draft: '09:22', plan: '09:24' };
-const SEND_WINDOW_S = 10;
-// Demo script. The prototype only interprets this one fact (the anniversary); it does not pretend to
-// understand arbitrary text. The story bar can type it in for a reviewer, outside the product.
-const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
+// The prototype only interprets one fact (the anniversary); it does not pretend to understand arbitrary text.
 const isAnniversaryNote = (t: string) => /anivers|anniversar|10 anos|dez anos|casad/i.test(t);
-// A Sofia edit. base = Aurelia's text when she edited it. fromMention = she edited a version that
-// mentioned the anniversary (a structural fact the prototype knows, not a reading of her words).
-// kept = she chose to keep her text after the approach changed.
-type Edit = { text: string; base: string; fromMention: boolean; kept?: boolean };
 const hartley = exceptions.find((e) => e.guestId === 'hartley')!;
-const DEMO_ONLY = 'aurelia:demo-only';
-const demoOnly = () => window.dispatchEvent(new Event(DEMO_ONLY));
+const UNAVAILABLE = 'Indisponível nesta demonstração.';
 
 const hhmm = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
 const dayTime = (iso: string) => `${WEEKDAYS[new Date(iso).getDay()]} ${hhmm(iso)}`;
@@ -58,57 +54,86 @@ const placeOf = (guestId: string) => {
 const decisions = (n: number) => (n === 0 ? 'Nenhuma decisão para hoje' : n === 1 ? '1 decisão para hoje' : `${n} decisões para hoje`);
 const URGENT_MIN = 180; // under 3 h the remaining time itself becomes the signal
 
-/* ─── Story bar: outside the product, lets a reviewer jump between moments ─── */
-function StoryBar({ step, notesOn, onNotes, onFillNote }: { step: Step; notesOn: boolean; onNotes: () => void; onFillNote?: () => void }) {
-  const items: [Step, string, string][] = [
-    ['discover', '1', 'Entender'], ['case', '2', 'Intervir'], ['plan', '3', 'Continuar'],
-  ];
-  const active = step === 'draft' ? 'case' : step;
+/* ─── Shell: where Sofia is, who she is, and the one honest marker of this environment ─── */
+function AppNav({ view }: { view: View }) {
+  const { s: sess } = useSession();
+  const crumbs: [string, string | null][] = [['Turno da manhã', view === 'shift' ? null : PATHS.shift]];
+  if (view !== 'shift') crumbs.push([`Hartley · ${hartley.title}`, view === 'case' ? null : PATHS.case]);
+  if (view === 'message') crumbs.push(['Mensagem', null]);
   return (
-    <div className={s.story} aria-label="História">
-      <span className={s.storyLabel}>Protótipo · terça de manhã no Palazzo Lumen</span>
-      <nav className={s.storySteps}>
-        {items.map(([k, n, label]) => (
-          <Link key={k} to={`?step=${k}${k === 'plan' ? '&note=1&profile=1' : ''}`} className={`${s.storyStep} ${active === k ? s.storyOn : ''}`}>
-            <span className={s.storyNum}>{n}</span>{label}
-          </Link>
+    <header className={s.nav}>
+      <Link to={PATHS.shift} className={s.navWord} aria-label="Aurelia · turno">Aurelia</Link>
+      <span className={s.navSpace}>Concierge<span className={s.muted}> · Palazzo Lumen</span></span>
+      <nav className={s.crumbs} aria-label="Você está em">
+        {crumbs.map(([label, to], i) => (
+          <Fragment key={label}>
+            {i > 0 && <Icon name="chevron" size={12} className={s.crumbSep} />}
+            {to ? <Link to={to} className={s.crumb}>{label}</Link> : <span className={s.crumbOn} aria-current="page">{label}</span>}
+          </Fragment>
         ))}
+        {view !== 'shift' && sess.send.status === 'sent' && <span className={s.crumbState}>com a Aurelia</span>}
       </nav>
-      {onFillNote && <button className={s.storyNotes} onClick={onFillNote}>Digitar a nota do roteiro</button>}
-      <button className={`${s.storyNotes} ${notesOn ? s.storyOn : ''}`} onClick={onNotes} aria-pressed={notesOn}>Notas de design <kbd className={s.kbdDark}>A</kbd></button>
-      <Link to="/" className={s.storyLink}>Sobre este trabalho</Link>
-    </div>
+      <DemoBadge />
+      <span className={s.me}><span className={r.avatar}>SM</span>Sofia Marchetti</span>
+    </header>
   );
 }
 
-function AppNav() {
+// The only element that belongs to the environment rather than to the hotel, as in a sandbox or test mode.
+function DemoBadge() {
+  const { s: sess, reset } = useSession();
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const lost = progressOf(sess);
+  const restart = () => { reset(); setConfirm(false); navigate(PATHS.shift); };
   return (
-    <nav className={s.nav}>
-      <span className={s.navWord}>Aurelia</span>
-      <span className={s.navOn}>Concierge</span>
-      <span className={s.navItem}>Hóspedes</span>
-      <span className={s.navItem}>Operações</span>
-      <span className={s.hotel}>Palazzo Lumen · Sofia Marchetti</span>
-    </nav>
+    <Popover.Root onOpenChange={(o) => { if (!o) setConfirm(false); }}>
+      <Popover.Trigger className={s.demoBadge}>Demonstração</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className={s.demoPop} align="end" sideOffset={8}>
+          <span className={s.demoTitle}>Ambiente de demonstração</span>
+          <p>Hotel, hóspedes e fornecedores são fictícios. Neste ambiente só o caso dos Hartley abre, e a Aurelia só reconhece a nota sobre o aniversário deles.</p>
+          <p className={s.muted}>O que você faz aqui fica guardado nesta aba até você recomeçar.</p>
+          {confirm ? (
+            <div className={s.demoConfirm} role="group" aria-label="Recomeçar a demonstração">
+              <span>Recomeçar apaga {lost.join(', ')}.</span>
+              <span className={s.demoActions}>
+                <button className={`${s.btnSmall} ${s.btnDanger}`} onClick={restart}>Recomeçar do início</button>
+                <button className={s.textBtn} onClick={() => setConfirm(false)}>Manter</button>
+              </span>
+            </div>
+          ) : (
+            <div className={s.demoActions}>
+              <button className={s.btnSmall} onClick={() => (lost.length ? setConfirm(true) : restart())}>Recomeçar a demonstração</button>
+              <Link to="/" className={s.textBtn}>Sobre este estudo</Link>
+            </div>
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
-/* ─── Moment 1 · Discover ─────────────────────────────────────────────────── */
+/* ─── The shift: what needs Sofia today, and what she already handed to Aurelia ─── */
 function Discover() {
+  const { s: sess, sendLeft } = useSession();
+  const { hash } = useLocation();
+  const sent = sess.send.status === 'sent';
   const ranked = rankExceptions();
-  const today = ranked.filter((e) => isToday(e));
+  const today = ranked.filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
   const week = ranked.filter((e) => !isToday(e));
-  const [showWeek, setShowWeek] = useState(false);
+  const [showWeek, setShowWeek] = useState(hash === '#semana');
   const [showLog, setShowLog] = useState(false);
   const [showWaiting, setShowWaiting] = useState(false);
+  const [unavailable, setUnavailable] = useUnavailable();
 
   return (
     <main className={`${s.discover} ${r.discoverB}`}>
-      <div className={s.meta}>Terça · turno da manhã · {clock.discover}</div>
+      <div className={s.meta}>Terça · turno da manhã · {CLOCK[sess.clock]}</div>
       <h1 className={s.display}>{decisions(today.length)}</h1>
       <p className={s.summary}>
         {guests.length} hóspedes no hotel ou chegando esta semana. Desde ontem à noite a Aurelia concluiu {handledOvernight.length} tarefas
-        e acompanha outras {waitingOnSuppliers.length}.
+        e acompanha outras {waitingOnSuppliers.length + (sent ? 1 : 0)}.
       </p>
 
       <section className={`${s.block} ${r.queuePanel}`}>
@@ -118,14 +143,16 @@ function Discover() {
           <span className={`t-label ${s.colHead}`}>Decidir até</span>
         </div>
         <ol className={s.rows}>
-          {today.map((e, i) => <QueueRow key={e.id} e={e} n={i + 1} />)}
+          {today.map((e, i) => <QueueRow key={e.id} e={e} n={i + 1} sendLeft={e.guestId === 'hartley' ? sendLeft : null}
+            unavailable={unavailable === e.id} onUnavailable={() => setUnavailable(e.id)} />)}
         </ol>
-        <button className={`${s.disclosure} ${r.disclosure}`} aria-expanded={showWeek} onClick={() => setShowWeek(!showWeek)}>
+        <button className={`${s.disclosure} ${r.disclosure}`} aria-expanded={showWeek} onClick={() => setShowWeek(!showWeek)} id="semana">
           <Icon name="chevron" size={14} className={showWeek ? r.rot : ''} /> {week.length} nesta semana<span className={s.muted}> · decidir até qua–sex</span>
         </button>
         {showWeek && (
           <ol className={s.rows}>
-            {week.map((e, i) => <QueueRow key={e.id} e={e} n={today.length + i + 1} quiet />)}
+            {week.map((e, i) => <QueueRow key={e.id} e={e} n={today.length + i + 1} quiet
+              unavailable={unavailable === e.id} onUnavailable={() => setUnavailable(e.id)} />)}
           </ol>
         )}
       </section>
@@ -133,6 +160,12 @@ function Discover() {
       <section className={r.autoStrip}>
         <span className={r.aureliaMark}><Icon name="spark" size={14} /></span>
         <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
+        {sent && (
+          <Link to={PATHS.case} className={`${r.autoItem} ${s.autoCase}`}>
+            <Icon name="hourglass" size={14} className={s.forest} /> <span className={s.ink}>Hartley · aguardando resposta</span>
+            <span className={r.movedTag}>saiu da sua fila</span>
+          </Link>
+        )}
         <span className={r.autoItem}><Icon name="check" size={14} className={s.forest} /> {handledOvernight.length} concluídas desde seg 22:00 · <button className={s.textBtn} aria-expanded={showLog} onClick={() => { setShowLog(!showLog); setShowWaiting(false); }}>{showLog ? 'Ocultar' : 'Ver registro'}</button></span>
         <span className={r.autoItem}><Icon name="hourglass" size={14} className={s.forest} /> {waitingOnSuppliers.length} aguardando fornecedores · <button className={s.textBtn} aria-expanded={showWaiting} onClick={() => { setShowWaiting(!showWaiting); setShowLog(false); }}>{showWaiting ? 'Ocultar' : 'Ver'}</button></span>
         <span className={r.autoNote}>Nada aqui precisa de você.</span>
@@ -153,11 +186,23 @@ function Discover() {
   );
 }
 
-// Every row looks and behaves like what it is in the product: something to open. The prototype only
-// follows the Hartley case, so other rows say so (outside the product) instead of looking inert.
-function QueueRow({ e, n, quiet }: { e: Exception; n: number; quiet?: boolean }) {
+// Cases outside this environment answer in place, in one line, and the line clears itself.
+function useUnavailable() {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    const t = setTimeout(() => setId(null), 4000);
+    return () => clearTimeout(t);
+  }, [id]);
+  return [id, setId] as const;
+}
+
+// Every row looks and behaves like what it is: something to open.
+function QueueRow({ e, n, quiet, sendLeft = null, unavailable, onUnavailable }: {
+  e: Exception; n: number; quiet?: boolean; sendLeft?: number | null; unavailable: boolean; onUnavailable: () => void;
+}) {
   const g = guestById(e.guestId);
-  const isDemo = e.guestId === 'hartley';
+  const isOpen = e.guestId === 'hartley';
   const urgent = !quiet && minutesLeft(e.actBy) < URGENT_MIN;
   const body = (
     <>
@@ -165,7 +210,10 @@ function QueueRow({ e, n, quiet }: { e: Exception; n: number; quiet?: boolean })
       <span className={s.rowMain}>
         <span className={s.rowTitle}>{e.title}{e.safety && <span className={`${s.safety} ${r.safety}`}><Icon name="shield" size={12} /> Segurança · vem primeiro</span>}</span>
         <span className={s.rowName}>{g.name} · {placeOf(e.guestId)}</span>
-        <span className={s.rowReason}>{e.reason}</span>
+        {sendLeft !== null
+          ? <span className={`${s.rowReason} ${r.withIcon}`}><Icon name="hourglass" size={12} /> Aguardando envio · sai em {sendLeft} s · ainda dá para cancelar</span>
+          : <span className={s.rowReason}>{e.reason}</span>}
+        {unavailable && <span className={s.rowUnavailable} role="status">{UNAVAILABLE}</span>}
       </span>
       <span className={s.rowDue}>
         <span className={s.ink}>{quiet ? dayTime(e.actBy) : hhmm(e.actBy)}</span>
@@ -178,23 +226,25 @@ function QueueRow({ e, n, quiet }: { e: Exception; n: number; quiet?: boolean })
   const cls = `${s.row} ${s.rowLink} ${r.rowB} ${r.rowOpen} ${e.safety ? r.rowSafety : ''}`;
   return (
     <li>
-      {isDemo
-        ? <Link to="?step=case" className={cls} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</Link>
-        : <button type="button" className={`${cls} ${r.rowBtn}`} onClick={demoOnly} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</button>}
+      {isOpen
+        ? <Link to={PATHS.case} className={cls} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</Link>
+        : <button type="button" className={`${cls} ${r.rowBtn}`} onClick={onUnavailable} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</button>}
     </li>
   );
 }
 
-/* ─── Rail (Moments 2–3): the same queue, same order ──────────────────────── */
-function Rail({ step, sendLeft }: { step: Step; sendLeft: number | null }) {
+/* ─── Rail (case and message): the same queue, same order ─────────────────── */
+function Rail() {
+  const { s: sess, sendLeft } = useSession();
   const ranked = rankExceptions();
-  const queued = step === 'plan' && sendLeft !== null; // still Sofia's: she can cancel
-  const left = step === 'plan' && sendLeft === null;   // sent: now with Aurelia
+  const queued = sess.send.status === 'queued'; // still Sofia's: she can cancel
+  const left = sess.send.status === 'sent';      // sent: now with Aurelia
   const today = ranked.filter((e) => isToday(e) && !(left && e.guestId === 'hartley'));
   const week = ranked.filter((e) => !isToday(e));
+  const [unavailable, setUnavailable] = useUnavailable();
   return (
     <aside className={s.rail}>
-      <div className={s.meta}>Terça · turno da manhã · {clock[step]}</div>
+      <div className={s.meta}>Terça · turno da manhã · {CLOCK[sess.clock]}</div>
       <div className={s.railTitle}>{decisions(today.length)}</div>
       <div className={s.railSection}>
         <span className={`t-label ${s.copper}`}>● Precisa de você</span>
@@ -209,33 +259,32 @@ function Rail({ step, sendLeft }: { step: Step; sendLeft: number | null }) {
                 <span className={`${s.due} ${urgent ? '' : s.ink}`}>{urgent && <Icon name="clock" size={12} className={r.inlineIcon} />}{hhmm(e.actBy)}</span>
                 <span className={s.itemWhy}>{sending
                   ? <span className={r.withIcon}><Icon name="hourglass" size={12} /> Aguardando envio · {sendLeft} s</span>
+                  : unavailable === e.id ? <span role="status">{UNAVAILABLE}</span>
                   : <>{shortName(e.guestId)} · {placeOf(e.guestId)}{e.safety ? ' · segurança' : ''}</>}</span>
               </>
             );
             return (
               <li key={e.id}>
-                {sending
-                  ? <div className={`${s.item} ${s.itemOn} ${r.railItem}`} aria-current="true">{inner}</div>
-                  : on
-                  ? <Link to="?step=case" className={`${s.item} ${s.itemOn} ${r.railItem}`} aria-current="true">{inner}</Link>
-                  : <button type="button" className={`${s.item} ${r.railItem} ${r.railBtn}`} onClick={demoOnly}>{inner}</button>}
+                {on
+                  ? <Link to={PATHS.case} className={`${s.item} ${s.itemOn} ${r.railItem}`} aria-current="true">{inner}</Link>
+                  : <button type="button" className={`${s.item} ${r.railItem} ${r.railBtn}`} onClick={() => setUnavailable(e.id)}>{inner}</button>}
               </li>
             );
           })}
         </ul>
-        <div className={s.laterRow}>+ {week.length} nesta semana</div>
+        <Link to={`${PATHS.shift}#semana`} className={`${s.laterRow} ${s.laterLink}`}>+ {week.length} nesta semana</Link>
       </div>
       <div className={s.railSection}>
         <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
         <div className={s.autoList}>
-          {left && <><span className={s.forest}><Icon name="hourglass" size={14} /></span><span className={`${s.ink} ${r.justMoved}`}>
+          {left && <><span className={s.forest}><Icon name="hourglass" size={14} /></span><Link to={PATHS.case} className={`${s.ink} ${r.justMoved} ${s.autoCaseRail}`} aria-current="true">
             Hartley · aguardando resposta
-            <span className={r.movedTag}>saiu da sua fila</span></span></>}
+            <span className={r.movedTag}>saiu da sua fila</span></Link></>}
           <span className={s.forest}><Icon name="check" size={14} /></span><span>{handledOvernight.length} concluídas durante a noite</span>
           <span className={s.forest}><Icon name="hourglass" size={14} /></span><span>{waitingOnSuppliers.length} aguardando fornecedores</span>
         </div>
       </div>
-      <Link to="?step=discover" className={s.railBack}>← Visão do turno</Link>
+      <Link to={PATHS.shift} className={s.railBack}>← Visão do turno</Link>
     </aside>
   );
 }
@@ -271,12 +320,11 @@ function Alert({ id, children, actions }: { id?: string; children: ReactNode; ac
 }
 
 /* ─── Moment 2 · Intervene: the case ──────────────────────────────────────── */
-type SetParam = (p: Record<string, string | null>) => void;
-
-function CaseView({ note, profile, keep, setParam, text, setText, noteText, onSubmitNote, onDiscardNote }: {
-  note: boolean; profile: boolean; keep: string; setParam: SetParam;
-  text: string; setText: (v: string) => void; noteText: string; onSubmitNote: () => void; onDiscardNote: () => void;
+function CaseView({ text, setText, noteText, unrecognized, onSubmitNote, onDiscardNote }: {
+  text: string; setText: (v: string) => void; noteText: string; unrecognized: boolean; onSubmitNote: () => void; onDiscardNote: () => void;
 }) {
+  const { s: sess, update } = useSession();
+  const { note, profile } = sess;
   const [optA, optB] = boatOptions;
   const rec = note ? recommendation.after : recommendation.before;
   const pendingNote = !note && text.trim().length > 0;
@@ -359,7 +407,7 @@ function CaseView({ note, profile, keep, setParam, text, setText, noteText, onSu
         <div className={`${s.fact} ${s.enter} ${r.factB}`}>
           <div className={s.factTop}>
             <span className={`t-label ${r.withIcon}`}><span className={r.avatar}>SM</span>Adicionado por você · usado neste caso</span>
-            <button className={s.textBtn} onClick={() => setParam({ note: null, profile: null, tone: null })}>Remover</button>
+            <button className={s.textBtn} onClick={() => update({ note: false, profile: false, tone: 'mention' })}>Remover</button>
           </div>
           <div className={s.factLine}><span className={s.b}>{anniversaryFact.label}</span> · {anniversaryFact.value}</div>
           <div className={s.meta}>Fonte: sua nota · “{noteText}”</div>
@@ -379,10 +427,10 @@ function CaseView({ note, profile, keep, setParam, text, setText, noteText, onSu
           </div>
           <div className={s.save}>
             {profile ? (
-              <span className={r.withIcon}><Icon name="check" size={14} className={s.forest} /> Salvo no perfil dos Hartley, com você como fonte · <button className={s.textBtn} onClick={() => setParam({ profile: null })}>Desfazer</button></span>
+              <span className={r.withIcon}><Icon name="check" size={14} className={s.forest} /> Salvo no perfil dos Hartley, com você como fonte · <button className={s.textBtn} onClick={() => update({ profile: false })}>Desfazer</button></span>
             ) : (
               <>
-                <button className={s.btnSmall} onClick={() => setParam({ profile: '1' })}>Salvar no perfil dos Hartley</button>
+                <button className={s.btnSmall} onClick={() => update({ profile: true })}>Salvar no perfil dos Hartley</button>
                 <span className={s.meta}>Opcional. Fica para as próximas estadias e para toda a equipe.</span>
               </>
             )}
@@ -394,7 +442,9 @@ function CaseView({ note, profile, keep, setParam, text, setText, noteText, onSu
           <input id="know" className={s.input} value={text} onChange={(ev) => setText(ev.target.value)}
             placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" />
           <button className={`${s.btn} ${text.trim() ? r.btnReady : ''}`} type="submit" disabled={!text.trim()}>Usar neste caso</button>
-          <span className={s.teachHint}>Opcional. A Aurelia só sabe o que está no pedido e no perfil. Salvar no perfil é uma decisão à parte.</span>
+          {unrecognized
+            ? <span className={`${s.teachHint} ${s.teachUnrecognized}`} role="status">Nesta demonstração, a Aurelia só reconhece o aniversário dos Hartley. O texto continua no campo.</span>
+            : <span className={s.teachHint}>Opcional. A Aurelia só sabe o que está no pedido e no perfil. Salvar no perfil é uma decisão à parte.</span>}
         </form>
       )}
 
@@ -421,7 +471,7 @@ function CaseView({ note, profile, keep, setParam, text, setText, noteText, onSu
             <b>Sua nota ainda não foi usada.</b> Se seguir agora, a mensagem é escrita sem ela. O texto continua guardado no campo acima até você decidir.
           </Alert>
         ) : <span className={s.consequence}>A seguir você revisa a mensagem. Nada é enviado até você enviar.</span>}
-        <Link to={`?step=draft${keep}`} className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`}>Revisar mensagem <Icon name="chevron" size={14} /></Link>
+        <Link to={PATHS.message} className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`}>Revisar mensagem <Icon name="chevron" size={14} /></Link>
       </div>
     </article>
   );
@@ -496,11 +546,12 @@ function Choice<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits, pendingNote, onUseNote, onDiscardNote }: {
-  note: boolean; tone: Tone; lead: Lead; keep: string; setParam: SetParam; onSend: () => void;
-  edits: Record<string, Edit>; setEdits: (e: Record<string, Edit>) => void;
-  pendingNote: string; onUseNote: () => void; onDiscardNote: () => void;
+function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
+  onSend: () => void; pendingNote: string; onUseNote: () => void; onDiscardNote: () => void;
 }) {
+  const { s: sess, update } = useSession();
+  const { note, tone, lead, edits } = sess;
+  const setEdits = (e: Record<string, Edit>) => update({ edits: e });
   const paragraphs = buildDraft({ note, tone, lead });
   const reduce = useReducedMotion();
   const barRef = useRef<HTMLDivElement>(null);
@@ -578,8 +629,8 @@ function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits, 
         <aside ref={panelRef} className={r.approachPanel}>
           <span className={r.panelTitle}>Sua abordagem</span>
           <span className={r.panelSub}>Cada escolha reescreve a mensagem.</span>
-          <Choice<Lead> label="Começar por" value={lead} onChange={(v) => setParam({ lead: v === 'B' ? null : v })} options={leadOpts} />
-          {note && <Choice<Tone> label="Aniversário" value={tone} onChange={(v) => setParam({ tone: v === 'mention' ? null : v })} options={toneOpts} />}
+          <Choice<Lead> label="Começar por" value={lead} onChange={(v) => update({ lead: v })} options={leadOpts} />
+          {note && <Choice<Tone> label="Aniversário" value={tone} onChange={(v) => update({ tone: v })} options={toneOpts} />}
         </aside>
         <div className={r.preview}>
           <span className={`t-label ${r.withIcon}`}><Icon name="mail" size={12} /> O que James Hartley vai receber</span>
@@ -638,7 +689,7 @@ function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits, 
           </Alert>
         )}
         <div className={r.sendRow}>
-          <Link to={`?step=case${keep}`} className={s.btnGhost}>← Voltar ao caso</Link>
+          <Link to={PATHS.case} className={s.btnGhost}>← Voltar ao caso</Link>
           <div className={r.sendWhat}>
             <span className={r.sendTo}><Icon name="mail" size={14} /><span>Para <b>James Hartley</b>, por e-mail</span></span>
             {keptConflicts.length > 0 ? (
@@ -664,9 +715,11 @@ function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits, 
 }
 
 /* ─── Moment 3 · Continue ─────────────────────────────────────────────────── */
-function PlanView({ note, profile, sendLeft, onCancel }: { note: boolean; profile: boolean; sendLeft: number | null; onCancel: () => void }) {
-  const [mine, setMine] = useState(false);
-  const queued = sendLeft !== null;
+function PlanView({ onCancel }: { onCancel: () => void }) {
+  const { s: sess, update, sendLeft } = useSession();
+  const { note, profile, owned: mine } = sess;
+  const setMine = (v: boolean) => update({ owned: v });
+  const queued = sess.send.status === 'queued';
   return (
     <article className={`${s.case} ${r.caseB}`}>
       <div className={`${r.sent} ${queued ? r.sentQueued : ''}`} role="status">
@@ -758,149 +811,117 @@ function PlanView({ note, profile, sendLeft, onCancel }: { note: boolean; profil
   );
 }
 
-/* ─── Design notes (press A) ──────────────────────────────────────────────── */
-const NOTES: Record<Step, [string, string][]> = {
-  discover: [
-    ['Teste dos cinco segundos', 'A primeira tela responde a uma pergunta, “o que precisa de mim hoje?”. O que precisa da Sofia é a única superfície branca da tela; o que a Aurelia está cuidando cabe numa faixa de uma linha.'],
-    ['Segurança primeiro, depois o tempo que resta para corrigir', 'Uma alergia sobe para o topo mesmo com mais tempo, porque o erro não se desfaz. O resto segue o último momento em que ainda dá para agir. A regra está escrita no cabeçalho da fila; não há pontuação escondida.'],
-    ['Cobre só quando o tempo aperta', 'O horário fica em tinta. O tempo restante ganha cobre, preenchido e com relógio, só abaixo de 3 h, para que cor e urgência signifiquem a mesma coisa.'],
-    ['Prazo de intervenção ≠ prazo do fornecedor', `A pré-reserva da B vence qui 18:00, mas o casal precisa de tempo para responder. Neste cenário suponho ${GUEST_REPLY_WINDOW_H} h, então a mensagem precisa sair hoje até 18:00. É uma hipótese do cenário, não uma regra fixa.`],
-    ['Limite desta demonstração', 'Toda linha abre um caso no produto. A demo acompanha só o 3º, o caso do briefing; as outras avisam isso, fora do produto. Na operação, a Sofia começaria pela alergia dos Nakamura e pelo late checkout.'],
-  ],
-  case: [
-    ['O conflito tem forma', 'As alternativas são comparadas contra as condições do pedido. ✓ e ✕ mostram o que cada uma cumpre; o dilema aparece como uma diagonal, sem precisar reler as fichas.'],
-    ['Confirmar não é autorizar', 'A linha “Depende do hóspede” separa a confirmação simples da A da autorização expressa, por escrito, da B. Nada é reservado antes disso.'],
-    ['A sugestão é uma ordem, não uma escolha', 'A Aurelia sugere apresentar a B primeiro. A tabela diz isso numa linha própria, “Na mensagem”, e não destaca nenhuma coluna: quem escolhe o passeio é o hóspede.'],
-    ['A contribuição da Sofia é dela', 'O campo e o fato adicionado têm superfície própria, com as iniciais SM; sage fica só para a voz da Aurelia. A nota vem antes da sugestão, porque a muda.'],
-    ['Nada se perde em silêncio', 'Se a Sofia escreve a nota e não a usa, um aviso com ícone e texto diz que a mensagem sairia sem ela, guarda o texto e oferece usar ou descartar.'],
-  ],
-  draft: [
-    ['Abordagem à esquerda, efeito à direita', 'O painel mostra o efeito de cada escolha antes do clique; o e-mail ao lado é exatamente o que James Hartley vai receber.'],
-    ['A palavra da Sofia vence, mas não em silêncio', 'A Aurelia nunca reescreve um parágrafo editado. Se a abordagem muda depois da edição, o parágrafo e a barra de envio avisam, e a Sofia escolhe: revisar, usar o texto novo ou manter o dela.'],
-    ['O resumo não promete o que não verificou', 'A barra diz a abordagem escolhida, não o conteúdo. Quando há uma divergência conhecida, como guardar a surpresa com um parágrafo editado da versão que citava o aniversário, ela diz a consequência concreta. Se a Sofia mantém a edição, a barra separa a escolha dela do que o texto contém e não afirma que a surpresa está garantida. O protótipo sabe de onde veio o texto, não lê o que ela escreveu.'],
-    ['Só a concierge envia, e há uma janela para cancelar', 'O botão nomeia o destinatário. Avisos não resolvidos impedem o envio e levam a eles. A mensagem fica 10 s na fila de envio antes de sair; depois disso, não há como recuperar.'],
-    ['Interface em português, mensagem em inglês', 'A Sofia trabalha em português; os Hartley escreveram em inglês, então o rascunho segue o idioma deles.'],
-  ],
-  plan: [
-    ['A passagem de responsabilidade é visível', 'Durante os 10 s o estado é “Aguardando envio”: o caso continua com a Sofia, na fila dela, e pode ser cancelado. Só quando a mensagem sai ele vira “Enviada” e “Agora com a Aurelia”, e os Hartley saem da fila da Sofia.'],
-    ['Três perguntas, não uma agenda', 'O que está pendente, o que a Aurelia está fazendo e quando a Sofia volta a agir. As quatro situações de retorno ficam sempre visíveis; o plano recolhido só detalha como a Aurelia chega lá.'],
-    ['Enviar não é decidir', 'Confirmações, lembretes e pedidos de autorização voltam só para a Sofia revisar e enviar. Escolhas novas vêm marcadas como “Para decidir”, com filete cobre e texto.'],
-    ['As regras valem depois do envio', 'A Aurelia nunca reserva a B sem autorização por escrito, e autorizar não garante a vaga: antes de reservar, ela confirma disponibilidade e valor, e se não seguir, volta para a Sofia. Só libera a pré-reserva depois que o hóspede escolhe a A.'],
-    ['O controle fica com a pessoa', '“Assumir este caso” faz a Aurelia parar de agir nos Hartley e só preparar rascunhos.'],
-  ],
+/* ─── Workspace ───────────────────────────────────────────────────────────── */
+const TITLES: Record<View, string> = {
+  shift: 'Turno da manhã · Aurelia',
+  case: `Hartley · ${hartley.title} · Aurelia`,
+  message: 'Mensagem para os Hartley · Aurelia',
 };
 
-function Notes({ step, onClose }: { step: Step; onClose: () => void }) {
-  return (
-    <aside className={s.notes} aria-label="Notas de design">
-      <div className={s.notesHead}>
-        <span className="t-label">Notas de design</span>
-        <button className={s.textBtn} onClick={onClose}>Fechar <kbd className={s.kbd}>A</kbd></button>
-      </div>
-      <ol className={s.notesList}>
-        {NOTES[step].map(([h, b]) => <li key={h}><span className={s.b}>{h}</span><p>{b}</p></li>)}
-      </ol>
-    </aside>
-  );
-}
+export default function Workspace({ view }: { view: View }) {
+  const { s: sess, update, send: queueSend, cancelSend } = useSession();
+  const navigate = useNavigate();
+  const { pathname, hash } = useLocation();
+  const [params] = useSearchParams();
+  const scene = params.get('cena') as SceneId | null;
+  const [unrecognized, setUnrecognized] = useState(false);
+  const status = sess.send.status;
+  const pendingNote = !sess.note && sess.noteInput.trim() ? sess.noteInput.trim() : '';
 
-/* ─── Page ────────────────────────────────────────────────────────────────── */
-export default function Prototype() {
-  const [params, setParams] = useSearchParams();
-  const step = (['discover', 'case', 'draft', 'plan'].includes(params.get('step') ?? '') ? params.get('step') : 'discover') as Step;
-  const note = params.get('note') === '1';
-  const profile = note && params.get('profile') === '1';
-  const tone: Tone = params.get('tone') === 'surprise' ? 'surprise' : 'mention';
-  const lead: Lead = params.get('lead') === 'A' ? 'A' : 'B';
-  const keep = ['note', 'profile', 'tone', 'lead'].map((k) => (params.get(k) ? `&${k}=${params.get(k)}` : '')).join('');
-  const [sendLeft, setSendLeft] = useState<number | null>(null); // seconds until the queued message leaves
-  const [notesOn, setNotesOn] = useState(false);
-  // Session state shared across moments, so going back to the case or cancelling the send keeps Sofia's work.
-  const [noteInput, setNoteInput] = useState('');
-  const [noteText, setNoteText] = useState('');
-  const [edits, setEdits] = useState<Record<string, Edit>>({});
-  const [demoMsg, setDemoMsg] = useState(false);
-  const [demoOnlyMsg, setDemoOnlyMsg] = useState(false);
-  const pendingNote = !note && noteInput.trim() ? noteInput.trim() : '';
+  // Where she is, and how far the morning has gone: the clock only moves forward.
+  const reached = view === 'shift' ? 0 : view === 'case' ? 1 : 2;
+  useEffect(() => {
+    if (scene) return;
+    update((p) => ({ lastPath: pathname + hash, clock: Math.max(p.clock, reached) }));
+  }, [pathname, hash, reached, scene, update]);
+  useEffect(() => { document.title = TITLES[view]; }, [view]);
+  useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [view, hash]);
 
-  const setParam: SetParam = (p) => {
-    const next = new URLSearchParams(params);
-    Object.entries(p).forEach(([k, v]) => (v === null ? next.delete(k) : next.set(k, v)));
-    setParams(next, { replace: true, preventScrollReset: true });
-  };
+  // A message already in the send queue, or already sent, is never open for sending again.
+  if (view === 'message' && status !== 'draft' && !scene) return <Navigate to={PATHS.case} replace />;
+
   const submitNote = () => {
-    const t = noteInput.trim();
+    const t = sess.noteInput.trim();
     if (!t) return;
-    if (!isAnniversaryNote(t)) { setDemoMsg(true); return; }
-    setNoteText(t); setNoteInput(''); setDemoMsg(false); setParam({ note: '1' });
+    if (!isAnniversaryNote(t)) { setUnrecognized(true); return; }
+    update({ noteText: t, noteInput: '', note: true });
+    setUnrecognized(false);
   };
-  const discardNote = () => { setNoteInput(''); setDemoMsg(false); };
+  const discardNote = () => { update({ noteInput: '' }); setUnrecognized(false); };
+  const onSend = () => { if (queueSend()) navigate(PATHS.case, { replace: true }); };
+  const onCancel = () => { if (cancelSend()) navigate(PATHS.message); };
+  const useNoteFromDraft = () => { navigate(PATHS.case); setTimeout(() => document.getElementById('pending-note')?.focus(), 400); };
 
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => {
-      const el = ev.target as HTMLElement;
-      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key === 'a' || ev.key === 'A') setNotesOn((v) => !v);
-      if (ev.key === 'Escape') setNotesOn(false);
-    };
-    const onDemo = () => setDemoOnlyMsg(true);
-    window.addEventListener('keydown', onKey);
-    window.addEventListener(DEMO_ONLY, onDemo);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(DEMO_ONLY, onDemo); };
-  }, []);
-  useEffect(() => {
-    if (!demoOnlyMsg) return;
-    const t = setTimeout(() => setDemoOnlyMsg(false), 4000);
-    return () => clearTimeout(t);
-  }, [demoOnlyMsg]);
-
-  useEffect(() => { window.scrollTo(0, 0); }, [step]);
-  useEffect(() => {
-    if (sendLeft === null) return;
-    const t = setTimeout(() => setSendLeft(sendLeft <= 1 ? null : sendLeft - 1), 1000);
-    return () => clearTimeout(t);
-  }, [sendLeft]);
-
-  const go = (next: Step) => {
-    const q = new URLSearchParams(params);
-    q.set('step', next);
-    setParams(q);
-  };
-  const send = () => { go('plan'); setSendLeft(SEND_WINDOW_S); };
-  const cancelSend = () => { setSendLeft(null); go('draft'); };
-  const useNoteFromDraft = () => { go('case'); setTimeout(() => document.getElementById('pending-note')?.focus(), 400); };
-
+  const showPlan = view === 'case' && status !== 'draft';
   return (
     <div className={s.page}>
-      <StoryBar step={step} notesOn={notesOn} onNotes={() => setNotesOn(!notesOn)}
-        onFillNote={step === 'case' && !note ? () => { setNoteInput(NOTE_TEXT); setDemoMsg(false); document.getElementById('know')?.focus(); } : undefined} />
-      <div className={`${s.app} ${step === 'discover' ? r.appB : ''}`}>
-        <AppNav />
-        {step === 'discover' ? <div className={s.enter}><Discover /></div> : (
+      <div className={`${s.app} ${view === 'shift' ? r.appB : ''}`}>
+        <AppNav view={view} />
+        {view === 'shift' ? <div className={s.enter} key="shift"><Discover /></div> : (
           <div className={s.work}>
-            <Rail step={step} sendLeft={sendLeft} />
-            <div key={step} className={s.enter}>
-              {step === 'case' && <CaseView note={note} profile={profile} keep={keep} setParam={setParam}
-                text={noteInput} setText={(v) => { setNoteInput(v); setDemoMsg(false); }} noteText={noteText || NOTE_TEXT}
-                onSubmitNote={submitNote} onDiscardNote={discardNote} />}
-              {step === 'draft' && <DraftView note={note} tone={tone} lead={lead} keep={keep} setParam={setParam} onSend={send}
-                edits={edits} setEdits={setEdits} pendingNote={pendingNote} onUseNote={useNoteFromDraft} onDiscardNote={discardNote} />}
-              {step === 'plan' && <PlanView note={note} profile={profile} sendLeft={sendLeft} onCancel={cancelSend} />}
+            <Rail />
+            <div key={showPlan ? 'plan' : view} className={s.enter}>
+              {view === 'case' && !showPlan && <CaseView text={sess.noteInput}
+                setText={(v) => { update({ noteInput: v }); setUnrecognized(false); }} noteText={sess.noteText || NOTE_TEXT}
+                unrecognized={unrecognized} onSubmitNote={submitNote} onDiscardNote={discardNote} />}
+              {showPlan && <PlanView onCancel={onCancel} />}
+              {view === 'message' && <DraftView onSend={onSend} pendingNote={pendingNote} onUseNote={useNoteFromDraft} onDiscardNote={discardNote} />}
             </div>
           </div>
         )}
       </div>
-      {notesOn && <Notes step={step} onClose={() => setNotesOn(false)} />}
-      {demoMsg && step === 'case' && !note && (
-        <div className={`${s.toast} ${s.demoToast}`} role="status">
-          Esta demonstração só interpreta a nota do aniversário dos Hartley. <button className={s.toastBtn} onClick={() => { setNoteInput(NOTE_TEXT); setDemoMsg(false); }}>Usar a nota do roteiro</button>
-        </div>
-      )}
-      {demoOnlyMsg && (
-        <div className={`${s.toast} ${s.demoToast}`} role="status">
-          No produto, cada item abre o seu caso. Esta demonstração acompanha só o dos Hartley. <Link className={s.toastBtn} to="?step=case" onClick={() => setDemoOnlyMsg(false)}>Abrir os Hartley</Link>
-        </div>
-      )}
+      {scene && <SceneGate id={scene} />}
     </div>
   );
 }
+
+// A bridge from the case study into a specific moment. It never replaces work in progress without asking.
+function SceneGate({ id }: { id: SceneId }) {
+  const { s: sess, reset } = useSession();
+  const navigate = useNavigate();
+  const target = SCENES[id];
+  const safe = target ? sceneIsSafe(sess, id) : true;
+  useEffect(() => {
+    if (!target) { navigate(PATHS.shift, { replace: true }); return; }
+    if (safe) { reset({ ...target.state, lastPath: target.path }); navigate(target.path, { replace: true }); }
+  // Only on arrival: the decision is taken once, against the session as it was.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!target || safe) return null;
+  const lost = progressOf(sess);
+  const keep = () => navigate(sess.lastPath || PATHS.shift, { replace: true });
+  const open = () => { reset({ ...target.state, lastPath: target.path }); navigate(target.path, { replace: true }); };
+  return (
+    <Dialog.Root open onOpenChange={(o) => { if (!o) keep(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={s.gateOverlay} />
+        <Dialog.Content className={s.gate}>
+          <Dialog.Title className={s.gateTitle}>Há uma demonstração em andamento</Dialog.Title>
+          <Dialog.Description asChild>
+            <div>
+              <p>Você pediu para abrir {target.label}. Isso substitui o que foi feito nesta aba:</p>
+              <ul className={s.gateList}>{lost.map((l) => <li key={l}>{l}</li>)}</ul>
+            </div>
+          </Dialog.Description>
+          <div className={s.gateActions}>
+            <button className={`${s.btn} ${s.btnPrimary}`} onClick={keep} autoFocus>Continuar de onde parei</button>
+            <button className={s.btn} onClick={open}>Descartar e abrir este momento</button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+// Old /prototype?step=… links keep working: places map to places; states go through the same gate.
+export function LegacyPrototype() {
+  const [params] = useSearchParams();
+  const step = params.get('step');
+  const note = params.get('note') === '1';
+  let to: string = PATHS.shift;
+  if (step === 'plan') to = `${PATHS.shift}?cena=enviado`;
+  else if (step === 'draft') to = note ? `${PATHS.shift}?cena=mensagem` : PATHS.message;
+  else if (step === 'case') to = note ? `${PATHS.shift}?cena=caso-nota` : PATHS.case;
+  return <Navigate to={to} replace />;
+}
+

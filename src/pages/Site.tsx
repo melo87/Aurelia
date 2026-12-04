@@ -1,10 +1,10 @@
-// Shared frame for the editorial pages: cover, Explore, Decide.
+// Shared frame for the case study: cover, Explore, Decide, Fundamentação. The product opens from its own link.
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router';
 import s from './Site.module.css';
 
 const links: [string, string][] = [
-  ['/', 'Visão geral'], ['/explore', 'Explorar'], ['/decide', 'Decidir'], ['/prototype', 'Protótipo'],
+  ['/', 'Visão geral'], ['/explore', 'Explorar'], ['/decide', 'Decidir'], ['/fundamentos', 'Fundamentação'],
 ];
 
 export function SiteFrame({ children, next }: { children: ReactNode; next?: { to: string; label: string } }) {
@@ -21,6 +21,7 @@ export function SiteFrame({ children, next }: { children: ReactNode; next?: { to
           ))}
         </nav>
         <span className={s.byline}>Desafio de product design · web desktop</span>
+        <Link to="/aurelia" className={s.appLink}>Abrir a Aurelia →</Link>
       </header>
       <main className={s.main}>{children}</main>
       {next && (
