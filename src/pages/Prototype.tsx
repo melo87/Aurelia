@@ -1,7 +1,11 @@
-// /prototype — the three moments of the Hartley story, concept A (decision queue).
+// /prototype — the three moments of the Hartley story, concept A (decision queue), visual direction B
+// (Quiet Intelligence with semantic differentiation and intentional surfaces; Léo, 03/12 20h57).
 // State lives in the URL so every moment opens directly:
 //   ?step=discover | case | draft | plan   &note=1 (anniversary used in this case)
 //   &profile=1 (also saved to the guest profile)   &tone=mention|surprise   &lead=B|A
+// Semantic system: copper = needs a person / broken condition / time running out · forest = Aurelia acting,
+// available action · sage = Aurelia's voice (recommendation, text it wrote) · ink line + SM = Sofia's own
+// contribution · lock = depends on the guest. Every signal pairs colour with an icon and words.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
@@ -9,30 +13,30 @@ import s from './Prototype.module.css';
 import r from './Refine.module.css';
 import { Icon } from './Icon';
 import {
-  aureliaDoing, anniversaryFact, boatOptions, budgetCapEur, buildDraft, callbacks, draft, exceptions,
+  anniversaryFact, boatOptions, budgetCapEur, buildDraft, callbacks, draft, exceptions,
   GUEST_REPLY_WINDOW_H, guestById, guestRequest, guests, handledOvernight, hartleyProfile, isToday,
   minutesLeft, pending, plan, rankExceptions, recommendation, relied, waitingOnSuppliers,
   type DraftParagraph, type Exception, type Lead, type Tone,
 } from '../data/scenario';
 
 type Step = 'discover' | 'case' | 'draft' | 'plan';
-// Comparison branch only: ?v=a | ?v=b switches between refinement directions; no v = current production.
-type Dir = 'atual' | 'a' | 'b';
-let DIR: Dir = 'atual';
-let V = '';
-const isA = () => DIR === 'a';
-const isB = () => DIR === 'b';
-const refined = () => DIR !== 'atual';
 
 const eur = (n: number) => `€${n.toLocaleString('pt-BR')}`;
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const ORDINAL = ['1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º', '9º'];
 const clock: Record<Step, string> = { discover: '09:10', case: '09:18', draft: '09:22', plan: '09:24' };
+const SEND_WINDOW_S = 10;
 // Demo script. The prototype only interprets this one fact (the anniversary); it does not pretend to
 // understand arbitrary text. The story bar can type it in for a reviewer, outside the product.
 const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
 const isAnniversaryNote = (t: string) => /anivers|anniversar|10 anos|dez anos|casad/i.test(t);
-type Edit = { text: string; base: string }; // base = Aurelia's text when Sofia edited it
+// A Sofia edit. base = Aurelia's text when she edited it. fromMention = she edited a version that
+// mentioned the anniversary (a structural fact the prototype knows, not a reading of her words).
+// kept = she chose to keep her text after the approach changed.
+type Edit = { text: string; base: string; fromMention: boolean; kept?: boolean };
 const hartley = exceptions.find((e) => e.guestId === 'hartley')!;
+const DEMO_ONLY = 'aurelia:demo-only';
+const demoOnly = () => window.dispatchEvent(new Event(DEMO_ONLY));
 
 const hhmm = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
 const dayTime = (iso: string) => `${WEEKDAYS[new Date(iso).getDay()]} ${hhmm(iso)}`;
@@ -52,6 +56,7 @@ const placeOf = (guestId: string) => {
   return g.room ? `quarto ${g.room}` : `chega ${WEEKDAYS[new Date(g.arrival + 'T12:00').getDay()]}`;
 };
 const decisions = (n: number) => (n === 0 ? 'Nenhuma decisão para hoje' : n === 1 ? '1 decisão para hoje' : `${n} decisões para hoje`);
+const URGENT_MIN = 180; // under 3 h the remaining time itself becomes the signal
 
 /* ─── Story bar: outside the product, lets a reviewer jump between moments ─── */
 function StoryBar({ step, notesOn, onNotes, onFillNote }: { step: Step; notesOn: boolean; onNotes: () => void; onFillNote?: () => void }) {
@@ -64,28 +69,15 @@ function StoryBar({ step, notesOn, onNotes, onFillNote }: { step: Step; notesOn:
       <span className={s.storyLabel}>Protótipo · terça de manhã no Palazzo Lumen</span>
       <nav className={s.storySteps}>
         {items.map(([k, n, label]) => (
-          <Link key={k} to={`?step=${k}${k === 'plan' ? '&note=1&profile=1' : ''}${V}`} className={`${s.storyStep} ${active === k ? s.storyOn : ''}`}>
+          <Link key={k} to={`?step=${k}${k === 'plan' ? '&note=1&profile=1' : ''}`} className={`${s.storyStep} ${active === k ? s.storyOn : ''}`}>
             <span className={s.storyNum}>{n}</span>{label}
           </Link>
         ))}
       </nav>
-      <DirSwitch />
       {onFillNote && <button className={s.storyNotes} onClick={onFillNote}>Digitar a nota do roteiro</button>}
       <button className={`${s.storyNotes} ${notesOn ? s.storyOn : ''}`} onClick={onNotes} aria-pressed={notesOn}>Notas de design <kbd className={s.kbdDark}>A</kbd></button>
       <Link to="/" className={s.storyLink}>Sobre este trabalho</Link>
     </div>
-  );
-}
-
-function DirSwitch() {
-  const [params, setParams] = useSearchParams();
-  const set = (v: Dir) => { const q = new URLSearchParams(params); if (v === 'atual') q.delete('v'); else q.set('v', v); setParams(q, { replace: true, preventScrollReset: true }); };
-  return (
-    <span className={r.dirSwitch} role="radiogroup" aria-label="Direção visual">
-      {([['atual', 'Atual'], ['a', 'A'], ['b', 'B']] as [Dir, string][]).map(([v, t]) => (
-        <button key={v} role="radio" aria-checked={DIR === v} className={`${r.dirOpt} ${DIR === v ? r.dirOn : ''}`} onClick={() => set(v)}>{t}</button>
-      ))}
-    </span>
   );
 }
 
@@ -101,10 +93,6 @@ function AppNav() {
   );
 }
 
-function SafetyTag() {
-  return <span className={s.safety}>Segurança · vem primeiro</span>;
-}
-
 /* ─── Moment 1 · Discover ─────────────────────────────────────────────────── */
 function Discover() {
   const ranked = rankExceptions();
@@ -114,28 +102,8 @@ function Discover() {
   const [showLog, setShowLog] = useState(false);
   const [showWaiting, setShowWaiting] = useState(false);
 
-  const logList = showLog && (
-    <ul className={s.log}>
-      {handledOvernight.map((l) => (
-        <li key={l.at + l.guestId}><span className={s.logAt}>{l.at}</span><span>{guestById(l.guestId).name}</span><span className={s.muted}>{l.text}</span></li>
-      ))}
-    </ul>
-  );
-  const waitList = showWaiting && (
-    <ul className={s.log}>
-      {waitingOnSuppliers.map((w) => (
-        <li key={w.guestId + w.what}><span className={s.logAt}>{w.since}</span><span>{guestById(w.guestId).name} · {w.what}</span><span className={s.muted}>{w.step}</span></li>
-      ))}
-    </ul>
-  );
-  const weekBtn = (
-    <button className={`${s.disclosure} ${refined() ? r.disclosure : ''}`} aria-expanded={showWeek} onClick={() => setShowWeek(!showWeek)}>
-      {refined() ? <Icon name="chevron" size={14} className={showWeek ? r.rot : ''} /> : (showWeek ? '−' : '+')} {week.length} nesta semana{refined() && <span className={s.muted}> · decidir até qua–sex</span>}
-    </button>
-  );
-
   return (
-    <main className={`${s.discover} ${isB() ? r.discoverB : ''}`}>
+    <main className={`${s.discover} ${r.discoverB}`}>
       <div className={s.meta}>Terça · turno da manhã · {clock.discover}</div>
       <h1 className={s.display}>{decisions(today.length)}</h1>
       <p className={s.summary}>
@@ -143,16 +111,18 @@ function Discover() {
         e acompanha outras {waitingOnSuppliers.length}.
       </p>
 
-      <section className={`${s.block} ${isB() ? r.queuePanel : ''}`}>
-        <div className={`${s.blockHead} ${isB() ? r.queuePanelHead : ''}`}>
-          <span className={`t-label ${s.copper}`}>● Precisa de você{isB() && <span className={r.count}>{today.length}</span>}</span>
-          {refined() && <span className={r.rule}>Segurança primeiro; depois, o prazo mais curto para ainda resolver</span>}
+      <section className={`${s.block} ${r.queuePanel}`}>
+        <div className={`${s.blockHead} ${r.queuePanelHead}`}>
+          <span className={`t-label ${s.copper}`}>● Precisa de você</span>
+          <span className={r.rule}>Segurança primeiro; depois, o prazo mais curto para ainda resolver</span>
           <span className={`t-label ${s.colHead}`}>Decidir até</span>
         </div>
         <ol className={s.rows}>
           {today.map((e, i) => <QueueRow key={e.id} e={e} n={i + 1} />)}
         </ol>
-        {weekBtn}
+        <button className={`${s.disclosure} ${r.disclosure}`} aria-expanded={showWeek} onClick={() => setShowWeek(!showWeek)}>
+          <Icon name="chevron" size={14} className={showWeek ? r.rot : ''} /> {week.length} nesta semana<span className={s.muted}> · decidir até qua–sex</span>
+        </button>
         {showWeek && (
           <ol className={s.rows}>
             {week.map((e, i) => <QueueRow key={e.id} e={e} n={today.length + i + 1} quiet />)}
@@ -160,95 +130,66 @@ function Discover() {
         )}
       </section>
 
-      {isB() ? (
-        <section className={r.autoStrip}>
-          <span className={r.aureliaMark}><Icon name="spark" size={14} /></span>
-          <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
-          <span className={r.autoItem}><Icon name="check" size={14} className={s.forest} /> {handledOvernight.length} concluídas desde seg 22:00 · <button className={s.textBtn} aria-expanded={showLog} onClick={() => { setShowLog(!showLog); setShowWaiting(false); }}>{showLog ? 'Ocultar' : 'Ver registro'}</button></span>
-          <span className={r.autoItem}><Icon name="hourglass" size={14} className={s.forest} /> {waitingOnSuppliers.length} aguardando fornecedores · <button className={s.textBtn} aria-expanded={showWaiting} onClick={() => { setShowWaiting(!showWaiting); setShowLog(false); }}>{showWaiting ? 'Ocultar' : 'Ver'}</button></span>
-          <span className={r.autoNote}>Nada aqui precisa de você.</span>
-          {(logList || waitList) && <div className={r.autoLog}>{logList}{waitList}</div>}
-        </section>
-      ) : (
-        <section className={s.block}>
-          <div className={s.blockHead}>
-            <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
-            <span className={s.meta}>Para você conferir quando quiser. Nada aqui precisa de você.</span>
+      <section className={r.autoStrip}>
+        <span className={r.aureliaMark}><Icon name="spark" size={14} /></span>
+        <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
+        <span className={r.autoItem}><Icon name="check" size={14} className={s.forest} /> {handledOvernight.length} concluídas desde seg 22:00 · <button className={s.textBtn} aria-expanded={showLog} onClick={() => { setShowLog(!showLog); setShowWaiting(false); }}>{showLog ? 'Ocultar' : 'Ver registro'}</button></span>
+        <span className={r.autoItem}><Icon name="hourglass" size={14} className={s.forest} /> {waitingOnSuppliers.length} aguardando fornecedores · <button className={s.textBtn} aria-expanded={showWaiting} onClick={() => { setShowWaiting(!showWaiting); setShowLog(false); }}>{showWaiting ? 'Ocultar' : 'Ver'}</button></span>
+        <span className={r.autoNote}>Nada aqui precisa de você.</span>
+        {(showLog || showWaiting) && (
+          <div className={r.autoLog}>
+            <ul className={s.log}>
+              {showLog && handledOvernight.map((l) => (
+                <li key={l.at + l.guestId}><span className={s.logAt}>{l.at}</span><span>{guestById(l.guestId).name}</span><span className={s.muted}>{l.text}</span></li>
+              ))}
+              {showWaiting && waitingOnSuppliers.map((w) => (
+                <li key={w.guestId + w.what}><span className={s.logAt}>{w.since}</span><span>{guestById(w.guestId).name} · {w.what}</span><span className={s.muted}>{w.step}</span></li>
+              ))}
+            </ul>
           </div>
-          <div className={`${s.autoGrid} ${isA() ? r.autoGridA : ''}`}>
-            <div className={s.autoCard}>
-              <div className={s.autoTop}>
-                <span className={s.autoTitle}><span className={s.forest}>✓</span> {handledOvernight.length} concluídas desde seg 22:00</span>
-                <button className={s.textBtn} aria-expanded={showLog} onClick={() => setShowLog(!showLog)}>{showLog ? 'Ocultar' : 'Ver registro'}</button>
-              </div>
-              <div className={s.meta}>Transfers, reservas de jantar, cobranças a fornecedores</div>
-              {logList}
-            </div>
-            <div className={s.autoCard}>
-              <div className={s.autoTop}>
-                <span className={s.autoTitle}><span className={s.forest}>○</span> {waitingOnSuppliers.length} aguardando fornecedores</span>
-                <button className={s.textBtn} aria-expanded={showWaiting} onClick={() => setShowWaiting(!showWaiting)}>{showWaiting ? 'Ocultar' : 'Ver'}</button>
-              </div>
-              <div className={s.meta}>Spa dos Hartley · pedido seg 17:40, cobrando a cada 3 h · +3</div>
-              {waitList}
-            </div>
-          </div>
-        </section>
-      )}
+        )}
+      </section>
     </main>
   );
 }
 
-const URGENT_MIN = 180; // under 3 h: the remaining time itself becomes the signal
-
+// Every row looks and behaves like what it is in the product: something to open. The prototype only
+// follows the Hartley case, so other rows say so (outside the product) instead of looking inert.
 function QueueRow({ e, n, quiet }: { e: Exception; n: number; quiet?: boolean }) {
   const g = guestById(e.guestId);
   const isDemo = e.guestId === 'hartley';
   const urgent = !quiet && minutesLeft(e.actBy) < URGENT_MIN;
-  const sub = e.expires ? `${e.expires.label} vence ${dayTime(e.expires.at)}` : relDue(e.actBy);
-  const due = refined() ? (
-    <span className={s.rowDue}>
-      <span className={s.ink}>{quiet ? dayTime(e.actBy) : hhmm(e.actBy)}</span>
-      {isB()
-        ? <><span className={`${r.dueChip} ${urgent ? r.dueUrgent : ''}`}><Icon name="clock" size={12} />{relDue(e.actBy)}</span>{e.expires && <span className={r.dueSubB}>{sub}</span>}</>
-        : <span className={`${s.rowDueSub} ${urgent ? r.urgentText : ''}`}>{urgent && <Icon name="clock" size={12} />} {sub}</span>}
-    </span>
-  ) : (
-    <span className={s.rowDue}>
-      <span className={quiet ? s.ink : s.copper}>{quiet ? dayTime(e.actBy) : hhmm(e.actBy)}</span>
-      <span className={s.rowDueSub}>{sub}</span>
-    </span>
-  );
-  const safety = e.safety && (refined()
-    ? <span className={`${s.safety} ${r.safety}`}><Icon name="shield" size={12} /> Segurança · vem primeiro</span>
-    : <SafetyTag />);
   const body = (
     <>
       <span className={s.rowNum}>{n}</span>
       <span className={s.rowMain}>
-        <span className={s.rowTitle}>{e.title}{safety}</span>
+        <span className={s.rowTitle}>{e.title}{e.safety && <span className={`${s.safety} ${r.safety}`}><Icon name="shield" size={12} /> Segurança · vem primeiro</span>}</span>
         <span className={s.rowName}>{g.name} · {placeOf(e.guestId)}</span>
         <span className={s.rowReason}>{e.reason}</span>
       </span>
-      {due}
-      <span className={`${s.rowGo} ${refined() && isDemo ? r.go : ''}`} aria-hidden>{isDemo ? (refined() ? <Icon name="chevron" size={isB() ? 16 : 16} /> : '→') : ''}</span>
+      <span className={s.rowDue}>
+        <span className={s.ink}>{quiet ? dayTime(e.actBy) : hhmm(e.actBy)}</span>
+        <span className={`${r.dueChip} ${urgent ? r.dueUrgent : ''}`}><Icon name="clock" size={12} />{urgent && <span className={r.srOnly}>Urgente: </span>}{relDue(e.actBy)}</span>
+        {e.expires && <span className={r.dueSubB}>{e.expires.label} vence {dayTime(e.expires.at)}</span>}
+      </span>
+      <span className={`${s.rowGo} ${r.go}`} aria-hidden><Icon name="chevron" size={16} /></span>
     </>
   );
-  const cls = `${s.row} ${isB() ? r.rowB : ''} ${isB() && e.safety ? r.rowSafety : ''} ${refined() && isDemo ? r.rowOpen : ''}`;
+  const cls = `${s.row} ${s.rowLink} ${r.rowB} ${r.rowOpen} ${e.safety ? r.rowSafety : ''}`;
   return (
     <li>
       {isDemo
-        ? <Link to={`?step=case${V}`} className={`${cls} ${s.rowLink}`} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</Link>
-        : <div className={cls} title="Esta demonstração acompanha o caso dos Hartley">{body}</div>}
+        ? <Link to="?step=case" className={cls} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</Link>
+        : <button type="button" className={`${cls} ${r.rowBtn}`} onClick={demoOnly} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</button>}
     </li>
   );
 }
 
 /* ─── Rail (Moments 2–3): the same queue, same order ──────────────────────── */
-function Rail({ step }: { step: Step }) {
+function Rail({ step, sendLeft }: { step: Step; sendLeft: number | null }) {
   const ranked = rankExceptions();
-  const sent = step === 'plan';
-  const today = ranked.filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
+  const left = step === 'plan';
+  const today = ranked.filter((e) => isToday(e) && !(left && e.guestId === 'hartley'));
   const week = ranked.filter((e) => !isToday(e));
   return (
     <aside className={s.rail}>
@@ -259,18 +200,19 @@ function Rail({ step }: { step: Step }) {
         <ul className={s.queue}>
           {today.map((e) => {
             const on = e.guestId === 'hartley';
+            const urgent = minutesLeft(e.actBy) < URGENT_MIN;
             const inner = (
               <>
                 <span className={s.itemName}>{e.title}</span>
-                <span className={`${s.due} ${refined() && minutesLeft(e.actBy) >= URGENT_MIN ? s.ink : ''}`}>{refined() && minutesLeft(e.actBy) < URGENT_MIN && <Icon name="clock" size={12} className={r.inlineIcon} />}{hhmm(e.actBy)}</span>
+                <span className={`${s.due} ${urgent ? '' : s.ink}`}>{urgent && <Icon name="clock" size={12} className={r.inlineIcon} />}{hhmm(e.actBy)}</span>
                 <span className={s.itemWhy}>{shortName(e.guestId)} · {placeOf(e.guestId)}{e.safety ? ' · segurança' : ''}</span>
               </>
             );
             return (
               <li key={e.id}>
                 {on
-                  ? <Link to={`?step=case${V}`} className={`${s.item} ${s.itemOn}`} aria-current="true">{inner}</Link>
-                  : <div className={s.item} title="Esta demonstração acompanha o caso dos Hartley">{inner}</div>}
+                  ? <Link to="?step=case" className={`${s.item} ${s.itemOn} ${r.railItem}`} aria-current="true">{inner}</Link>
+                  : <button type="button" className={`${s.item} ${r.railItem} ${r.railBtn}`} onClick={demoOnly}>{inner}</button>}
               </li>
             );
           })}
@@ -280,372 +222,23 @@ function Rail({ step }: { step: Step }) {
       <div className={s.railSection}>
         <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
         <div className={s.autoList}>
-          {sent && (refined()
-            ? <><span className={s.forest}><Icon name="hourglass" size={14} /></span><span className={`${s.ink} ${r.justMoved}`}>Hartley · aguardando resposta <span className={r.movedTag}>acabou de sair da sua fila</span></span></>
-            : <><span className={s.forest}>○</span><span className={s.ink}>Hartley · aguardando resposta</span></>)}
-          <span className={s.forest}>✓</span><span>{handledOvernight.length} concluídas durante a noite</span>
-          <span className={s.forest}>{refined() ? <Icon name="hourglass" size={14} /> : '○'}</span><span>{waitingOnSuppliers.length} aguardando fornecedores</span>
+          {left && <><span className={s.forest}><Icon name="hourglass" size={14} /></span><span className={`${s.ink} ${r.justMoved}`}>
+            Hartley · {sendLeft !== null ? `mensagem sai em ${sendLeft} s` : 'aguardando resposta'}
+            <span className={r.movedTag}>saiu da sua fila</span></span></>}
+          <span className={s.forest}><Icon name="check" size={14} /></span><span>{handledOvernight.length} concluídas durante a noite</span>
+          <span className={s.forest}><Icon name="hourglass" size={14} /></span><span>{waitingOnSuppliers.length} aguardando fornecedores</span>
         </div>
       </div>
-      <Link to={`?step=discover${V}`} className={s.railBack}>← Visão do turno</Link>
+      <Link to="?step=discover" className={s.railBack}>← Visão do turno</Link>
     </aside>
   );
 }
 
 function Deadline() {
   return (
-    <span className={s.hold}>Enviar até hoje {hhmm(hartley.actBy)} <span className={s.holdSub}>· pré-reserva vence {dayTime(hartley.expires!.at)}</span></span>
-  );
-}
-
-/* ─── Moment 2 · Intervene: the case ──────────────────────────────────────── */
-type SetParam = (p: Record<string, string | null>) => void;
-
-function CaseViewAtual({ note, profile, keep, setParam, text, setText, noteText, onSubmitNote }: {
-  note: boolean; profile: boolean; keep: string; setParam: SetParam;
-  text: string; setText: (v: string) => void; noteText: string; onSubmitNote: () => void;
-}) {
-  const [optA, optB] = boatOptions;
-  const rec = note ? recommendation.after : recommendation.before;
-
-  return (
-    <article className={s.case}>
-      <div className={s.caseTop}>
-        <span className={`t-label ${s.copper}`}>● Precisa de você</span>
-        <Deadline />
-      </div>
-      <h1 className={s.title}>Barco ao pôr do sol no domingo</h1>
-      <div className={s.guestLine}>
-        <span className={s.guest}>James &amp; Claire Hartley</span>
-        <span className={s.meta}>Chegam sex para 4 noites · segunda estadia ({hartleyProfile.previousStays[0].split(' · ')[0]})</span>
-      </div>
-      <p className={s.why}>
-        O barco privativo esgotou. A opção A cabe no orçamento que eles preferem, mas é compartilhada; a B é privativa,
-        mas passa {eur(optB.priceEur - budgetCapEur)} da preferência de até {eur(budgetCapEur)}.
-      </p>
-
-      <div className={s.stay}>
-        <span className="t-label">A estadia</span>
-        <span><span className={s.forest}>✓</span> Transfer sex 14:20</span>
-        <span><span className={s.forest}>✓</span> Jantar sáb 20:30</span>
-        <span><span className={s.forest}>○</span> Spa <span className={s.muted}>aguardando o fornecedor</span></span>
-        <span><span className={s.copper}>●</span> Barco dom <span className={s.muted}>este caso</span></span>
-        <details className={s.request}>
-          <summary>Pedido original</summary>
-          <blockquote>
-            <Underlined text={guestRequest} marks={relied} />
-            <footer className={s.meta}>E-mail de James Hartley, seg 16:02, em inglês. Sublinhado: o que a Aurelia usou.</footer>
-          </blockquote>
-        </details>
-      </div>
-
-      <div className={s.sectionHead}>
-        <span className={s.sectionTitle}>As alternativas</span>
-        <span className={s.meta}>Quem escolhe é o hóspede. Você decide como apresentar.</span>
-      </div>
-      <div className={s.options}>
-        {[optA, optB].map((o) => (
-          <div key={o.id} className={s.opt}>
-            <div className={s.optTop}>
-              <div>
-                <span className="t-label">Opção {o.id}</span>
-                <div className={s.optName}>{o.name}</div>
-              </div>
-              <div className={s.price}>{eur(o.priceEur)}</div>
-            </div>
-            <dl className={s.facts}>
-              <dt>Orçamento</dt><dd>{o.priceEur <= budgetCapEur ? `Dentro da preferência de ${eur(budgetCapEur)}` : `${eur(o.priceEur - budgetCapEur)} acima da preferência de ${eur(budgetCapEur)}`}</dd>
-              <dt>Privacidade</dt><dd>{o.isPrivate ? 'Privativo · só os dois' : 'Compartilhado · até 12 pessoas'}</dd>
-              <dt>Disponível</dt><dd>{o.holdUntil ? `Pré-reservado sem custo até ${dayTime(o.holdUntil)}` : 'Sim, sem pré-reserva'}</dd>
-              <dt>Para reservar</dt><dd className={s.b}>{o.requires}</dd>
-            </dl>
-          </div>
-        ))}
-      </div>
-
-      <div className={s.reason}>
-        <div className={s.reasonHead}>
-          <span className={`t-label ${s.forest}`}>Sugestão da Aurelia para a mensagem</span>
-          {note && <span className={s.updated}>Atualizada com a sua nota</span>}
-        </div>
-        <p className={s.reasonText}>
-          Apresentar as duas, começando pela B, porque pediram algo privativo e íntimo
-          {note ? <mark className={s.added}>, e domingo é o aniversário de 10 anos de casamento</mark> : null}.
-        </p>
-        <div className={s.based}>Com base em: {rec.basedOn.join(' · ')} · Você pode mudar a abordagem na mensagem.</div>
-      </div>
-
-      {note ? (
-        <div className={`${s.fact} ${s.enter}`}>
-          <div className={s.factTop}>
-            <span className="t-label">Adicionado por você · usado neste caso</span>
-            <button className={s.textBtn} onClick={() => setParam({ note: null, profile: null, tone: null })}>Remover</button>
-          </div>
-          <div className={s.factLine}><span className={s.b}>{anniversaryFact.label}</span> · {anniversaryFact.value}</div>
-          <div className={s.meta}>Fonte: sua nota · “{noteText}”</div>
-          <div className={s.changes}>
-            <div>
-              <span className="t-label">Muda</span>
-              <ul>
-                <li>O motivo da sugestão</li>
-                <li>O rascunho, se você quiser mencionar a data</li>
-                {profile && <li>As próximas estadias passam a saber</li>}
-              </ul>
-            </div>
-            <div>
-              <span className="t-label">Não muda</span>
-              <ul>{recommendation.doesNotChange.map((d) => <li key={d}>{d}</li>)}</ul>
-            </div>
-          </div>
-          <div className={s.save}>
-            {profile ? (
-              <span><span className={s.forest}>✓</span> Salvo no perfil dos Hartley, com você como fonte · <button className={s.textBtn} onClick={() => setParam({ profile: null })}>Desfazer</button></span>
-            ) : (
-              <>
-                <button className={s.btnSmall} onClick={() => setParam({ profile: '1' })}>Salvar no perfil dos Hartley</button>
-                <span className={s.meta}>Opcional. Fica para as próximas estadias e para toda a equipe.</span>
-              </>
-            )}
-          </div>
-        </div>
-      ) : (
-        <form className={s.teach} onSubmit={(ev) => { ev.preventDefault(); onSubmitNote(); }}>
-          <label htmlFor="know">Adicione o que você sabe</label>
-          <input id="know" className={s.input} value={text} onChange={(ev) => setText(ev.target.value)}
-            placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" />
-          <button className={s.btn} type="submit" disabled={!text.trim()}>Usar neste caso</button>
-          <span className={s.teachHint}>A Aurelia só sabe o que está no pedido e no perfil. Salvar no perfil é uma decisão à parte.</span>
-        </form>
-      )}
-
-      <div className={s.actions}>
-        <span className={s.consequence}>A seguir você revisa a mensagem. Nada é enviado até você enviar.</span>
-        <Link to={`?step=draft${keep}`} className={`${s.btn} ${s.btnPrimary}`}>Revisar mensagem</Link>
-      </div>
-    </article>
-  );
-}
-
-function Underlined({ text, marks }: { text: string; marks: string[] }) {
-  const re = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
-  return <>{text.split(re).map((part, i) => marks.includes(part) ? <u key={i}>{part}</u> : <Fragment key={i}>{part}</Fragment>)}</>;
-}
-
-/* ─── Moment 2 · Intervene: the message ───────────────────────────────────── */
-const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
-
-function Segmented<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: [T, string, boolean][]; onChange: (v: T) => void;
-}) {
-  return (
-    <div className={s.approachRow} role="radiogroup" aria-label={label}>
-      <span className={s.approachLabel}>{label}</span>
-      <div className={s.segmented}>
-        {options.map(([v, text, suggested]) => (
-          <button key={v} type="button" role="radio" aria-checked={value === v}
-            className={`${s.seg} ${value === v ? s.segOn : ''}`} onClick={() => onChange(v)}>
-            {text}{suggested && <span className={s.segHint}>sugestão da Aurelia</span>}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Paragraph({ p, edit, onEdit, onRevert }: {
-  p: DraftParagraph; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const current = flat(p);
-  const isEdited = !!edit && edit.text !== edit.base;
-  const value = isEdited ? edit!.text : current;
-  // Sofia's words win, but if Aurelia's text changed underneath (new approach), say so and offer the new one.
-  const stale = isEdited && edit!.base !== current;
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = '0px';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [editing, value]);
-
-  return (
-    <div className={`${s.paraWrap} ${refined() ? r.paraR : ''} ${isB() ? r.paraB : ''} ${isEdited ? r.paraEdited : ''}`} id={`para-${p.id}`}>
-      {editing ? (
-        <textarea ref={ref} className={s.para} value={value} autoFocus aria-label="Editar parágrafo"
-          onChange={(ev) => onEdit(ev.target.value)} onBlur={() => setEditing(false)}
-          onKeyDown={(ev) => { if (ev.key === 'Escape') (ev.target as HTMLTextAreaElement).blur(); }} />
-      ) : (
-        <div className={s.paraText} role="button" tabIndex={0} aria-label="Editar este parágrafo"
-          onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); setEditing(true); } }}>
-          {isEdited ? edit!.text : p.parts.map((x, j) => x.added ? <mark key={j} className={s.added}>{x.text}</mark> : <Fragment key={j}>{x.text}</Fragment>)}
-          {refined() ? <span className={r.editCue} aria-hidden><Icon name="pencil" size={14} /></span> : <span className={s.editCue} aria-hidden>Editar</span>}
-        </div>
-      )}
-      {isEdited && !editing && (stale
-        ? <span className={s.paraNote}><span className={s.copper}>Sua edição é anterior à nova abordagem</span> · <button className={s.textBtn} onClick={onRevert}>Usar o texto novo da Aurelia</button></span>
-        : <span className={s.paraNote}>{refined() && <Icon name="user" size={12} className={r.inlineIcon} />}Editado por você · <button className={s.textBtn} onClick={onRevert}>Voltar ao texto da Aurelia</button></span>)}
-    </div>
-  );
-}
-
-function DraftViewAtual({ note, tone, lead, keep, setParam, onSend, edits, setEdits }: {
-  note: boolean; tone: Tone; lead: Lead; keep: string; setParam: SetParam; onSend: () => void;
-  edits: Record<string, Edit>; setEdits: (e: Record<string, Edit>) => void;
-}) {
-  const paragraphs = buildDraft({ note, tone, lead });
-  const edited = (p: DraftParagraph) => !!edits[p.id] && edits[p.id].text !== edits[p.id].base;
-  const reduce = useReducedMotion();
-  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !edited(p));
-  // Same signal as the paragraph note, repeated next to Send so it can't be missed from the bottom of the page.
-  const stale = paragraphs.filter((p) => edited(p) && edits[p.id].base !== flat(p));
-  const reviewStale = () => {
-    const el = document.getElementById(`para-${stale[0].id}`);
-    el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    el?.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true });
-  };
-
-  return (
-    <article className={s.case}>
-      <div className={s.caseTop}>
-        <span className={`t-label ${s.copper}`}>● Precisa de você · revisar e enviar</span>
-        <Deadline />
-      </div>
-      <h1 className={s.title}>Mensagem para os Hartley</h1>
-      <div className={s.meta}>Rascunho da Aurelia · em inglês, o idioma dos hóspedes · só você envia</div>
-
-      <div className={s.approach}>
-        <Segmented<Lead> label="Começar por" value={lead} onChange={(v) => setParam({ lead: v === 'B' ? null : v })}
-          options={[['B', 'B · privativo, €1.400', true], ['A', 'A · compartilhado, €700', false]]} />
-        {note && (
-          <Segmented<Tone> label="Aniversário" value={tone} onChange={(v) => setParam({ tone: v === 'mention' ? null : v })}
-            options={[['mention', 'Mencionar', true], ['surprise', 'Guardar como surpresa', false]]} />
-        )}
-      </div>
-
-      <div className={s.mail}>
-        <div className={s.mailHead}>
-          <span className={s.muted}>Para</span><span>{draft.to} · e-mail</span>
-          <span className={s.muted}>Assunto</span><span>{draft.subject}</span>
-        </div>
-        <div className={s.mailBody}>
-          <div className={s.mailHint}>
-            Clique em qualquer parágrafo para editar.
-            {aureliaChanged && <> <mark className={s.added}>Destacado</mark>: o que a Aurelia escreveu a partir da sua nota.</>}
-          </div>
-          {paragraphs.map((p) => (
-            <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.32, ease: [0.2, 0.7, 0.2, 1] }}>
-              <Paragraph p={p} edit={edits[p.id]}
-                onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p) } })}
-                onRevert={() => { const n = { ...edits }; delete n[p.id]; setEdits(n); }} />
-            </motion.div>
-          ))}
-        </div>
-      </div>
-
-      {note && tone === 'surprise' && (
-        <div className={s.internal}>
-          <span className="t-label">Interno · não vai para o hóspede</span>
-          <div>{draft.surpriseNote}</div>
-        </div>
-      )}
-
-      <div className={s.actions}>
-        <Link to={`?step=case${keep}`} className={s.btnGhost}>← Voltar ao caso</Link>
-        <span className={s.consequence}>
-          {stale.length > 0 && (
-            <span className={s.staleLine}>
-              <span className={s.copper}>{stale.length === 1 ? 'Uma edição sua é anterior' : `${stale.length} edições suas são anteriores`} à nova abordagem</span> · <button className={s.textBtn} onClick={reviewStale}>Revisar</button>
-            </span>
-          )}
-          {draft.sendConsequence}
-        </span>
-        <button className={`${s.btn} ${s.btnPrimary}`} onClick={onSend}>Enviar para James Hartley</button>
-      </div>
-    </article>
-  );
-}
-
-/* ─── Moment 3 · Continue ─────────────────────────────────────────────────── */
-function PlanViewAtual({ note, profile }: { note: boolean; profile: boolean }) {
-  const [mine, setMine] = useState(false);
-  return (
-    <article className={s.case}>
-      <div className={s.caseTop}>
-        <span className={`t-label ${s.forest}`}>○ A Aurelia está cuidando · aguardando os Hartley</span>
-        <span className={s.meta}>Mensagem enviada ter 09:24</span>
-      </div>
-      <h1 className={s.title}>Barco ao pôr do sol no domingo</h1>
-      <div className={s.guestLine}><span className={s.guest}>James &amp; Claire Hartley</span></div>
-
-      {mine && (
-        <div className={s.banner}>
-          <span>Você assumiu os Hartley. A Aurelia para de agir neste caso e só prepara rascunhos até você devolver.</span>
-          <button className={s.textBtn} onClick={() => setMine(false)}>Devolver para a Aurelia</button>
-        </div>
-      )}
-
-      <dl className={`${s.status} ${mine ? s.dim : ''}`}>
-        <dt>Pendente</dt>
-        <dd>
-          <ul className={s.plain}>
-            {pending.map((p) => <li key={p.what}>{p.what} <span className={s.muted}>· {p.detail}</span></li>)}
-          </ul>
-        </dd>
-        <dt>A Aurelia está</dt>
-        <dd>{aureliaDoing}</dd>
-        <dt>Você volta a agir</dt>
-        <dd>
-          <ul className={s.callbacks}>
-            {callbacks.map((c) => (
-              <li key={c.when} className={c.decide ? s.cbDecide : undefined}>
-                <span className={c.decide ? s.cbTagDecide : s.cbTag}>{c.decide ? 'Para decidir' : 'Só para enviar'}</span>
-                <span><span className={s.b}>{c.when}.</span> {c.then}</span>
-              </li>
-            ))}
-          </ul>
-        </dd>
-      </dl>
-
-      <details className={s.detail}>
-        <summary>Ver o plano detalhado da Aurelia</summary>
-        <div className={s.planList}>
-          {plan.map((p) => (
-            <section key={p.id} className={s.planItem}>
-              <div className={s.planHead}><span className={s.b}>{p.title}</span><span className={s.meta}>{p.waitingOn}</span></div>
-              <dl className={s.branches}>
-                {p.branches.map((b) => <Fragment key={b.when}><dt>{b.when}</dt><dd>{b.then}</dd></Fragment>)}
-              </dl>
-            </section>
-          ))}
-        </div>
-      </details>
-
-      <div className={s.footRows}>
-        <div><span className={s.forest}>✓</span> Já confirmados, nada a fazer · Transfer sex 14:20 · Jantar sáb 20:30</div>
-        {note && (profile
-          ? <div><span className={s.forest}>✓</span> Salvo no perfil · Aniversário de 10 anos no domingo, informado por você</div>
-          : <div><span className={s.muted}>○</span> Aniversário usado só neste caso, não salvo no perfil</div>)}
-      </div>
-
-      <div className={s.actions}>
-        <span className={s.consequence}>Vale só para os Hartley. O resto do seu turno não muda.</span>
-        <button className={s.btn} onClick={() => setMine(!mine)}>{mine ? 'Devolver para a Aurelia' : 'Assumir este caso'}</button>
-      </div>
-    </article>
-  );
-}
-
-/* ─── Refinement directions A and B (comparison branch) ───────────────────── */
-// Same content, rules and autonomy as the current moments. What changes is how the interface
-// separates: needs-you, Aurelia acting, recommendation, constraint, available action, guest
-// authorization, what already happened and what happens next.
-
-function DeadlineR() {
-  return (
-    <span className={`${r.deadline} ${isB() ? r.deadlineB : ''}`}>
+    <span className={`${r.deadline} ${r.deadlineB}`}>
       <Icon name="clock" size={14} />
-      <span>Enviar até hoje <b>{hhmm(hartley.actBy)}</b>{isB() && <> · {relDue(hartley.actBy)}</>}</span>
+      <span>Enviar até hoje <b>{hhmm(hartley.actBy)}</b> · {relDue(hartley.actBy)}</span>
       <span className={s.holdSub}>· pré-reserva vence {dayTime(hartley.expires!.at)}</span>
     </span>
   );
@@ -654,95 +247,39 @@ function DeadlineR() {
 function Cond({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
     <span className={`${r.cond} ${ok ? r.condOk : r.condBad}`}>
-      <Icon name={ok ? 'check' : 'x'} size={14} label={ok ? 'atende' : 'não atende'} />
-      <span>{children}</span>
+      <Icon name={ok ? 'check' : 'x'} size={14} />
+      <span><span className={r.srOnly}>{ok ? 'Atende: ' : 'Não atende: '}</span>{children}</span>
     </span>
   );
 }
 
-function PendingNote({ show, onUse }: { show: boolean; onUse: () => void }) {
-  if (!show) return null;
+// An alert Sofia must resolve. Never colour alone: icon + a sentence that names the consequence + actions.
+function Alert({ id, children, actions }: { id?: string; children: ReactNode; actions: ReactNode }) {
   return (
-    <span className={r.pendingNote} role="status">
-      <Icon name="alert" size={14} /> Sua nota ainda não foi usada: a mensagem vai sem ela. <button className={s.textBtn} onClick={onUse}>Usar a nota</button>
-    </span>
+    <div className={r.alert} role="alert" id={id} tabIndex={-1}>
+      <Icon name="alert" size={16} />
+      <div className={r.alertText}>{children}</div>
+      <div className={r.alertActions}>{actions}</div>
+    </div>
   );
 }
 
-function CaseViewRefined({ note, profile, keep, setParam, text, setText, noteText, onSubmitNote }: {
+/* ─── Moment 2 · Intervene: the case ──────────────────────────────────────── */
+type SetParam = (p: Record<string, string | null>) => void;
+
+function CaseView({ note, profile, keep, setParam, text, setText, noteText, onSubmitNote, onDiscardNote }: {
   note: boolean; profile: boolean; keep: string; setParam: SetParam;
-  text: string; setText: (v: string) => void; noteText: string; onSubmitNote: () => void;
+  text: string; setText: (v: string) => void; noteText: string; onSubmitNote: () => void; onDiscardNote: () => void;
 }) {
   const [optA, optB] = boatOptions;
   const rec = note ? recommendation.after : recommendation.before;
   const pendingNote = !note && text.trim().length > 0;
 
-  const suggestion = (
-    <div className={`${s.reason} ${isB() ? r.reasonB : r.reasonA}`}>
-      <div className={s.reasonHead}>
-        <span className={`t-label ${s.forest} ${r.withIcon}`}>{isB() && <span className={r.aureliaMark}><Icon name="spark" size={12} /></span>}Sugestão da Aurelia · como apresentar</span>
-        {note && <span className={s.updated}>Atualizada com a sua nota</span>}
-      </div>
-      <p className={s.reasonText}>
-        Apresentar as duas, começando pela B, porque pediram algo privativo e íntimo
-        {note ? <mark className={s.added}>, e domingo é o aniversário de 10 anos de casamento</mark> : null}.
-      </p>
-      <div className={s.based}>
-        {isB()
-          ? <span className={r.basedRow}>Com base em {rec.basedOn.map((b) => <span key={b} className={r.sourceChip}>{b === 'Nota da Sofia' && <Icon name="user" size={12} />}{b}</span>)}<span className={r.basedHint}>Você aceita ou muda isso no próximo passo, vendo a mensagem.</span></span>
-          : <>Com base em: {rec.basedOn.join(' · ')} · Você aceita ou muda a abordagem no próximo passo.</>}
-      </div>
-    </div>
-  );
-
-  const human = note ? (
-    <div className={`${s.fact} ${s.enter} ${isB() ? r.factB : r.factA}`}>
-      <div className={s.factTop}>
-        <span className={`t-label ${r.withIcon}`}>{isB() ? <span className={r.avatar}>SM</span> : <Icon name="user" size={12} />}Adicionado por você · usado neste caso</span>
-        <button className={s.textBtn} onClick={() => setParam({ note: null, profile: null, tone: null })}>Remover</button>
-      </div>
-      <div className={s.factLine}><span className={s.b}>{anniversaryFact.label}</span> · {anniversaryFact.value}</div>
-      <div className={s.meta}>Fonte: sua nota · “{noteText}”</div>
-      <div className={s.changes}>
-        <div>
-          <span className="t-label">Muda</span>
-          <ul className={r.changeList}>
-            <li><Icon name="pencil" size={12} />O motivo da sugestão</li>
-            <li><Icon name="pencil" size={12} />O rascunho, se você quiser mencionar a data</li>
-            {profile && <li><Icon name="pencil" size={12} />As próximas estadias passam a saber</li>}
-          </ul>
-        </div>
-        <div>
-          <span className="t-label">Não muda</span>
-          <ul className={`${r.changeList} ${r.keepList}`}>{recommendation.doesNotChange.map((d) => <li key={d}><Icon name="lock" size={12} />{d}</li>)}</ul>
-        </div>
-      </div>
-      <div className={s.save}>
-        {profile ? (
-          <span><span className={s.forest}>✓</span> Salvo no perfil dos Hartley, com você como fonte · <button className={s.textBtn} onClick={() => setParam({ profile: null })}>Desfazer</button></span>
-        ) : (
-          <>
-            <button className={s.btnSmall} onClick={() => setParam({ profile: '1' })}>Salvar no perfil dos Hartley</button>
-            <span className={s.meta}>Opcional. Fica para as próximas estadias e para toda a equipe.</span>
-          </>
-        )}
-      </div>
-    </div>
-  ) : (
-    <form className={`${s.teach} ${isB() ? r.teachB : r.teachA}`} onSubmit={(ev) => { ev.preventDefault(); onSubmitNote(); }}>
-      <label htmlFor="know" className={r.withIcon}>{isB() && <span className={r.avatar}>SM</span>}Adicione o que você sabe</label>
-      <input id="know" className={s.input} value={text} onChange={(ev) => setText(ev.target.value)}
-        placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" />
-      <button className={`${s.btn} ${text.trim() ? r.btnReady : ''}`} type="submit" disabled={!text.trim()}>Usar neste caso</button>
-      <span className={s.teachHint}>Opcional. A Aurelia só sabe o que está no pedido e no perfil. Salvar no perfil é uma decisão à parte.</span>
-    </form>
-  );
-
   return (
-    <article className={`${s.case} ${isB() ? r.caseB : ''}`}>
+    <article className={`${s.case} ${r.caseB}`}>
       <div className={s.caseTop}>
         <span className={`t-label ${s.copper}`}>● Precisa de você</span>
-        <DeadlineR />
+        <Deadline />
       </div>
       <h1 className={s.title}>Barco ao pôr do sol no domingo</h1>
       <div className={s.guestLine}>
@@ -771,105 +308,181 @@ function CaseViewRefined({ note, profile, keep, setParam, text, setText, noteTex
 
       <div className={s.sectionHead}>
         <span className={s.sectionTitle}>As alternativas</span>
-        <span className={`${s.meta} ${r.withIcon}`}><Icon name="user" size={12} /> Quem escolhe é o hóspede. Você decide como apresentar.</span>
+        <span className={`${s.meta} ${r.withIcon}`}><Icon name="user" size={12} /> Quem escolhe o passeio é o hóspede. Você decide como apresentar.</span>
       </div>
 
-      {isB() ? (
-        <div className={r.compare} role="table" aria-label="Comparação das alternativas com as condições do pedido">
-          <div className={r.cmpHead} role="row">
-            <span className={r.cmpCorner} role="columnheader">O que pediram</span>
-            {[optA, optB].map((o) => (
-              <span key={o.id} className={`${r.cmpOpt} ${o.id === 'B' ? r.cmpRec : ''}`} role="columnheader">
-                <span className={r.cmpOptTop}>
-                  <span className="t-label">Opção {o.id}</span>
-                  {o.id === 'B' && <span className={r.recTag}><Icon name="spark" size={12} /> Aurelia sugere começar por esta</span>}
-                </span>
-                <span className={r.cmpName}>{o.name}</span>
-                <span className={s.price}>{eur(o.priceEur)}</span>
-              </span>
-            ))}
+      <div className={r.compare} role="table" aria-label="Alternativas comparadas com as condições do pedido">
+        <div className={r.cmpHead} role="row">
+          <span className={r.cmpCorner} role="columnheader">O que pediram</span>
+          {[optA, optB].map((o) => (
+            <span key={o.id} className={r.cmpOpt} role="columnheader">
+              <span className="t-label">Opção {o.id}</span>
+              <span className={r.cmpName}>{o.name}</span>
+              <span className={s.price}>{eur(o.priceEur)}</span>
+            </span>
+          ))}
+        </div>
+        <div className={r.cmpRow} role="row">
+          <span className={r.cmpCond} role="rowheader">Privativo<span className={s.meta}>“private”, “intimate”</span></span>
+          <span role="cell"><Cond ok={false}>Compartilhado · até 12 pessoas</Cond></span>
+          <span role="cell"><Cond ok>Só os dois</Cond></span>
+        </div>
+        <div className={r.cmpRow} role="row">
+          <span className={r.cmpCond} role="rowheader">Até {eur(budgetCapEur)}<span className={s.meta}>preferência, não limite</span></span>
+          <span role="cell"><Cond ok>Dentro da preferência</Cond></span>
+          <span role="cell"><Cond ok={false}>{eur(optB.priceEur - budgetCapEur)} acima</Cond></span>
+        </div>
+        <div className={r.cmpRow} role="row">
+          <span className={r.cmpCond} role="rowheader">Disponível</span>
+          <span role="cell"><Cond ok>Sim, sem pré-reserva</Cond></span>
+          <span role="cell"><span className={`${r.cond} ${r.condOk}`}><Icon name="clock" size={14} /><span>Pré-reservado sem custo até {dayTime(optB.holdUntil!)}</span></span></span>
+        </div>
+        <div className={`${r.cmpRow} ${r.cmpLock}`} role="row">
+          <span className={r.cmpCond} role="rowheader"><span className={r.withIcon}><Icon name="lock" size={14} /> Depende do hóspede</span><span className={r.lockSub}>Nada é reservado antes disso</span></span>
+          <span role="cell" className={r.lockCell}><span className={r.reqConfirm}>Confirmação</span><span>Uma resposta curta aceitando o barco compartilhado</span></span>
+          <span role="cell" className={r.lockCell}><span className={r.reqAuth}><Icon name="lock" size={12} /> Autorização expressa</span><span>Por escrito, aceitando os {eur(optB.priceEur)}, {eur(optB.priceEur - budgetCapEur)} acima da preferência</span></span>
+        </div>
+        <div className={`${r.cmpRow} ${r.cmpMsg}`} role="row">
+          <span className={r.cmpCond} role="rowheader"><span className={r.withIcon}><Icon name="spark" size={14} /> Na mensagem</span><span className={r.msgSub}>Sugestão da Aurelia: ordem, não escolha</span></span>
+          <span role="cell" className={r.msgCell}><span className={r.orderNum}>2º</span> Apresentar depois</span>
+          <span role="cell" className={r.msgCell}><span className={r.orderNum}>1º</span> Apresentar primeiro</span>
+        </div>
+      </div>
+
+      {note ? (
+        <div className={`${s.fact} ${s.enter} ${r.factB}`}>
+          <div className={s.factTop}>
+            <span className={`t-label ${r.withIcon}`}><span className={r.avatar}>SM</span>Adicionado por você · usado neste caso</span>
+            <button className={s.textBtn} onClick={() => setParam({ note: null, profile: null, tone: null })}>Remover</button>
           </div>
-          <div className={r.cmpRow} role="row">
-            <span className={r.cmpCond} role="rowheader">Privativo<span className={s.meta}>“private”, “intimate”</span></span>
-            <span role="cell"><Cond ok={false}>Compartilhado · até 12 pessoas</Cond></span>
-            <span role="cell"><Cond ok>Só os dois</Cond></span>
+          <div className={s.factLine}><span className={s.b}>{anniversaryFact.label}</span> · {anniversaryFact.value}</div>
+          <div className={s.meta}>Fonte: sua nota · “{noteText}”</div>
+          <div className={s.changes}>
+            <div>
+              <span className="t-label">Muda</span>
+              <ul className={r.changeList}>
+                <li><Icon name="pencil" size={12} />O motivo da sugestão</li>
+                <li><Icon name="pencil" size={12} />O rascunho, se você quiser mencionar a data</li>
+                {profile && <li><Icon name="pencil" size={12} />As próximas estadias passam a saber</li>}
+              </ul>
+            </div>
+            <div>
+              <span className="t-label">Não muda</span>
+              <ul className={`${r.changeList} ${r.keepList}`}>{recommendation.doesNotChange.map((d) => <li key={d}><Icon name="lock" size={12} />{d}</li>)}</ul>
+            </div>
           </div>
-          <div className={r.cmpRow} role="row">
-            <span className={r.cmpCond} role="rowheader">Até {eur(budgetCapEur)}<span className={s.meta}>preferência, não limite</span></span>
-            <span role="cell"><Cond ok>Dentro da preferência</Cond></span>
-            <span role="cell"><Cond ok={false}>{eur(optB.priceEur - budgetCapEur)} acima</Cond></span>
-          </div>
-          <div className={r.cmpRow} role="row">
-            <span className={r.cmpCond} role="rowheader">Disponível</span>
-            <span role="cell"><Cond ok>Sim, sem pré-reserva</Cond></span>
-            <span role="cell"><span className={`${r.cond} ${r.condOk}`}><Icon name="clock" size={14} /><span>Pré-reservado sem custo até {dayTime(optB.holdUntil!)}</span></span></span>
-          </div>
-          <div className={`${r.cmpRow} ${r.cmpLock}`} role="row">
-            <span className={r.cmpCond} role="rowheader"><span className={r.withIcon}><Icon name="lock" size={14} /> Depende do hóspede</span><span className={s.meta}>nada é reservado sem isso</span></span>
-            <span role="cell">Confirmar um barco compartilhado</span>
-            <span role="cell">Autorizar os {eur(optB.priceEur)} por escrito</span>
+          <div className={s.save}>
+            {profile ? (
+              <span className={r.withIcon}><Icon name="check" size={14} className={s.forest} /> Salvo no perfil dos Hartley, com você como fonte · <button className={s.textBtn} onClick={() => setParam({ profile: null })}>Desfazer</button></span>
+            ) : (
+              <>
+                <button className={s.btnSmall} onClick={() => setParam({ profile: '1' })}>Salvar no perfil dos Hartley</button>
+                <span className={s.meta}>Opcional. Fica para as próximas estadias e para toda a equipe.</span>
+              </>
+            )}
           </div>
         </div>
       ) : (
-        <div className={s.options}>
-          {[optA, optB].map((o) => (
-            <div key={o.id} className={`${s.opt} ${r.optA}`}>
-              <div className={s.optTop}>
-                <div>
-                  <span className={r.optLabelRow}><span className="t-label">Opção {o.id}</span>{o.id === 'B' && <span className={r.recTagA}>Sugestão: começar por esta</span>}</span>
-                  <div className={s.optName}>{o.name}</div>
-                </div>
-                <div className={s.price}>{eur(o.priceEur)}</div>
-              </div>
-              <dl className={s.facts}>
-                <dt>Orçamento</dt><dd><Cond ok={o.priceEur <= budgetCapEur}>{o.priceEur <= budgetCapEur ? `Dentro da preferência de ${eur(budgetCapEur)}` : `${eur(o.priceEur - budgetCapEur)} acima da preferência de ${eur(budgetCapEur)}`}</Cond></dd>
-                <dt>Privacidade</dt><dd><Cond ok={o.isPrivate}>{o.isPrivate ? 'Privativo · só os dois' : 'Compartilhado · até 12 pessoas'}</Cond></dd>
-                <dt>Disponível</dt><dd><span className={`${r.cond} ${r.condOk}`}><Icon name={o.holdUntil ? 'clock' : 'check'} size={14} /><span>{o.holdUntil ? `Pré-reservado sem custo até ${dayTime(o.holdUntil)}` : 'Sim, sem pré-reserva'}</span></span></dd>
-                <dt>Para reservar</dt><dd className={r.lockFact}><Icon name="lock" size={14} /><span>{o.requires}</span></dd>
-              </dl>
-            </div>
-          ))}
-        </div>
+        <form className={`${s.teach} ${r.teachB} ${pendingNote ? r.teachPending : ''}`} onSubmit={(ev) => { ev.preventDefault(); onSubmitNote(); }}>
+          <label htmlFor="know" className={r.withIcon}><span className={r.avatar}>SM</span>Adicione o que você sabe</label>
+          <input id="know" className={s.input} value={text} onChange={(ev) => setText(ev.target.value)}
+            placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" />
+          <button className={`${s.btn} ${text.trim() ? r.btnReady : ''}`} type="submit" disabled={!text.trim()}>Usar neste caso</button>
+          <span className={s.teachHint}>Opcional. A Aurelia só sabe o que está no pedido e no perfil. Salvar no perfil é uma decisão à parte.</span>
+        </form>
       )}
 
-      {isB() ? <>{human}{suggestion}</> : <>{suggestion}{human}</>}
+      <div className={`${s.reason} ${r.reasonB}`}>
+        <div className={s.reasonHead}>
+          <span className={`t-label ${s.forest} ${r.withIcon}`}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>Sugestão da Aurelia · como apresentar</span>
+          {note && <span className={s.updated}>Atualizada com a sua nota</span>}
+        </div>
+        <p className={s.reasonText}>
+          Apresentar as duas, começando pela B, porque pediram algo privativo e íntimo
+          {note ? <mark className={s.added}>, e domingo é o aniversário de 10 anos de casamento</mark> : null}.
+        </p>
+        <div className={s.based}>
+          <span className={r.basedRow}>Com base em {rec.basedOn.map((b) => <span key={b} className={r.sourceChip}>{b === 'Nota da Sofia' && <Icon name="user" size={12} />}{b}</span>)}<span className={r.basedHint}>Você aceita ou muda isso no próximo passo, vendo a mensagem.</span></span>
+        </div>
+      </div>
 
-      <div className={`${s.actions} ${isB() ? r.actionsB : ''}`}>
-        <span className={s.consequence}>
-          <PendingNote show={pendingNote} onUse={onSubmitNote} />
-          A seguir você revisa a mensagem. Nada é enviado até você enviar.
-        </span>
+      <div className={`${s.actions} ${r.actionsB}`}>
+        {pendingNote ? (
+          <Alert id="pending-note" actions={<>
+            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={onSubmitNote}>Usar a nota</button>
+            <button className={s.textBtn} onClick={onDiscardNote}>Descartar a nota</button>
+          </>}>
+            <b>Sua nota ainda não foi usada.</b> Se seguir agora, a mensagem é escrita sem ela. O texto continua guardado no campo acima até você decidir.
+          </Alert>
+        ) : <span className={s.consequence}>A seguir você revisa a mensagem. Nada é enviado até você enviar.</span>}
         <Link to={`?step=draft${keep}`} className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`}>Revisar mensagem <Icon name="chevron" size={14} /></Link>
       </div>
     </article>
   );
 }
 
-function Choice<T extends string>({ label, value, options, onChange, stacked }: {
-  label: string; value: T; options: [T, string, boolean, string?][]; onChange: (v: T) => void; stacked?: boolean;
+function Underlined({ text, marks }: { text: string; marks: string[] }) {
+  const re = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
+  return <>{text.split(re).map((part, i) => marks.includes(part) ? <u key={i}>{part}</u> : <Fragment key={i}>{part}</Fragment>)}</>;
+}
+
+/* ─── Moment 2 · Intervene: the message ───────────────────────────────────── */
+const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
+const isEdited = (e?: Edit) => !!e && e.text !== e.base;
+const isStale = (e: Edit | undefined, p: DraftParagraph) => isEdited(e) && e!.base !== flat(p) && !e!.kept;
+
+function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, surpriseConflict }: {
+  p: DraftParagraph; n: number; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void; onKeep: () => void; surpriseConflict: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const current = flat(p);
+  const edited = isEdited(edit);
+  const value = edited ? edit!.text : current;
+  // Sofia's words win, but if Aurelia's text changed underneath (new approach), say so and let her decide.
+  const stale = isStale(edit, p);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [editing, value]);
+
+  return (
+    <div className={`${s.paraWrap} ${r.paraR} ${r.paraB} ${edited ? r.paraEdited : ''} ${surpriseConflict && stale ? r.paraConflict : ''}`} id={`para-${p.id}`}>
+      {editing ? (
+        <textarea ref={ref} className={s.para} value={value} autoFocus aria-label={`Editar o ${ORDINAL[n]} parágrafo`}
+          onChange={(ev) => onEdit(ev.target.value)} onBlur={() => setEditing(false)}
+          onKeyDown={(ev) => { if (ev.key === 'Escape') (ev.target as HTMLTextAreaElement).blur(); }} />
+      ) : (
+        <div className={s.paraText} role="button" tabIndex={0} aria-label={`Editar o ${ORDINAL[n]} parágrafo`}
+          onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); setEditing(true); } }}>
+          {edited ? edit!.text : p.parts.map((x, j) => x.added ? <mark key={j} className={s.added}>{x.text}</mark> : <Fragment key={j}>{x.text}</Fragment>)}
+          <span className={r.editCue} aria-hidden><Icon name="pencil" size={14} /></span>
+        </div>
+      )}
+      {edited && !editing && (stale
+        ? <span className={`${s.paraNote} ${r.paraNoteAlert}`}><Icon name="alert" size={12} /> {surpriseConflict ? 'Sua edição foi feita quando a mensagem citava o aniversário' : 'Sua edição é anterior à nova abordagem'} · <button className={s.textBtn} onClick={onRevert}>Usar o texto da Aurelia</button> · <button className={s.textBtn} onClick={onKeep}>Manter minha edição</button></span>
+        : <span className={s.paraNote}><Icon name="user" size={12} className={r.inlineIcon} />{edit!.kept ? 'Editado e mantido por você' : 'Editado por você'} · <button className={s.textBtn} onClick={onRevert}>Voltar ao texto da Aurelia</button></span>)}
+    </div>
+  );
+}
+
+function Choice<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: [T, string, boolean, string][]; onChange: (v: T) => void;
 }) {
   return (
-    <div className={stacked ? r.choiceStack : s.approachRow} role="radiogroup" aria-label={label}>
-      <span className={stacked ? `t-label ${r.choiceLabel}` : s.approachLabel}>{label}</span>
-      <div className={stacked ? r.choiceList : `${s.segmented} ${r.segA}`}>
+    <div className={r.choiceStack} role="radiogroup" aria-label={label}>
+      <span className={`t-label ${r.choiceLabel}`}>{label}</span>
+      <div className={r.choiceList}>
         {options.map(([v, text, suggested, effect]) => (
           <button key={v} type="button" role="radio" aria-checked={value === v}
-            className={stacked ? `${r.choiceOpt} ${value === v ? r.choiceOn : ''}` : `${s.seg} ${r.segOptA} ${value === v ? r.segOnA : ''}`} onClick={() => onChange(v)}>
-            {stacked ? (
-              <>
-                <span className={r.radio} aria-hidden />
-                <span className={r.choiceText}>
-                  <span className={r.choiceMain}>{text}</span>
-                  {effect && <span className={r.choiceEffect}>{effect}</span>}
-                </span>
-                {suggested && <span className={r.recTagSmall}><Icon name="spark" size={12} /> sugestão</span>}
-              </>
-            ) : (
-              <>
-                {value === v && <Icon name="check" size={14} />}
-                {text}{suggested && <span className={r.segHintA}><Icon name="spark" size={12} /> sugestão da Aurelia</span>}
-              </>
-            )}
+            className={`${r.choiceOpt} ${value === v ? r.choiceOn : ''}`} onClick={() => onChange(v)}>
+            <span className={r.radio} aria-hidden />
+            <span className={r.choiceText}>
+              <span className={r.choiceTop}><span className={r.choiceMain}>{text}</span>{suggested && <span className={r.recTagSmall}><Icon name="spark" size={12} /> sugestão</span>}</span>
+              <span className={r.choiceEffect}>{effect}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -877,141 +490,188 @@ function Choice<T extends string>({ label, value, options, onChange, stacked }: 
   );
 }
 
-function DraftViewRefined({ note, tone, lead, keep, setParam, onSend, edits, setEdits }: {
+function DraftView({ note, tone, lead, keep, setParam, onSend, edits, setEdits, pendingNote, onUseNote, onDiscardNote }: {
   note: boolean; tone: Tone; lead: Lead; keep: string; setParam: SetParam; onSend: () => void;
   edits: Record<string, Edit>; setEdits: (e: Record<string, Edit>) => void;
+  pendingNote: string; onUseNote: () => void; onDiscardNote: () => void;
 }) {
   const paragraphs = buildDraft({ note, tone, lead });
-  const edited = (p: DraftParagraph) => !!edits[p.id] && edits[p.id].text !== edits[p.id].base;
   const reduce = useReducedMotion();
-  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !edited(p));
-  const stale = paragraphs.filter((p) => edited(p) && edits[p.id].base !== flat(p));
-  const nEdited = paragraphs.filter(edited).length;
-  const reviewStale = () => {
-    const el = document.getElementById(`para-${stale[0].id}`);
+  const barRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const [blocked, setBlocked] = useState(false);
+  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !isEdited(edits[p.id]));
+  const surprise = note && tone === 'surprise';
+  const stale = paragraphs.filter((p) => isStale(edits[p.id], p));
+  // Known divergence: Sofia chose the surprise, but kept or left a paragraph she wrote from the version that
+  // cited the anniversary. The prototype knows where her text came from; it does not read what she wrote.
+  const conflicts = surprise ? paragraphs.filter((p) => isEdited(edits[p.id]) && edits[p.id].fromMention) : [];
+  const openConflicts = conflicts.filter((p) => !edits[p.id].kept);
+  const keptConflicts = conflicts.filter((p) => edits[p.id].kept);
+  const otherStale = stale.filter((p) => !openConflicts.includes(p));
+  const nEdited = paragraphs.filter((p) => isEdited(edits[p.id])).length;
+  const unresolved = openConflicts.length + otherStale.length + (pendingNote ? 1 : 0);
+  const posOf = (p: DraftParagraph) => ORDINAL[paragraphs.indexOf(p)];
+
+  // The bar's height is published as a CSS variable (scroll padding), and the approach panel is capped so its
+  // bottom always ends above the bar, stuck or not, alerts or not. Its own content scrolls if it must.
+  useLayoutEffect(() => {
+    const bar = barRef.current, panel = panelRef.current;
+    if (!bar) return;
+    const fit = () => {
+      document.documentElement.style.setProperty('--send-bar-h', `${bar.offsetHeight}px`);
+      if (!panel) return;
+      panel.style.maxHeight = `${Math.max(160, bar.getBoundingClientRect().top - Math.max(panel.getBoundingClientRect().top, 16) - 16)}px`;
+      const f = document.activeElement as HTMLElement | null;
+      if (f && panel.contains(f)) {
+        const pr = panel.getBoundingClientRect(), fr = f.getBoundingClientRect();
+        if (fr.bottom > pr.bottom) panel.scrollTop += fr.bottom - pr.bottom + 12;
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(bar);
+    window.addEventListener('scroll', fit, { passive: true });
+    window.addEventListener('resize', fit);
+    return () => { ro.disconnect(); window.removeEventListener('scroll', fit); window.removeEventListener('resize', fit); document.documentElement.style.removeProperty('--send-bar-h'); };
+  }, []);
+  const showBlocked = blocked && unresolved > 0;
+
+  const goTo = (p: DraftParagraph) => {
+    const el = document.getElementById(`para-${p.id}`);
     el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     el?.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true });
   };
-  const leadOpts: [Lead, string, boolean, string?][] = [
+  const revert = (id: string) => { const n = { ...edits }; delete n[id]; setEdits(n); };
+  const keepEdit = (p: DraftParagraph) => setEdits({ ...edits, [p.id]: { ...edits[p.id], base: flat(p), kept: true } });
+  const keepAll = (ps: DraftParagraph[]) => { const n = { ...edits }; ps.forEach((p) => { n[p.id] = { ...n[p.id], base: flat(p), kept: true }; }); setEdits(n); };
+  const trySend = () => {
+    if (unresolved > 0) { setBlocked(true); barRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus(); return; }
+    onSend();
+  };
+
+  const leadOpts: [Lead, string, boolean, string][] = [
     ['B', 'B · privativo, €1.400', true, 'Acima da preferência; pede autorização por escrito'],
     ['A', 'A · compartilhado, €700', false, 'Dentro da preferência; uma resposta curta confirma'],
   ];
-  const toneOpts: [Tone, string, boolean, string?][] = [
+  const toneOpts: [Tone, string, boolean, string][] = [
     ['mention', 'Mencionar', true, 'A mensagem dá os parabéns e cita o domingo'],
-    ['surprise', 'Guardar como surpresa', false, 'Nada no e-mail; nota interna para a recepção'],
+    ['surprise', 'Guardar como surpresa', false, 'O texto da Aurelia não cita a data; nota interna para a recepção'],
   ];
 
-  const controls = (
-    <>
-      <Choice<Lead> label="Começar por" value={lead} onChange={(v) => setParam({ lead: v === 'B' ? null : v })} options={leadOpts} stacked={isB()} />
-      {note && <Choice<Tone> label="Aniversário" value={tone} onChange={(v) => setParam({ tone: v === 'mention' ? null : v })} options={toneOpts} stacked={isB()} />}
-    </>
-  );
-
-  const mail = (
-    <div className={`${s.mail} ${isB() ? r.paper : ''}`}>
-      <div className={s.mailHead}>
-        <span className={s.muted}>Para</span><span>{draft.to} · e-mail</span>
-        <span className={s.muted}>Assunto</span><span>{draft.subject}</span>
-      </div>
-      <div className={s.mailBody}>
-        <div className={s.mailHint}>
-          <Icon name="pencil" size={12} className={r.inlineIcon} />Clique em qualquer parágrafo para editar.
-          {aureliaChanged && <> <mark className={s.added}>Destacado</mark>: escrito pela Aurelia a partir da sua nota. O destaque não vai no e-mail.</>}
-        </div>
-        {paragraphs.map((p) => (
-          <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.32, ease: [0.2, 0.7, 0.2, 1] }}>
-            <Paragraph p={p} edit={edits[p.id]}
-              onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p) } })}
-              onRevert={() => { const n = { ...edits }; delete n[p.id]; setEdits(n); }} />
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-
-  const internal = note && tone === 'surprise' && (
-    <div className={`${s.internal} ${r.internal}`}>
-      <span className={`t-label ${r.withIcon}`}><Icon name="eyeOff" size={12} /> Só para a equipe · não vai para o hóspede</span>
-      <div>{draft.surpriseNote}</div>
-    </div>
-  );
-
-  const summary = isA() ? (
-    <span className={r.summaryA}><Icon name="mail" size={12} className={r.inlineIcon} />Vai para <b>James Hartley</b>, por e-mail · começa pela {lead}{note && (tone === 'mention' ? ' · menciona o aniversário' : ' · aniversário como surpresa')}{nEdited > 0 && ` · ${nEdited === 1 ? '1 parágrafo seu' : `${nEdited} parágrafos seus`}`}</span>
-  ) : (
-    <ul className={r.sendSummary} aria-label="O que vai ser enviado">
-      <li><Icon name="mail" size={12} /> Para James Hartley · e-mail</li>
-      <li>Começa pela {lead}</li>
-      {note && <li>{tone === 'mention' ? 'Menciona o aniversário' : 'Aniversário fica como surpresa'}</li>}
-      {nEdited > 0 && <li><Icon name="user" size={12} /> {nEdited === 1 ? '1 parágrafo seu' : `${nEdited} parágrafos seus`}</li>}
-      <li><Icon name="clock" size={12} /> B pré-reservada até qui 18:00</li>
-    </ul>
-  );
-
   return (
-    <article className={`${s.case} ${isB() ? r.caseB : ''}`}>
+    <article className={`${s.case} ${r.caseB} ${r.draftCase}`}>
       <div className={s.caseTop}>
         <span className={`t-label ${s.copper}`}>● Precisa de você · revisar e enviar</span>
-        <DeadlineR />
+        <Deadline />
       </div>
       <h1 className={s.title}>Mensagem para os Hartley</h1>
       <div className={s.meta}>Rascunho da Aurelia · em inglês, o idioma dos hóspedes · só você envia</div>
 
-      {isB() ? (
-        <div className={r.draftGrid}>
-          <aside className={r.approachPanel}>
-            <span className={r.panelTitle}>Sua abordagem</span>
-            <span className={s.meta}>Cada escolha reescreve a mensagem ao lado.</span>
-            {controls}
-          </aside>
-          <div className={r.preview}>
-            <span className={`t-label ${r.withIcon}`}><Icon name="mail" size={12} /> O que James Hartley vai receber</span>
-            {mail}
-            {internal}
+      <div className={r.draftGrid}>
+        <aside ref={panelRef} className={r.approachPanel}>
+          <span className={r.panelTitle}>Sua abordagem</span>
+          <span className={r.panelSub}>Cada escolha reescreve a mensagem.</span>
+          <Choice<Lead> label="Começar por" value={lead} onChange={(v) => setParam({ lead: v === 'B' ? null : v })} options={leadOpts} />
+          {note && <Choice<Tone> label="Aniversário" value={tone} onChange={(v) => setParam({ tone: v === 'mention' ? null : v })} options={toneOpts} />}
+        </aside>
+        <div className={r.preview}>
+          <span className={`t-label ${r.withIcon}`}><Icon name="mail" size={12} /> O que James Hartley vai receber</span>
+          <div className={`${s.mail} ${r.paper}`}>
+            <div className={s.mailHead}>
+              <span className={s.muted}>Para</span><span>{draft.to} · e-mail</span>
+              <span className={s.muted}>Assunto</span><span>{draft.subject}</span>
+            </div>
+            <div className={s.mailBody}>
+              <div className={s.mailHint}>
+                <Icon name="pencil" size={12} className={r.inlineIcon} />Clique em qualquer parágrafo para editar.
+                {aureliaChanged && <> <mark className={s.added}>Destacado</mark>: escrito pela Aurelia a partir da sua nota. O destaque não vai no e-mail.</>}
+              </div>
+              {paragraphs.map((p, i) => (
+                <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.32, ease: [0.2, 0.7, 0.2, 1] }}>
+                  <Paragraph p={p} n={i} edit={edits[p.id]} surpriseConflict={openConflicts.includes(p)}
+                    onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p), fromMention: (edits[p.id]?.fromMention ?? false) || p.parts.some((x) => x.added), kept: false } })}
+                    onRevert={() => revert(p.id)} onKeep={() => keepEdit(p)} />
+                </motion.div>
+              ))}
+            </div>
           </div>
-        </div>
-      ) : (
-        <>
-          <div className={s.approach}>{controls}</div>
-          {mail}
-          {internal}
-        </>
-      )}
-
-      <div className={`${s.actions} ${isB() ? r.sendBar : r.sendA}`}>
-        <Link to={`?step=case${keep}`} className={s.btnGhost}>← Voltar ao caso</Link>
-        <span className={s.consequence}>
-          {stale.length > 0 && (
-            <span className={`${s.staleLine} ${r.staleR}`}>
-              <Icon name="alert" size={14} /> {stale.length === 1 ? 'Uma edição sua é anterior' : `${stale.length} edições suas são anteriores`} à nova abordagem · <button className={s.textBtn} onClick={reviewStale}>Revisar</button>
-            </span>
+          {surprise && (
+            <div className={`${s.internal} ${r.internal}`}>
+              <span className={`t-label ${r.withIcon}`}><Icon name="eyeOff" size={12} /> Só para a equipe · não vai para o hóspede</span>
+              <div>{draft.surpriseNote}</div>
+            </div>
           )}
-          {summary}
-          <span className={r.after}>{isB() ? 'Depois do envio, a Aurelia acompanha a resposta e só chama você para enviar ou decidir. Desfazer por 10 s.' : <>Depois do envio: {draft.sendConsequence.replace('A Aurelia acompanha', 'a Aurelia acompanha')}</>}</span>
-        </span>
-        <button className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`} onClick={onSend}><Icon name="send" size={14} /> Enviar para James Hartley</button>
+        </div>
+      </div>
+
+      <div ref={barRef} className={r.sendBar}>
+        {pendingNote && (
+          <Alert actions={<>
+            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={onUseNote}>Voltar e usar a nota</button>
+            <button className={s.textBtn} onClick={onDiscardNote}>Descartar a nota</button>
+          </>}>
+            <b>Sua nota não foi usada.</b> A mensagem foi escrita sem “{pendingNote.length > 48 ? pendingNote.slice(0, 48) + '…' : pendingNote}”
+          </Alert>
+        )}
+        {openConflicts.map((p) => (
+          <Alert key={p.id} actions={<>
+            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={() => goTo(p)}>Revisar o trecho</button>
+            <button className={s.textBtn} onClick={() => revert(p.id)}>Usar o texto da Aurelia</button>
+            <button className={s.textBtn} onClick={() => keepEdit(p)}>Manter minha edição</button>
+          </>}>
+            <b>Você escolheu a surpresa, mas o {posOf(p)} parágrafo é uma edição sua da versão que citava o aniversário.</b> Se ainda citar, os Hartley leem antes de domingo e a surpresa acaba.
+          </Alert>
+        ))}
+        {otherStale.length > 0 && (
+          <Alert actions={<>
+            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={() => goTo(otherStale[0])}>Revisar o trecho</button>
+            <button className={s.textBtn} onClick={() => keepAll(otherStale)}>Manter minha edição</button>
+          </>}>
+            <b>{otherStale.length === 1 ? `O ${posOf(otherStale[0])} parágrafo é uma edição sua anterior à nova abordagem.` : `${otherStale.length} edições suas são anteriores à nova abordagem.`}</b> A Aurelia não reescreve o que você escreveu.
+          </Alert>
+        )}
+        <div className={r.sendRow}>
+          <Link to={`?step=case${keep}`} className={s.btnGhost}>← Voltar ao caso</Link>
+          <div className={r.sendWhat}>
+            <span className={r.sendTo}><Icon name="mail" size={14} /><span>Para <b>James Hartley</b>, por e-mail</span></span>
+            <span className={r.sendApproach}>
+              Abordagem: começa pela {lead}{note && (surprise ? ' · aniversário guardado como surpresa' : ' · cita o aniversário')}
+              {keptConflicts.length > 0 && <span className={r.sendCaveat}> · o {keptConflicts.map(posOf).join(' e o ')} parágrafo, mantido por você, veio da versão que citava o aniversário</span>}
+              {nEdited > 0 && keptConflicts.length === 0 && <> · {nEdited === 1 ? '1 parágrafo seu' : `${nEdited} parágrafos seus`}</>}
+            </span>
+          </div>
+          <span className={r.sendWindow}>Sai {SEND_WINDOW_S} s depois; dá para cancelar até lá</span>
+          <button className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`} onClick={trySend} aria-describedby={showBlocked ? 'send-blocked' : undefined}><Icon name="send" size={14} /> Enviar para James Hartley</button>
+        </div>
+        {showBlocked && <span id="send-blocked" className={r.blocked} role="status"><Icon name="alert" size={12} /> Resolva {unresolved === 1 ? 'o aviso acima' : 'os avisos acima'} antes de enviar. Nada foi enviado.</span>}
       </div>
     </article>
   );
 }
 
-function PlanViewRefined({ note, profile, toast, onUndo }: { note: boolean; profile: boolean; toast: number | null; onUndo: () => void }) {
+/* ─── Moment 3 · Continue ─────────────────────────────────────────────────── */
+function PlanView({ note, profile, sendLeft, onCancel }: { note: boolean; profile: boolean; sendLeft: number | null; onCancel: () => void }) {
   const [mine, setMine] = useState(false);
-  const sentLine = (
-    <div className={`${r.sent} ${isB() ? r.sentB : ''}`} role="status">
-      <span className={r.withIcon}><Icon name="check" size={14} /> <b>Enviada para James Hartley</b> · ter 09:24 · e-mail</span>
-      {toast !== null
-        ? <button className={`${s.textBtn} ${r.withIcon}`} onClick={onUndo}><Icon name="undo" size={14} /> Desfazer ({toast} s)</button>
-        : <span className={s.meta}>Envio concluído</span>}
-      {isB() && <span className={r.handoff}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>Agora com a Aurelia · você volta quando ela chamar</span>}
-    </div>
-  );
+  const queued = sendLeft !== null;
   return (
-    <article className={`${s.case} ${isB() ? r.caseB : ''}`}>
-      {sentLine}
+    <article className={`${s.case} ${r.caseB}`}>
+      <div className={`${r.sent} ${queued ? r.sentQueued : ''}`} role="status">
+        {queued ? (
+          <>
+            <span className={r.withIcon}><Icon name="hourglass" size={14} /> <b>Mensagem para James Hartley na fila de envio</b> · sai em {sendLeft} s</span>
+            <button className={`${s.textBtn} ${r.withIcon}`} onClick={onCancel}><Icon name="undo" size={14} /> Cancelar envio</button>
+            <span className={r.handoff}>Ao sair, o caso passa para a Aurelia</span>
+          </>
+        ) : (
+          <>
+            <span className={r.withIcon}><Icon name="check" size={14} /> <b>Enviada para James Hartley</b> · ter 09:24 · e-mail</span>
+            <span className={r.handoff}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>Agora com a Aurelia · você volta quando ela chamar</span>
+          </>
+        )}
+      </div>
       <div className={s.caseTop}>
-        <span className={`t-label ${s.forest} ${r.withIcon}`}><Icon name="hourglass" size={12} /> A Aurelia está cuidando · aguardando os Hartley</span>
+        <span className={`t-label ${s.forest} ${r.withIcon}`}><Icon name="hourglass" size={12} /> A Aurelia está cuidando · {queued ? 'aguardando o envio' : 'aguardando os Hartley'}</span>
       </div>
       <h1 className={s.title}>Barco ao pôr do sol no domingo</h1>
       <div className={s.guestLine}><span className={s.guest}>James &amp; Claire Hartley</span></div>
@@ -1023,53 +683,36 @@ function PlanViewRefined({ note, profile, toast, onUndo }: { note: boolean; prof
         </div>
       )}
 
-      {isB() ? (
-        <div className={`${r.planB} ${mine ? s.dim : ''}`}>
-          <div className={r.planCols}>
-            <section className={r.planCol}>
-              <span className={`t-label ${r.withIcon}`}><Icon name="hourglass" size={12} /> Pendente</span>
-              <ul className={r.pendList}>
-                {pending.map((p) => <li key={p.what}><span className={s.b}>{p.what}</span><span className={s.meta}>{p.detail}</span></li>)}
-              </ul>
-            </section>
-            <section className={`${r.planCol} ${r.planAi}`}>
-              <span className={`t-label ${s.forest} ${r.withIcon}`}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>A Aurelia está fazendo</span>
-              <ul className={r.pendList}>
-                <li>Acompanhando a resposta dos Hartley</li>
-                <li>Cobrando o spa a cada 3 h</li>
-                <li>Pedindo, qua 10:00, extensão da pré-reserva até sex 12:00</li>
-              </ul>
-            </section>
-          </div>
-          <span className={`t-label ${r.cbTitle}`}>Quando você volta a agir</span>
-          <ul className={r.cbList}>
-            {callbacks.map((c) => (
-              <li key={c.when} className={c.decide ? r.cbDecide : r.cbSend}>
-                <span className={c.decide ? r.pillDecide : r.pillSend}>{c.decide ? <><span className={r.dot} /> Para decidir</> : <><Icon name="send" size={12} /> Só revisar e enviar</>}</span>
-                <span><span className={s.b}>{c.when}.</span> {c.then}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <dl className={`${s.status} ${mine ? s.dim : ''}`}>
-          <dt>Pendente</dt>
-          <dd><ul className={s.plain}>{pending.map((p) => <li key={p.what}>{p.what} <span className={s.muted}>· {p.detail}</span></li>)}</ul></dd>
-          <dt>A Aurelia está</dt>
-          <dd>{aureliaDoing}</dd>
-          <dt>Você volta a agir</dt>
-          <dd>
-            <ul className={s.callbacks}>
-              {callbacks.map((c) => (
-                <li key={c.when} className={r.cbRowA}>
-                  <span className={c.decide ? r.pillDecide : r.pillSend}>{c.decide ? 'Para decidir' : 'Só para enviar'}</span>
-                  <span><span className={s.b}>{c.when}.</span> {c.then}</span>
-                </li>
-              ))}
+      <div className={`${r.planB} ${mine ? s.dim : ''}`}>
+        <div className={r.planCols}>
+          <section className={r.planCol}>
+            <span className={`t-label ${r.withIcon}`}><Icon name="hourglass" size={12} /> Pendente</span>
+            <ul className={r.pendList}>
+              {pending.map((p, i) => <li key={p.what}><span className={s.b}>{p.what}</span><span className={s.meta}>{i === 0 && queued ? `A mensagem sai em ${sendLeft} s, por e-mail` : p.detail}</span></li>)}
             </ul>
-          </dd>
-        </dl>
-      )}
+          </section>
+          <section className={`${r.planCol} ${r.planAi}`}>
+            <span className={`t-label ${s.forest} ${r.withIcon}`}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>A Aurelia está fazendo</span>
+            <ul className={r.pendList}>
+              <li>{queued ? 'Vai acompanhar a resposta dos Hartley assim que a mensagem sair' : 'Acompanhando a resposta dos Hartley'}</li>
+              <li>Cobrando o spa a cada 3 h</li>
+              <li>Pedindo, qua 10:00, extensão da pré-reserva até sex 12:00</li>
+            </ul>
+          </section>
+        </div>
+        <div className={r.cbHead}>
+          <span className="t-label">Quando você volta a agir</span>
+          <span className={s.meta}>Todas as {callbacks.length} situações em que a Aurelia devolve o caso para você</span>
+        </div>
+        <ul className={r.cbList}>
+          {callbacks.map((c) => (
+            <li key={c.when} className={c.decide ? r.cbDecide : r.cbSend}>
+              <span className={c.decide ? r.pillDecide : r.pillSend}>{c.decide ? <><span className={r.dot} /> Para decidir</> : <><Icon name="send" size={12} /> Só revisar e enviar</>}</span>
+              <span><span className={s.b}>{c.when}.</span> {c.then}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <details className={s.detail}>
         <summary>Ver o plano detalhado da Aurelia</summary>
@@ -1103,30 +746,31 @@ function PlanViewRefined({ note, profile, toast, onUndo }: { note: boolean; prof
 /* ─── Design notes (press A) ──────────────────────────────────────────────── */
 const NOTES: Record<Step, [string, string][]> = {
   discover: [
-    ['Teste dos cinco segundos', 'A primeira tela responde a uma pergunta, “o que precisa de mim hoje?”: três decisões, cada uma com até quando ainda dá para resolver.'],
-    ['Segurança primeiro, depois o tempo que resta para corrigir', 'Uma alergia sobe para o topo mesmo com mais tempo, porque o erro não se desfaz. O resto segue o último momento em que ainda dá para agir, que já junta urgência e possibilidade de recuperação. Não há pontuação escondida.'],
+    ['Teste dos cinco segundos', 'A primeira tela responde a uma pergunta, “o que precisa de mim hoje?”. O que precisa da Sofia é a única superfície branca da tela; o que a Aurelia está cuidando cabe numa faixa de uma linha.'],
+    ['Segurança primeiro, depois o tempo que resta para corrigir', 'Uma alergia sobe para o topo mesmo com mais tempo, porque o erro não se desfaz. O resto segue o último momento em que ainda dá para agir. A regra está escrita no cabeçalho da fila; não há pontuação escondida.'],
+    ['Cobre só quando o tempo aperta', 'O horário fica em tinta. O tempo restante ganha cobre, preenchido e com relógio, só abaixo de 3 h, para que cor e urgência signifiquem a mesma coisa.'],
     ['Prazo de intervenção ≠ prazo do fornecedor', `A pré-reserva da B vence qui 18:00, mas o casal precisa de tempo para responder. Neste cenário suponho ${GUEST_REPLY_WINDOW_H} h, então a mensagem precisa sair hoje até 18:00. É uma hipótese do cenário, não uma regra fixa.`],
-    ['Limite desta demonstração', 'A demo acompanha o 3º item, o caso do briefing. É um recorte do protótipo, não uma orientação: na operação, a Sofia começaria pela alergia dos Nakamura e pelo late checkout.'],
-    ['A rotina está presente, mas quieta', 'As 31 tarefas da noite e as 4 cobranças a fornecedores ficam a um clique. Cobre quer dizer que uma pessoa precisa agir; verde-floresta quer dizer que a Aurelia está cuidando.'],
+    ['Limite desta demonstração', 'Toda linha abre um caso no produto. A demo acompanha só o 3º, o caso do briefing; as outras avisam isso, fora do produto. Na operação, a Sofia começaria pela alergia dos Nakamura e pelo late checkout.'],
   ],
   case: [
-    ['Por que chegou até você', 'Uma frase nomeia o conflito: privativo ou dentro da preferência de €1.000. A estadia inteira cabe numa linha; o pedido original fica a um clique, com o que a Aurelia usou sublinhado.'],
-    ['Opções equivalentes parecem equivalentes', 'A e B têm a mesma estrutura e o mesmo peso. Nenhuma é selecionável aqui: quem escolhe o passeio é o hóspede. O que a Sofia decide é como apresentar.'],
-    ['A sugestão é uma estratégia, com fonte', 'A Aurelia sugere como apresentar e diz em que se baseou. A Sofia muda a abordagem na mensagem, onde vê o efeito.'],
-    ['A Sofia escreve com as próprias palavras', 'O campo começa vazio. Este protótipo só interpreta a nota do aniversário; para agilizar a apresentação, a barra escura da demo pode digitá-la, fora do produto.'],
-    ['Usar e guardar são decisões diferentes', 'O aniversário entra no caso com um clique. Salvar no perfil é um segundo gesto, opcional, porque fica para toda a equipe e para as próximas estadias. O painel diz o que muda e o que não muda. Em produção, o perfil guardaria a data do casamento, não “domingo”, com a fonte e quem pode usar.'],
+    ['O conflito tem forma', 'As alternativas são comparadas contra as condições do pedido. ✓ e ✕ mostram o que cada uma cumpre; o dilema aparece como uma diagonal, sem precisar reler as fichas.'],
+    ['Confirmar não é autorizar', 'A linha “Depende do hóspede” separa a confirmação simples da A da autorização expressa, por escrito, da B. Nada é reservado antes disso.'],
+    ['A sugestão é uma ordem, não uma escolha', 'A Aurelia sugere apresentar a B primeiro. A tabela diz isso numa linha própria, “Na mensagem”, e não destaca nenhuma coluna: quem escolhe o passeio é o hóspede.'],
+    ['A contribuição da Sofia é dela', 'O campo e o fato adicionado têm superfície própria, com as iniciais SM; sage fica só para a voz da Aurelia. A nota vem antes da sugestão, porque a muda.'],
+    ['Nada se perde em silêncio', 'Se a Sofia escreve a nota e não a usa, um aviso com ícone e texto diz que a mensagem sairia sem ela, guarda o texto e oferece usar ou descartar.'],
   ],
   draft: [
-    ['Mudar a abordagem e ver o efeito', 'Começar pela A ou pela B, mencionar o aniversário ou guardar como surpresa: cada escolha reescreve a mensagem na hora. As sugestões da Aurelia vêm marcadas, nunca como etapa obrigatória.'],
-    ['Editar no lugar', 'Qualquer parágrafo vira texto editável com um clique. As edições da Sofia continuam ao voltar ao caso, ao trocar a abordagem e ao desfazer o envio.'],
-    ['A palavra da Sofia vence, mas não em silêncio', 'Se ela editou um parágrafo e depois muda a abordagem, a edição fica e o parágrafo avisa que é anterior à mudança, com um clique para usar o texto novo da Aurelia.'],
-    ['Só a concierge envia', 'O botão nomeia o destinatário, e a linha ao lado diz o que o envio põe em movimento. O desfazer fica aberto por 10 segundos.'],
+    ['Abordagem à esquerda, efeito à direita', 'O painel mostra o efeito de cada escolha antes do clique; o e-mail ao lado é exatamente o que James Hartley vai receber.'],
+    ['A palavra da Sofia vence, mas não em silêncio', 'A Aurelia nunca reescreve um parágrafo editado. Se a abordagem muda depois da edição, o parágrafo e a barra de envio avisam, e a Sofia escolhe: revisar, usar o texto novo ou manter o dela.'],
+    ['O resumo não promete o que não verificou', 'A barra diz a abordagem escolhida, não o conteúdo. Quando há uma divergência conhecida, como guardar a surpresa com um parágrafo editado da versão que citava o aniversário, ela diz a consequência concreta. O protótipo sabe de onde veio o texto, não lê o que ela escreveu.'],
+    ['Só a concierge envia, e há uma janela para cancelar', 'O botão nomeia o destinatário. Avisos não resolvidos impedem o envio e levam a eles. A mensagem fica 10 s na fila de envio antes de sair; depois disso, não há como recuperar.'],
     ['Interface em português, mensagem em inglês', 'A Sofia trabalha em português; os Hartley escreveram em inglês, então o rascunho segue o idioma deles.'],
   ],
   plan: [
-    ['Três perguntas, não uma agenda', 'O que está pendente, o que a Aurelia está fazendo e quando a Sofia volta a agir. Toda volta da Sofia aparece no resumo; o plano recolhido só detalha como a Aurelia chega lá.'],
-    ['Enviar não é decidir', 'Confirmações, lembretes e pedidos de autorização voltam só para a Sofia revisar e enviar. Ela volta a decidir quando surge uma escolha nova, marcada em cobre. O que é só informação, como o spa confirmado, não a chama: fica em “A Aurelia está cuidando”.'],
-    ['As regras valem depois do envio', 'A Aurelia nunca reserva a B sem autorização por escrito, e autorizar não garante a vaga: antes de reservar qualquer opção, ela confirma que segue disponível nas condições combinadas, e se não seguir, volta para a Sofia. Só libera a pré-reserva depois que o hóspede escolhe a A e não muda o pedido do spa por conta própria.'],
+    ['A passagem de responsabilidade é visível', 'Uma faixa diz que a mensagem está na fila de envio e pode ser cancelada; quando sai, vira “Enviada” e “Agora com a Aurelia”. No rail, os Hartley saem da fila da Sofia.'],
+    ['Três perguntas, não uma agenda', 'O que está pendente, o que a Aurelia está fazendo e quando a Sofia volta a agir. As quatro situações de retorno ficam sempre visíveis; o plano recolhido só detalha como a Aurelia chega lá.'],
+    ['Enviar não é decidir', 'Confirmações, lembretes e pedidos de autorização voltam só para a Sofia revisar e enviar. Escolhas novas vêm marcadas como “Para decidir”, com filete cobre e texto.'],
+    ['As regras valem depois do envio', 'A Aurelia nunca reserva a B sem autorização por escrito, e autorizar não garante a vaga: antes de reservar, ela confirma disponibilidade e valor, e se não seguir, volta para a Sofia. Só libera a pré-reserva depois que o hóspede escolhe a A.'],
     ['O controle fica com a pessoa', '“Assumir este caso” faz a Aurelia parar de agir nos Hartley e só preparar rascunhos.'],
   ],
 };
@@ -1148,27 +792,35 @@ function Notes({ step, onClose }: { step: Step; onClose: () => void }) {
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 export default function Prototype() {
   const [params, setParams] = useSearchParams();
-  DIR = (['a', 'b'].includes(params.get('v') ?? '') ? params.get('v') : 'atual') as Dir;
-  V = DIR === 'atual' ? '' : `&v=${DIR}`;
   const step = (['discover', 'case', 'draft', 'plan'].includes(params.get('step') ?? '') ? params.get('step') : 'discover') as Step;
   const note = params.get('note') === '1';
   const profile = note && params.get('profile') === '1';
   const tone: Tone = params.get('tone') === 'surprise' ? 'surprise' : 'mention';
   const lead: Lead = params.get('lead') === 'A' ? 'A' : 'B';
-  const keep = ['note', 'profile', 'tone', 'lead', 'v'].map((k) => (params.get(k) ? `&${k}=${params.get(k)}` : '')).join('');
-  const [toast, setToast] = useState<number | null>(null);
+  const keep = ['note', 'profile', 'tone', 'lead'].map((k) => (params.get(k) ? `&${k}=${params.get(k)}` : '')).join('');
+  const [sendLeft, setSendLeft] = useState<number | null>(null); // seconds until the queued message leaves
   const [notesOn, setNotesOn] = useState(false);
-  // Session state shared across moments, so going back to the case or undoing the send keeps Sofia's work.
+  // Session state shared across moments, so going back to the case or cancelling the send keeps Sofia's work.
   const [noteInput, setNoteInput] = useState('');
   const [noteText, setNoteText] = useState('');
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [demoMsg, setDemoMsg] = useState(false);
+  const [demoOnlyMsg, setDemoOnlyMsg] = useState(false);
+  const pendingNote = !note && noteInput.trim() ? noteInput.trim() : '';
+
+  const setParam: SetParam = (p) => {
+    const next = new URLSearchParams(params);
+    Object.entries(p).forEach(([k, v]) => (v === null ? next.delete(k) : next.set(k, v)));
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   const submitNote = () => {
     const t = noteInput.trim();
     if (!t) return;
     if (!isAnniversaryNote(t)) { setDemoMsg(true); return; }
-    setNoteText(t); setDemoMsg(false); setParam({ note: '1' });
+    setNoteText(t); setNoteInput(''); setDemoMsg(false); setParam({ note: '1' });
   };
+  const discardNote = () => { setNoteInput(''); setDemoMsg(false); };
+
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       const el = ev.target as HTMLElement;
@@ -1176,49 +828,49 @@ export default function Prototype() {
       if (ev.key === 'a' || ev.key === 'A') setNotesOn((v) => !v);
       if (ev.key === 'Escape') setNotesOn(false);
     };
+    const onDemo = () => setDemoOnlyMsg(true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener(DEMO_ONLY, onDemo);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(DEMO_ONLY, onDemo); };
   }, []);
-
-  const setParam: SetParam = (p) => {
-    const next = new URLSearchParams(params);
-    Object.entries(p).forEach(([k, v]) => (v === null ? next.delete(k) : next.set(k, v)));
-    setParams(next, { replace: true, preventScrollReset: true });
-  };
+  useEffect(() => {
+    if (!demoOnlyMsg) return;
+    const t = setTimeout(() => setDemoOnlyMsg(false), 4000);
+    return () => clearTimeout(t);
+  }, [demoOnlyMsg]);
 
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
   useEffect(() => {
-    if (toast === null) return;
-    if (toast <= 0) { setToast(null); return; }
-    const t = setTimeout(() => setToast(toast - 1), 1000);
+    if (sendLeft === null) return;
+    const t = setTimeout(() => setSendLeft(sendLeft <= 1 ? null : sendLeft - 1), 1000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [sendLeft]);
 
   const go = (next: Step) => {
     const q = new URLSearchParams(params);
     q.set('step', next);
     setParams(q);
   };
-  const send = () => { go('plan'); setToast(10); };
-  const undo = () => { setToast(null); go('draft'); };
-
-  const CaseViewX = refined() ? CaseViewRefined : CaseViewAtual;
-  const DraftViewX = refined() ? DraftViewRefined : DraftViewAtual;
+  const send = () => { go('plan'); setSendLeft(SEND_WINDOW_S); };
+  const cancelSend = () => { setSendLeft(null); go('draft'); };
+  const useNoteFromDraft = () => { go('case'); setTimeout(() => document.getElementById('pending-note')?.focus(), 400); };
 
   return (
-    <div className={`${s.page} ${isB() ? r.pageB : ''}`}>
+    <div className={s.page}>
       <StoryBar step={step} notesOn={notesOn} onNotes={() => setNotesOn(!notesOn)}
         onFillNote={step === 'case' && !note ? () => { setNoteInput(NOTE_TEXT); setDemoMsg(false); document.getElementById('know')?.focus(); } : undefined} />
-      <div className={`${s.app} ${isB() && step === 'discover' ? r.appB : ''}`}>
+      <div className={`${s.app} ${step === 'discover' ? r.appB : ''}`}>
         <AppNav />
         {step === 'discover' ? <div className={s.enter}><Discover /></div> : (
           <div className={s.work}>
-            <Rail step={step} />
+            <Rail step={step} sendLeft={sendLeft} />
             <div key={step} className={s.enter}>
-              {step === 'case' && <CaseViewX note={note} profile={profile} keep={keep} setParam={setParam}
-                text={noteInput} setText={(v) => { setNoteInput(v); setDemoMsg(false); }} noteText={noteText || NOTE_TEXT} onSubmitNote={submitNote} />}
-              {step === 'draft' && <DraftViewX note={note} tone={tone} lead={lead} keep={keep} setParam={setParam} onSend={send} edits={edits} setEdits={setEdits} />}
-              {step === 'plan' && (refined() ? <PlanViewRefined note={note} profile={profile} toast={toast} onUndo={undo} /> : <PlanViewAtual note={note} profile={profile} />)}
+              {step === 'case' && <CaseView note={note} profile={profile} keep={keep} setParam={setParam}
+                text={noteInput} setText={(v) => { setNoteInput(v); setDemoMsg(false); }} noteText={noteText || NOTE_TEXT}
+                onSubmitNote={submitNote} onDiscardNote={discardNote} />}
+              {step === 'draft' && <DraftView note={note} tone={tone} lead={lead} keep={keep} setParam={setParam} onSend={send}
+                edits={edits} setEdits={setEdits} pendingNote={pendingNote} onUseNote={useNoteFromDraft} onDiscardNote={discardNote} />}
+              {step === 'plan' && <PlanView note={note} profile={profile} sendLeft={sendLeft} onCancel={cancelSend} />}
             </div>
           </div>
         )}
@@ -1229,9 +881,9 @@ export default function Prototype() {
           Esta demonstração só interpreta a nota do aniversário dos Hartley. <button className={s.toastBtn} onClick={() => { setNoteInput(NOTE_TEXT); setDemoMsg(false); }}>Usar a nota do roteiro</button>
         </div>
       )}
-      {toast !== null && step === 'plan' && !refined() && (
-        <div className={s.toast} role="status">
-          Enviada para James Hartley · <button className={s.toastBtn} onClick={undo}>Desfazer ({toast} s)</button>
+      {demoOnlyMsg && (
+        <div className={`${s.toast} ${s.demoToast}`} role="status">
+          No produto, cada item abre o seu caso. Esta demonstração acompanha só o dos Hartley. <Link className={s.toastBtn} to="?step=case" onClick={() => setDemoOnlyMsg(false)}>Abrir os Hartley</Link>
         </div>
       )}
     </div>
