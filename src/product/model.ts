@@ -96,7 +96,7 @@ function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveC
       : p?.option === 'move' ? 'Saída às 15:00 aceita, com a meia diária. A Chiara Bianchi fica no 315.'
       : 'Saída às 12:30 aceita. A governança prepara o 214 até as 14:00, antes da Chiara Bianchi.' };
   return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você',
-    synthesis: 'Pediram 15:00, mas a Chiara Bianchi chega ao 214 às 14:30 e o preparo leva 90 min. Saída às 12:30 atende os dois, sem custo.' };
+    synthesis: 'Pediram 15:00, mas a Chiara Bianchi chega ao 214 às 14:30 e o preparo leva 90 min. Saída às 12:30, sem custo, cabe no preparo, mas depende do aceite deles.' };
 }
 
 /* ─── Every other case: its base state, as recorded ──────────────────────── */
