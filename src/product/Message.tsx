@@ -1,58 +1,24 @@
-// The message as an editor inside the platform. Order on screen = order of the work:
-// 1 orient (approach, left) → 2 observe the result (draft, right of it) → 3 review/edit in place →
-// 4 resolve divergences where they are → 5 send, from the footer of the message itself.
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+// The review of the message, in Comunicação. Order on screen = order of the work:
+// intention (the routing and the anniversary, left) → result (the full e-mail, right; stacked in the drawer) →
+// review and edit in place → resolve divergences where they are. Sending is the footer's one action.
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, ArrowLeft, ArrowRight, EyeOff, Languages, Pencil, Send, Undo2 } from 'lucide-react';
+import { AlertTriangle, Languages, Pencil, Sparkles, Undo2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from '@/components/ui/field';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { buildDraft, draft, type DraftParagraph, type Lead, type Tone } from '../data/scenario';
-import { PATHS, SEND_WINDOW_S, useSession, type Edit } from '../session';
-import { AureliaAvatar, GuestAvatar, ORDINAL, SofiaAvatar, eur } from './shared';
-import { WorkspaceHeader } from './Case';
+import { buildDraft, draft, type DraftParagraph } from '../data/scenario';
+import { NOTE_TEXT, useSession, type Edit } from '../session';
+import { GuestAvatar, ORDINAL, SofiaAvatar } from './shared';
+import type { DetailTab } from './caseui';
+import { HartleyIntent, useNote } from './Case';
 
 const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
 const isEdited = (e?: Edit) => !!e && e.text !== e.base;
 const isStale = (e: Edit | undefined, p: DraftParagraph) => isEdited(e) && e!.base !== flat(p) && !e!.kept;
 
-/* ─── 1 · Orient: the approach ─────────────────────────────────────────────── */
-function Choice<T extends string>({ name, legend, value, onChange, options }: {
-  name: string; legend: string; value: T; onChange: (v: T) => void;
-  options: { v: T; aria: string; title: ReactNode; aside?: string; suggested?: boolean; effect: string }[];
-}) {
-  return (
-    <FieldSet className="gap-2">
-      <FieldLegend variant="label" className="mb-0 text-xs font-medium text-muted-foreground">{legend}</FieldLegend>
-      <RadioGroup value={value} onValueChange={(v) => onChange(v as T)} aria-label={legend} className="gap-2">
-        {options.map((o) => (
-          <FieldLabel key={o.v} htmlFor={`${name}-${o.v}`} className="cursor-pointer bg-background hover:bg-accent/50">
-            <Field orientation="horizontal" className="gap-3 !p-3">
-              <RadioGroupItem value={o.v} id={`${name}-${o.v}`} aria-label={o.aria} />
-              <FieldContent className="gap-1">
-                <FieldTitle className="w-full whitespace-nowrap">
-                  {o.title}
-                  {o.suggested && <Badge variant="ai" className="h-5 px-1.5 font-normal">Sugestão</Badge>}
-                  {o.aside && <span className="tabular-nums ml-auto font-semibold">{o.aside}</span>}
-                </FieldTitle>
-                <FieldDescription className="text-xs">{o.effect}</FieldDescription>
-              </FieldContent>
-            </Field>
-          </FieldLabel>
-        ))}
-      </RadioGroup>
-    </FieldSet>
-  );
-}
-
-/* ─── 2–4 · The draft, editable in place, divergences resolved where they are ── */
+/* ─── The draft, editable in place, divergences resolved where they are ── */
 function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
   p: DraftParagraph; n: number; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void; onKeep: () => void; conflict: boolean;
 }) {
@@ -110,14 +76,13 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
   );
 }
 
-export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
-  onSend: () => void; pendingNote: string; onUseNote: () => void; onDiscardNote: () => void;
-}) {
-  const { s: sess, update } = useSession();
-  const { note, tone, lead, edits } = sess;
-  const setEdits = (e: Record<string, Edit>) => update({ edits: e });
+// The state of the draft, read by the review and by the footer that sends it. Every open divergence, in reading order,
+// with where it lives. Sending waits for all of them.
+export function useHartleyDraft() {
+  const { s } = useSession();
+  const { note, tone, lead, edits } = s;
+  const { pending: pendingNote } = useNote();
   const paragraphs = buildDraft({ note, tone, lead });
-  const reduce = useReducedMotion();
   const surprise = note && tone === 'surprise';
   const stale = paragraphs.filter((p) => isStale(edits[p.id], p));
   // Known divergence: Sofia chose the surprise, but kept or left a paragraph she wrote from the version that
@@ -128,135 +93,97 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   const otherStale = stale.filter((p) => !openConflicts.includes(p));
   const nEdited = paragraphs.filter((p) => isEdited(edits[p.id])).length;
   const posOf = (p: DraftParagraph) => ORDINAL[paragraphs.indexOf(p)];
-  // Every open divergence, in reading order, with where it lives. Sending waits for all of them.
   const pendings = [
-    ...(pendingNote ? [{ what: 'nota ainda não usada', target: 'pending-note-draft' }] : []),
+    ...(pendingNote ? [{ what: 'nota ainda não usada', target: 'pending-note' }] : []),
     ...paragraphs.filter((p) => openConflicts.includes(p) || otherStale.includes(p)).map((p) => ({
       what: openConflicts.includes(p) ? `o ${posOf(p)} parágrafo pode ainda citar o aniversário` : `o ${posOf(p)} parágrafo é anterior à nova abordagem`,
       target: `para-${p.id}`,
     })),
   ];
-  const unresolved = pendings.length;
-  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !isEdited(edits[p.id]));
-
-  const goTo = (id: string) => {
-    const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    (el?.querySelector<HTMLElement>('[role="alert"]') ?? el?.querySelector<HTMLElement>('[role="button"]') ?? el)?.focus({ preventScroll: true });
-  };
-  const revert = (id: string) => { const n = { ...edits }; delete n[id]; setEdits(n); };
-  const keepEdit = (p: DraftParagraph) => setEdits({ ...edits, [p.id]: { ...edits[p.id], base: flat(p), kept: true } });
-  const trySend = () => {
-    if (unresolved > 0) { goTo(pendings[0].target); return; }
-    onSend();
-  };
   // What the e-mail carries, stated from the text, never from the intent alone.
   const authorship = nEdited === 0 ? 'Texto da Aurelia, sem edições' : nEdited === 1 ? '1 parágrafo seu, o resto da Aurelia' : `${nEdited} parágrafos seus, o resto da Aurelia`;
+  return { paragraphs, pendings, openConflicts, keptConflicts, posOf, authorship, pendingNote };
+}
+
+export const goToTarget = (id: string) => {
+  const el = document.getElementById(id);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  (el?.querySelector<HTMLElement>('[role="alert"]') ?? el?.querySelector<HTMLElement>('[role="button"]') ?? el)?.focus({ preventScroll: true });
+};
+
+export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (t: DetailTab) => void }) {
+  const { s, update } = useSession();
+  const { edits } = s;
+  const reduce = useReducedMotion();
+  const { submit, discard } = useNote();
+  const { paragraphs, openConflicts, pendingNote } = useHartleyDraft();
+  const chosen = s.leadChosen;
+  const setEdits = (e: Record<string, Edit>) => update({ edits: e });
+  const revert = (id: string) => { const n = { ...edits }; delete n[id]; setEdits(n); };
+  const keepEdit = (p: DraftParagraph) => setEdits({ ...edits, [p.id]: { ...edits[p.id], base: flat(p), kept: true } });
+  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !isEdited(edits[p.id]));
+  // "Usar a nota" applies it right here; only a note the demo can't read sends her back to Intervenção.
+  const useNoteHere = () => { if (!submit()) { onTab('intervencao'); setTimeout(() => document.getElementById('know')?.focus(), 200); } };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <WorkspaceHeader title="Mensagem para os Hartley"
-        actions={<Button variant="outline" size="sm" asChild><Link to={PATHS.case}><ArrowLeft />Voltar ao caso</Link></Button>} />
+    <div className={cn('grid gap-5.5', expanded && 'grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] items-start')}>
+      {/* 1 · Intention */}
+      <section aria-label="Encaminhamento" className="grid content-start gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">Encaminhamento</h3>
+          <Button variant="outline" size="sm" onClick={() => onTab('intervencao')}>Ver análise</Button>
+        </div>
+        {pendingNote && (
+          <Alert id="pending-note" variant="warning" tabIndex={-1}>
+            <AlertTriangle />
+            <AlertTitle>Nota ainda não usada</AlertTitle>
+            <AlertDescription>
+              <span>A mensagem foi escrita sem ela: “{pendingNote.length > 48 ? pendingNote.slice(0, 48).replace(/[\s.,;:]+$/, '') + '…' : pendingNote}”</span>
+              <span className="mt-1 flex gap-2">
+                <Button size="sm" className="h-7" onClick={useNoteHere}>Usar a nota</Button>
+                <Button size="sm" variant="ghost" className="h-7" onClick={discard}>Descartar</Button>
+              </span>
+            </AlertDescription>
+          </Alert>
+        )}
+        <HartleyIntent idPrefix="rev" />
+        <p className="text-xs text-muted-foreground">As duas alternativas serão apresentadas; o hóspede escolhe. Cada escolha reescreve o rascunho.</p>
+        {s.note && <p className="grid gap-0.5 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><SofiaAvatar size="xs" />Contexto adicional · você</span><span className="text-foreground">{s.noteText || NOTE_TEXT}</span></p>}
+      </section>
 
-      {/* Two columns that fill the screen: each scrolls on its own, so the send bar never covers the e-mail. */}
-      <div className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] gap-6 px-8 pb-6">
-        {/* 1 · Intention */}
-        <aside aria-label="Abordagem" className="-m-1 grid min-h-0 content-start gap-3 overflow-y-auto p-1">
-          {pendingNote && (
-            <Alert id="pending-note-draft" variant="warning" tabIndex={-1}>
-              <AlertTriangle />
-              <AlertTitle>Nota ainda não usada</AlertTitle>
-              <AlertDescription>
-                <span>A mensagem foi escrita sem ela: “{pendingNote.length > 48 ? pendingNote.slice(0, 48).replace(/[\s.,;:]+$/, '') + '…' : pendingNote}”</span>
-                <span className="mt-1 flex gap-2">
-                  <Button size="sm" className="h-7" onClick={onUseNote}>Usar a nota</Button>
-                  <Button size="sm" variant="ghost" className="h-7" onClick={onDiscardNote}>Descartar</Button>
-                </span>
-              </AlertDescription>
-            </Alert>
-          )}
-          <Card className="gap-4 py-4">
-            <CardHeader className="px-4">
-              <CardTitle>Abordagem</CardTitle>
-              <CardDescription className="flex items-center gap-1 text-xs">Cada escolha reescreve o rascunho<ArrowRight className="size-3" aria-hidden /></CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 px-4">
-              <Choice<Lead> name="lead" legend="Começar por" value={lead} onChange={(v) => update({ lead: v })} options={[
-                { v: 'B', aria: 'B · privativo, €1.400', title: <>B · Privativo</>, aside: eur(1400), suggested: true, effect: 'Acima da preferência; pede autorização por escrito' },
-                { v: 'A', aria: 'A · compartilhado, €700', title: <>A · Compartilhado</>, aside: eur(700), effect: 'Dentro da preferência; uma resposta curta confirma' },
-              ]} />
-              {note && (
-                <>
-                  <Separator />
-                  <Choice<Tone> name="tone" legend="Aniversário" value={tone} onChange={(v) => update({ tone: v })} options={[
-                    { v: 'mention', aria: 'Mencionar', title: 'Mencionar', suggested: true, effect: 'Dá os parabéns e cita o domingo' },
-                    { v: 'surprise', aria: 'Guardar como surpresa', title: 'Guardar como surpresa', effect: 'Não cita a data; avisa a recepção' },
-                  ]} />
-                  {surprise && (
-                    <div className="grid gap-1 rounded-md border border-dashed p-3 text-sm">
-                      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><EyeOff className="size-3.5" aria-hidden />Só para a equipe · não vai para o hóspede</span>
-                      <span>{draft.surpriseNote}</span>
-                    </div>
-                  )}
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </aside>
-
-        {/* 2–5 · Result, review, divergences, send */}
-        <Card className="min-h-0 gap-0 overflow-hidden py-0" aria-label="Mensagem">
-          <dl className="grid grid-cols-[84px_1fr] items-center text-sm [&>dd]:border-b [&>dd]:py-2.5 [&>dt]:border-b [&>dt]:py-2.5 [&>dt]:pl-5 [&>dt]:text-muted-foreground">
-            <dt>Para</dt><dd className="flex items-center gap-2 pr-5"><GuestAvatar name="James Hartley" size="sm" />James Hartley <span className="text-muted-foreground">· e-mail</span></dd>
-            <dt>De</dt>
-            <dd className="flex items-center gap-2 pr-5"><SofiaAvatar size="sm" />Sofia Marchetti
-              <Badge variant="ai" className="ml-auto font-normal"><AureliaAvatar size="xs" className="-ml-1" />Rascunho da Aurelia</Badge>
-            </dd>
-            <dt>Assunto</dt><dd className="pr-5 font-medium" lang="en">{draft.subject}</dd>
-          </dl>
-
-          <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="grid gap-1 px-6 py-5">
-            {paragraphs.map((p, i) => (
-              <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}>
-                <Paragraph p={p} n={i} edit={edits[p.id]} conflict={openConflicts.includes(p)}
-                  onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p), fromMention: (edits[p.id]?.fromMention ?? false) || p.parts.some((x) => x.added), kept: false } })}
-                  onRevert={() => revert(p.id)} onKeep={() => keepEdit(p)} />
-              </motion.div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 pb-4 text-xs text-muted-foreground">
-            {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-muted px-1 text-foreground">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
-            <span className="flex items-center gap-1.5"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</span>
-          </div>
-          </div>
-
-          <footer className="flex shrink-0 items-center gap-4 border-t bg-muted/30 px-5 py-3">
-            <div className="grid min-w-0 flex-1 gap-0.5 text-sm" id="send-summary">
-              {pendings.length > 0 ? (
-                <span className="flex items-start gap-2 font-medium text-warning" role="status">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>Antes de enviar: {pendings[0].what}{pendings.length > 1 && ` e mais ${pendings.length - 1}`}.</span>
-                </span>
-              ) : keptConflicts.length > 0 ? (
-                <span className="text-warning">O {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, da versão com o aniversário. A Aurelia não o revisou.</span>
-              ) : (
-                <span className="font-medium">{authorship}</span>
-              )}
-              <span className="text-xs text-muted-foreground">{pendings.length > 0 ? 'Enviar fica disponível quando não houver pendências.' : `Sai ${SEND_WINDOW_S} s depois, com opção de cancelar. Depois, a Aurelia acompanha a resposta.`}</span>
+      {/* 2–4 · Result, review, divergences */}
+      <section aria-label="Mensagem" className="grid min-w-0 content-start overflow-hidden rounded-lg border">
+        <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
+          <h3 className="text-sm font-semibold">Revisar mensagem</h3>
+          <span className="flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3.5" aria-hidden />Rascunho da Aurelia</span>
+        </div>
+        {chosen ? (
+          <>
+            <dl className="grid grid-cols-[72px_1fr] items-center px-4 text-sm [&>dd]:border-b [&>dd]:py-2 [&>dt]:border-b [&>dt]:py-2 [&>dt]:text-xs [&>dt]:text-muted-foreground">
+              <dt>De</dt><dd className="flex items-center gap-2"><SofiaAvatar size="sm" />Sofia Marchetti</dd>
+              <dt>Para</dt><dd className="flex items-center gap-2"><GuestAvatar name="James Hartley" size="sm" />James Hartley <span className="text-muted-foreground">· e-mail</span></dd>
+              <dt>Assunto</dt><dd className="font-medium" lang="en">{draft.subject}</dd>
+            </dl>
+            <div className="grid gap-1 px-4 py-4">
+              {paragraphs.map((p, i) => (
+                <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}>
+                  <Paragraph p={p} n={i} edit={edits[p.id]} conflict={openConflicts.includes(p)}
+                    onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p), fromMention: (edits[p.id]?.fromMention ?? false) || p.parts.some((x) => x.added), kept: false } })}
+                    onRevert={() => revert(p.id)} onKeep={() => keepEdit(p)} />
+                </motion.div>
+              ))}
             </div>
-            {/* With something open, the way forward is to resolve it: the send button is plainly unavailable, and the
-                action next to it goes to the first open item. */}
-            {unresolved > 0 && (
-              <Button variant="outline" onClick={() => goTo(pendings[0].target)} className="border-warning/50 bg-background text-warning hover:bg-warning-muted hover:text-warning">
-                Ir para a pendência{pendings.length > 1 ? ` (1 de ${pendings.length})` : ''}<ArrowRight />
-              </Button>
-            )}
-            <Button onClick={trySend} disabled={unresolved > 0} aria-describedby="send-summary"><Send />Enviar para James Hartley</Button>
-          </footer>
-        </Card>
-      </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground">
+              {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-muted px-1 text-foreground">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
+              <span className="flex items-center gap-1.5"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</span>
+              <span>Só você envia mensagens aos hóspedes.</span>
+            </div>
+          </>
+        ) : (
+          <p className="px-4 pt-2 pb-4 text-sm text-muted-foreground">Escolha como apresentar as alternativas: a Aurelia prepara o rascunho a partir disso.</p>
+        )}
+      </section>
     </div>
   );
 }

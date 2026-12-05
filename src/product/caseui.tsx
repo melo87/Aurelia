@@ -45,12 +45,9 @@ export function OwnerState({ c, showState = true }: { c: LiveCase; showState?: b
   const Icon = queued ? Hourglass : STATE_ICON[c.state];
   const tone = c.state === 'needs-you' ? 'text-warning' : c.state === 'with-aurelia' ? 'text-ai' : c.state === 'done' ? 'text-success' : 'text-muted-foreground';
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      {c.owner === 'sofia' ? <SofiaAvatar size="md" /> : <AureliaAvatar size="md" />}
-      <span className="grid min-w-0 leading-tight">
-        <span>{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>
-        {showState && <span className={cn("flex min-w-0 items-start gap-1 text-xs [&>svg]:mt-0.5", tone)}><Icon className="size-3 shrink-0" aria-hidden /><span>{c.status}</span></span>}
-      </span>
+    <span className="grid min-w-0 gap-0.5 leading-tight">
+      <span className={cn('flex items-center gap-1.5 font-medium', c.owner === 'aurelia' && 'text-ai')}>{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>
+      {showState && <span className={cn('flex min-w-0 items-start gap-1 text-xs [&>svg]:mt-0.5', tone)}><Icon className="size-3 shrink-0" aria-hidden /><span>{c.status}</span></span>}
     </span>
   );
 }
@@ -58,8 +55,8 @@ export function OwnerState({ c, showState = true }: { c: LiveCase; showState?: b
 export function Owner({ c, label }: { c: LiveCase; label?: boolean }) {
   const who = c.owner === 'sofia' ? 'Você' : 'Aurelia';
   return (
-    <span className="flex items-center gap-1.5 text-sm" title={`Responsável: ${who}${c.paused ? ' · Aurelia pausada' : ''}`}>
-      {c.owner === 'sofia' ? <SofiaAvatar size="sm" /> : <AureliaAvatar size="sm" />}
+    <span className={cn('flex items-center gap-1.5 text-xs', c.owner === 'aurelia' && 'text-ai')} title={`Responsável: ${who}${c.paused ? ' · Aurelia pausada' : ''}`}>
+      {c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}
       {label && <span>{who}</span>}
       {!label && <span className="sr-only">Responsável: {who}</span>}
     </span>
@@ -102,14 +99,18 @@ export function GuestLine({ guestId, size = 'lg', room = true, wrap }: { guestId
   );
 }
 
-// The details panel lives in the address (?caso=…&aba=…), over whatever view she is in. Closing it leaves her
-// exactly where she was; Back closes it too.
+// The case lives in the address (?caso=…&aba=…&expandido=1), next to whatever view she is in. Closing it leaves her
+// exactly where she was, and the focus goes back to the row, card or marker she opened it from. Back closes it too.
+// Expanding only changes the composition: same case, same tab, same work, the view kept (hidden) behind it.
 export type DetailTab = 'contexto' | 'atividades' | 'intervencao' | 'comunicacao';
+let opener: HTMLElement | null = null;
 export function useCaseSheet() {
   const [params, setParams] = useSearchParams();
   const id = params.get('caso');
   const tab = params.get('aba') as DetailTab | null;
+  const expanded = !!id && params.get('expandido') === '1';
   const open = useCallback((caseId: string, t?: DetailTab) => {
+    if (!params.get('caso')) opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const p = new URLSearchParams(params);
     p.set('caso', caseId);
     if (t) p.set('aba', t); else p.delete('aba');
@@ -118,10 +119,15 @@ export function useCaseSheet() {
   const setTab = useCallback((t: DetailTab) => {
     const p = new URLSearchParams(params); p.set('aba', t); setParams(p, { replace: true });
   }, [params, setParams]);
-  const close = useCallback(() => {
-    const p = new URLSearchParams(params); p.delete('caso'); p.delete('aba'); setParams(p);
+  const setExpanded = useCallback((on: boolean) => {
+    const p = new URLSearchParams(params); if (on) p.set('expandido', '1'); else p.delete('expandido'); setParams(p, { replace: true });
   }, [params, setParams]);
-  return { id, tab, open, setTab, close };
+  const close = useCallback(() => {
+    const p = new URLSearchParams(params); p.delete('caso'); p.delete('aba'); p.delete('expandido'); setParams(p);
+    const back = opener; opener = null;
+    requestAnimationFrame(() => { if (back?.isConnected) back.focus({ preventScroll: false }); });
+  }, [params, setParams]);
+  return { id, tab, expanded, open, setTab, setExpanded, close };
 }
 
 // A case title that opens the details: the one control of a row or card, its hit area covering the container.
