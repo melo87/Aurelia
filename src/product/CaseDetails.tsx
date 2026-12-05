@@ -1,118 +1,183 @@
-// The shared pattern for a case's details. One model, one set of components, two compositions:
-// · CaseSheet — a contextual panel over whichever view she came from (Inbox, Timeline, Kanban, search).
-// · CasePage / Hartley's workspace — the same pieces with room to work, when an intervention needs more space.
-// Always visible, in fixed positions: type and state, title, guest and stay, then four properties (deadline to act,
-// the requested date under its own name, owner, external dependency) and Aurelia's reading in parts.
-// On demand, in tabs: Contexto (shared groups), Atividades (actor, event, time, result), Intervenção, Comunicação.
-import { useEffect, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, FlaskConical, Link2, Lock, Maximize2, X } from 'lucide-react';
+// The case surface: one anatomy for every case, two compositions of it.
+// · Drawer — next to whichever view she came from (Inbox, Timeline, Kanban, search, Recentes). Not modal: the view
+//   stays visible and usable, another row opens in the same surface.
+// · Expanded — the same surface taking the work area (the sidebar stays). Only the composition changes: same case,
+//   same tab, same note, same draft, same actions.
+// The anatomy, in this order: (1) type and state, expand/collapse, close · (2) title and the stay · (3) three compact
+// properties: Responsável, Agir até, the date of the service · (4) the original request, one expandable line ·
+// (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
+// left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
+import { useEffect, useRef, type ReactNode } from 'react';
+import { FlaskConical, Hand, Link2, Lock, Maximize2, Minimize2, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { guestById } from '../data/scenario';
-import type { Prop as PropData, PropGroup } from '../data/cases';
-import { PATHS, PERSPECTIVES, useNow, useSession } from '../session';
-import { AureliaAvatar, GuestAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, isUrgent, relDue } from './shared';
+import { guestById, relied } from '../data/scenario';
+import { requestOf, type Prop as PropData, type PropGroup } from '../data/cases';
+import { useNow, useSession } from '../session';
+import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
 import { KindBadge, STATE_ICON, StateBadge, useCaseSheet, type DetailTab } from './caseui';
-import { Block, EmptyState, HartleyBrief, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention, Outcome } from './interventions';
+import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention, Outcome } from './interventions';
 import { CommunicationView } from './communication';
+import { HartleyIntervention, Underlined } from './Case';
+import { HartleyReview } from './Message';
+import { HartleyFollowUp } from './FollowUp';
+import { CaseFooter } from './footer';
 
-export const pathOf = (c: { id: string }) => (c.id === 'hartley' ? PATHS.case : `/aurelia/casos/${c.id}`);
+// Where a case opens from anywhere (Recentes, links): the view she prefers, with the case next to it.
+export const pathOf = (c: { id: string }, view = '/aurelia') => `${view}?caso=${c.id}`;
 const dayMonth = (d: string) => { const x = new Date(d + 'T12:00'); return `${WEEKDAYS[x.getDay()]} ${x.getDate()} jun`; };
 
-/* ─── What stays visible ────────────────────────────────────────────────────── */
-function Fact({ label, children, tone, empty }: { label: string; children: ReactNode; tone?: 'warning'; empty?: boolean }) {
+/* ─── (2) Title and the stay ────────────────────────────────────────────────── */
+export function CaseTitle({ c, as: H = 'h2', className, title }: { c: LiveCase; as?: 'h1' | 'h2'; className?: string; title?: string }) {
+  const g = guestById(c.guestId);
+  return (
+    <div className={cn('grid gap-1.5', className)}>
+      <H className="text-2xl font-semibold tracking-tight text-balance">{title ?? c.title}</H>
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+        <span className="text-sm font-medium text-foreground">{g.name}</span>
+        {g.room && <><span aria-hidden>·</span><span>Quarto {g.room}</span></>}
+        <span aria-hidden>·</span><span className="tabular-nums">{dayMonth(g.arrival)} → {dayMonth(g.departure)}</span>
+        {g.vip && <><span aria-hidden>·</span><span>VIP</span></>}
+      </span>
+    </div>
+  );
+}
+
+/* ─── (3) Three compact properties, always in the same place ───────────────── */
+function Fact({ label, children, sub, tone, empty }: { label: string; children: ReactNode; sub?: ReactNode; tone?: 'warning' | 'ai'; empty?: boolean }) {
   return (
     <div className="grid min-w-0 content-start gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn('text-sm leading-snug', empty ? 'text-muted-foreground' : 'font-medium', tone === 'warning' && 'text-warning')}>{children}</dd>
+      <dd className={cn('grid text-sm leading-snug', empty ? 'text-muted-foreground' : 'font-semibold', tone === 'warning' && 'text-warning', tone === 'ai' && 'text-ai')}>
+        <span className="flex items-center gap-1.5">{children}</span>
+        {sub && <span className="text-xs font-normal text-muted-foreground">{sub}</span>}
+      </dd>
     </div>
   );
 }
 
 // The external party or event the case depends on. Never the owner: who holds the case is its own property.
-function dependencyOf(c: LiveCase): string | null {
+export function dependencyOf(c: LiveCase): string | null {
   if (c.dependency) return c.dependency.label;
   if (c.state === 'waiting' && c.waitingOn) return `Resposta de ${c.waitingOn}`;
   if (c.expires && c.state !== 'done') return `${c.expires.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires.label} vence ${dayTime(c.expires.at)}`;
   return c.depends?.find((d) => !d.caseId)?.label ?? null;
 }
 
-// Four properties, always in the same place and order, in every case and state. An empty one says so with a dash.
-// A closed case keeps the positions and says what they mean once it is closed: when, and who closed it.
+const actAt = (iso: string, now: string) => (iso.slice(0, 10) === now.slice(0, 10) ? `Hoje, ${hhmm(iso)}` : dayTime(iso));
+
+// Responsável, Agir até and the date of the service under its own name (Passeio, Saída pedida, Reserva…).
+// A closed case keeps the positions and says what they mean once it is closed: who closed it, and when.
 export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) {
   const now = useNow();
   const act = c.state === 'needs-you' && c.actBy;
-  const dep = dependencyOf(c);
+  const owner = c.owner === 'sofia' ? 'Você' : 'Aurelia';
   return (
-    <dl className={cn('grid grid-cols-4 gap-4 rounded-lg border px-4 py-3', className)}>
+    <dl className={cn('flex flex-wrap gap-x-7 gap-y-2', className)} aria-label="Propriedades do caso">
+      <Fact label={c.state === 'done' ? 'Fechado por' : 'Responsável'} tone={c.owner === 'aurelia' ? 'ai' : undefined} sub={c.paused ? 'Aurelia pausada' : undefined}>
+        {c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{owner}
+      </Fact>
       {c.state === 'done'
         ? <Fact label="Concluído em"><span className="tabular-nums">{c.log[0]?.at ?? '—'}</span></Fact>
         : act
-        ? <Fact label="Agir até" tone={isUrgent(c.actBy!, now) ? 'warning' : undefined}><span className="grid"><span className="tabular-nums">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!, now)}</span></span></Fact>
-        : <Fact label="Agir até" empty>—<span className="block text-xs">Nenhuma ação sua</span></Fact>}
+          ? <Fact label="Agir até" tone={isUrgent(c.actBy!, now) ? 'warning' : undefined} sub={relDue(c.actBy!, now)}><span className="tabular-nums">{actAt(c.actBy!, now)}</span></Fact>
+          : <Fact label="Agir até" empty sub="Nenhuma ação sua">—</Fact>}
       {c.experience
-        ? <Fact label={c.whenLabel ?? 'Data solicitada'}><span className="grid"><span className="tabular-nums">{dayTime(c.experience.at)}</span>{c.whenNote && <span className="text-xs font-normal text-muted-foreground">{c.whenNote}</span>}</span></Fact>
+        ? <Fact label={c.whenLabel ?? 'Data solicitada'} sub={c.whenNote}><span className="tabular-nums">{dayTime(c.experience.at)}</span></Fact>
         : <Fact label={c.whenLabel ?? 'Data solicitada'} empty>—</Fact>}
-      <Fact label={c.state === 'done' ? 'Fechado por' : 'Responsável'}><span className="grid"><span className="flex items-center gap-1.5">{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>{c.paused && <span className="text-xs font-normal text-muted-foreground">Aurelia pausada</span>}</span></Fact>
-      {dep
-        ? <Fact label="Dependência"><span className="flex items-start gap-1">{(c.expires || c.dependency) && c.state !== 'done' && c.state !== 'waiting' && <Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}<span className="grid">{dep}{c.dependency?.detail && <span className="text-xs font-normal text-muted-foreground">{c.dependency.detail}</span>}</span></span></Fact>
-        : <Fact label="Dependência" empty>—</Fact>}
     </dl>
   );
 }
 
-// Aurelia's reading of the case, in parts. A short case gets one sentence; an open decision separates the diagnosis
-// from the recommendation, then what Aurelia does next and when a person must step in.
-export function Synthesis({ c }: { c: LiveCase }) {
-  const { situation, recommendation, next, human } = c.brief;
-  const rows = [
-    next && ['Próximo passo da Aurelia', next],
-    human && [c.state === 'needs-you' ? 'Decisão humana' : 'Volta para você', human],
-  ].filter(Boolean) as [string, string][];
+// What must never disappear behind a tab: a safety risk, a critical dependency, a pause. One short line, with words.
+export function CaseNotice({ c }: { c: LiveCase }) {
+  const open = c.state !== 'done';
+  let node: ReactNode = null;
+  if (c.safety && open && c.dependency) {
+    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-sm text-destructive"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span><span className="font-medium">Segurança · {c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}. {c.whenNote ? `${c.whenNote.replace(/^Não/, 'Mesa não')}.` : ''}</span></p>;
+  } else if (c.paused) {
+    node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm"><Hand className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas; ela só prepara rascunhos.</span></p>;
+  } else if (c.dependency && open) {
+    node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-sm text-warning"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span><span className="font-medium">{c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}</span></p>;
+  }
+  return node ? <div role="note" aria-label="Aviso do caso">{node}</div> : null;
+}
+
+/* ─── (4) The original request: one line, the full text and the services it asked for on demand ─── */
+const CHANNEL_LABEL = { 'e-mail': 'E-mail', app: 'App do hotel', 'formulário': 'Formulário', interno: 'Interno' } as const;
+export function Origin({ c }: { c: LiveCase }) {
+  const { all } = useCases();
+  const { open } = useCaseSheet();
+  const r = requestOf(c);
+  const services = c.requestId ? all.filter((x) => x.requestId === c.requestId) : [];
+  if (!r) {
+    return (
+      <div className="flex items-center gap-2 border-y py-2.5 text-sm" aria-label="Solicitação original">
+        <span className="font-medium">Solicitação original</span><span className="text-xs text-muted-foreground">Não registrada nesta demonstração</span>
+      </div>
+    );
+  }
   return (
-    <section className="grid gap-2 rounded-lg border border-ai/15 bg-ai-muted px-3 py-2.5 text-sm leading-snug" aria-label="Síntese da Aurelia">
-      <p className="flex items-start gap-2"><AureliaAvatar size="sm" className="mt-px" /><span><span className="sr-only">Situação: </span>{situation}</span></p>
-      {(recommendation || rows.length > 0) && (
-        <dl className="grid gap-1.5 pl-7">
-          {recommendation && (
-            <div className="grid gap-0.5 rounded-md border border-ai/15 bg-background/70 px-2.5 py-1.5">
-              <dt className="text-xs font-medium text-ai">Recomendação</dt><dd>{recommendation}</dd>
+    <Accordion type="single" collapsible className="border-y">
+      <AccordionItem value="origem" className="border-b-0">
+        <AccordionTrigger className="items-center py-2 hover:no-underline">
+          <span className="grid gap-0.5">
+            <span className="text-sm font-medium">Solicitação original</span>
+            <span className="text-xs font-normal text-muted-foreground">{CHANNEL_LABEL[r.channel]} · {r.from} · {r.at}{services.length > 1 && ` · ${services.length} serviços no mesmo pedido`}</span>
+          </span>
+        </AccordionTrigger>
+        <AccordionContent className="grid gap-3 pb-3">
+          <blockquote lang={r.lang} className="border-l-2 pl-3 leading-relaxed whitespace-pre-line">{c.id === 'hartley' ? <Underlined text={r.text} marks={relied} /> : r.text}</blockquote>
+          <span className="text-xs text-muted-foreground">{c.id === 'hartley' ? 'Em destaque, o que a Aurelia usou. ' : ''}{r.lang === 'en' ? 'Em inglês, como recebido.' : 'Como recebido.'}</span>
+          {services.length > 1 && (
+            <div className="grid gap-1" aria-label="Serviços deste pedido">
+              <span className="text-xs text-muted-foreground">Serviços deste pedido</span>
+              <ul className="grid">
+                {services.map((x) => {
+                  const I = STATE_ICON[x.state];
+                  return (
+                    <li key={x.id}>
+                      <button type="button" disabled={x.id === c.id} onClick={() => open(x.id)}
+                        className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-sm outline-none enabled:hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default">
+                        <I className={cn('size-3.5 shrink-0', x.state === 'done' ? 'text-success' : x.state === 'needs-you' ? 'text-warning' : x.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} aria-hidden />
+                        <span className={cn('min-w-0 flex-1 truncate', x.id === c.id && 'font-medium')}>{x.title}{x.id === c.id && <span className="font-normal text-muted-foreground"> · este caso</span>}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{x.status}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
-          {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[148px_1fr] gap-2"><dt className="text-xs leading-5 text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
-        </dl>
-      )}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+}
+
+// The opening of Intervenção: what Aurelia read, in one or two sentences. Never repeated in another tab.
+export function Analysis({ c }: { c: LiveCase }) {
+  return (
+    <section className="grid gap-1" aria-label="Análise da Aurelia">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-ai"><Sparkles className="size-3.5" aria-hidden />Análise da Aurelia</p>
+      <p className="text-sm leading-relaxed">{c.brief.situation}</p>
     </section>
   );
 }
 
-export function CaseTitle({ c, as: H = 'h2', className, title }: { c: LiveCase; as?: 'h1' | 'h2'; className?: string; title?: string }) {
-  const g = guestById(c.guestId);
-  return (
-    <div className={cn('grid gap-2', className)}>
-      <span className="flex flex-wrap items-center gap-2"><KindBadge c={c} /><StateBadge c={c} /></span>
-      <H className={cn('font-semibold tracking-tight', H === 'h1' ? 'text-2xl' : 'text-xl')}>{title ?? c.title}</H>
-      <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <GuestAvatar name={g.name} size="sm" /><span className="font-medium text-foreground">{g.name}</span>
-        {g.room && <><span aria-hidden>·</span><span>Quarto {g.room}</span></>}
-        <span aria-hidden>·</span><span className="tabular-nums">{dayMonth(g.arrival)} → {dayMonth(g.departure)}</span>
-        {g.vip && <Badge variant="outline">VIP</Badge>}
-      </span>
-    </div>
-  );
-}
-
-/* ─── On demand ─────────────────────────────────────────────────────────────── */
+/* ─── Contexto ──────────────────────────────────────────────────────────────── */
 const NATURE = { preferencia: 'preferência', hipotese: 'previsão' } as const;
 function Prop({ p }: { p: PropData }) {
   return (
-    <div className="grid grid-cols-[112px_1fr] items-baseline gap-3 py-1.5 text-sm">
+    <div className="grid grid-cols-[120px_1fr] items-baseline gap-3 py-2 text-sm">
       <dt className="text-muted-foreground">{p.label}</dt>
       <dd className="grid min-w-0 gap-0.5">
         <span className="flex flex-wrap items-center gap-1.5">{p.value}
@@ -124,10 +189,33 @@ function Prop({ p }: { p: PropData }) {
     </div>
   );
 }
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="grid grid-cols-[120px_1fr] items-baseline gap-3 py-2 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="min-w-0">{children}</dd></div>;
+}
 
 const GROUPS: { id: PropGroup; label: string }[] = [
   { id: 'hospede', label: 'Contexto do hóspede' }, { id: 'servico', label: 'Informações do serviço' }, { id: 'politica', label: 'Restrições e políticas' },
 ];
+
+// Where the case stands while someone else holds it, or once it closed: the follow-up of every case, in one place.
+function Situation({ c }: { c: LiveCase }) {
+  const dep = c.state !== 'done' ? dependencyOf(c) : null;
+  const next = c.brief.next ?? (c.state === 'with-aurelia' || c.state === 'waiting' ? c.nextStep : undefined);
+  const back = c.returnsWhen ?? (c.state !== 'done' ? c.brief.human : undefined);
+  const last = c.log[0];
+  return (
+    <Block label={c.state === 'done' ? 'Resultado' : 'Situação atual'}>
+      <p className="text-sm leading-relaxed">{c.brief.situation}</p>
+      <dl className="grid divide-y border-t">
+        {dep && <Row label="Dependência">{dep}{c.dependency?.detail && <span className="block text-xs text-muted-foreground">{c.dependency.detail}</span>}</Row>}
+        {next && <Row label={c.paused ? 'Próximo passo' : 'Próximo passo da Aurelia'}>{c.paused ? 'Pausado enquanto o caso é seu' : next}</Row>}
+        {back && <Row label="Volta para você">{back}</Row>}
+        {last && <Row label="Última atividade"><span>{last.text}</span><span className="block text-xs tabular-nums text-muted-foreground">{last.at}</span></Row>}
+      </dl>
+      {c.id === 'hartley' && c.state === 'waiting' && <HartleyFollowUp />}
+    </Block>
+  );
+}
 
 // Context in shared groups, in the same order in every case. A group appears only when the case has something for it.
 export function ContextSection({ c }: { c: LiveCase }) {
@@ -140,12 +228,8 @@ export function ContextSection({ c }: { c: LiveCase }) {
   const props = c.context ?? [];
   const limits = c.limits ?? [];
   return (
-    <div className="grid gap-5">
-      {c.request && (
-        <Block label="Solicitação original" aside={`${c.request.from} · ${c.request.channel} · ${c.request.at}`}>
-          <blockquote lang={c.request.lang} className="border-l-2 pl-3 text-sm leading-relaxed">{c.request.text}</blockquote>
-        </Block>
-      )}
+    <div className="grid gap-6">
+      {c.state !== 'needs-you' && <Situation c={c} />}
       {GROUPS.map(({ id, label }) => {
         const items = props.filter((p) => p.group === id);
         if (id !== 'hospede' && !items.length && !(id === 'politica' && limits.length) && !(id === 'servico' && c.service)) return null;
@@ -203,6 +287,7 @@ export function ContextSection({ c }: { c: LiveCase }) {
   );
 }
 
+/* ─── Atividades ───────────────────────────────────────────────────────────── */
 // History: actor, event, time and, when it matters, what it led to. Aurelia, the concierge and outside parties are
 // told apart by avatar and by role; simulated replies are marked.
 export function ActivitySection({ c }: { c: LiveCase }) {
@@ -228,13 +313,15 @@ export function ActivitySection({ c }: { c: LiveCase }) {
   );
 }
 
+/* ─── Intervenção ─────────────────────────────────────────────────────────── */
 // A case without a built intervention keeps the same structure: what the decision requires, or why nothing is needed.
 function NotBuilt({ c }: { c: LiveCase }) {
   if (c.state === 'done') return <Block label="Resultado"><Outcome title="Concluído pela Aurelia">{c.summary}</Outcome></Block>;
-  if (c.state === 'waiting') return <EmptyState kind="waiting" title={`Aguardando ${c.waitingOn}`}>Nenhuma ação sua até haver resposta.</EmptyState>;
+  if (c.state === 'waiting') return <EmptyState kind="waiting" title={`Aguardando ${c.waitingOn}`}>Nenhuma ação sua até haver resposta. O acompanhamento está em Contexto.</EmptyState>;
   if (c.state === 'with-aurelia') return <EmptyState kind="no-action" title="Nenhuma ação sua agora">A Aurelia executa dentro do que o hóspede pediu.</EmptyState>;
   return (
     <div className="grid gap-5">
+      <Analysis c={c} />
       {c.needs && <Block label="Decisão necessária"><p className="text-sm">{c.needs}</p></Block>}
       <EmptyState kind="not-simulated" title="Intervenção não simulada nesta demonstração">Hartley, Nakamura e Okafor têm o fluxo completo; este caso segue as mesmas regras de autorização.</EmptyState>
     </div>
@@ -242,41 +329,56 @@ function NotBuilt({ c }: { c: LiveCase }) {
 }
 
 export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) => void }) {
-  if (c.workspace === 'hartley') return <HartleyBrief />;
-  if (c.workspace === 'nakamura') return <NakamuraIntervention />;
-  if (c.workspace === 'okafor') return <OkaforIntervention onTab={onTab} />;
-  return <NotBuilt c={c} />;
+  const open = c.state === 'needs-you';
+  let body: ReactNode;
+  if (c.workspace === 'hartley') body = <HartleyIntervention c={c} onTab={onTab} />;
+  else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;
+  else if (c.workspace === 'okafor') body = <OkaforIntervention />;
+  else return <NotBuilt c={c} />;
+  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
 }
 
-export function CommunicationSection({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) => void }) {
-  if (c.workspace === 'hartley') return <HartleyComms c={c} />;
+/* ─── Comunicação ─────────────────────────────────────────────────────────── */
+export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTab: (t: DetailTab) => void; expanded: boolean }) {
+  const { s } = useSession();
+  if (c.workspace === 'hartley') {
+    const review = s.send.status === 'draft';
+    return (
+      <div className="grid gap-8">
+        {review && <HartleyReview expanded={expanded} onTab={onTab} />}
+        {review && <h3 className="-mb-4 text-sm font-semibold">Histórico</h3>}
+        <HartleyComms c={c} />
+      </div>
+    );
+  }
   if (c.workspace === 'nakamura') return <NakamuraComms c={c} />;
   if (c.workspace === 'okafor') return <OkaforComms c={c} onTab={onTab} />;
   return <CommunicationView c={c} goIntervention={() => onTab('intervencao')} />;
 }
 
+/* ─── (5–6) Tabs: places to consult and work, never mandatory steps ─────────── */
 const TABS: { v: DetailTab; label: string }[] = [
   { v: 'contexto', label: 'Contexto' }, { v: 'atividades', label: 'Atividades' },
   { v: 'intervencao', label: 'Intervenção' }, { v: 'comunicacao', label: 'Comunicação' },
 ];
-export const defaultTab = (c: LiveCase): DetailTab => (c.workspace && c.state !== 'done' ? 'intervencao' : 'contexto');
+// Something to do opens on Intervenção; a case someone else holds, or a closed one, opens on its follow-up (Contexto).
+export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ? 'intervencao' : 'contexto');
 
-function DetailTabs({ c, tab, onTab, only, className }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; only?: DetailTab[]; className?: string }) {
-  const list = only ? TABS.filter((t) => only.includes(t.v)) : TABS;
-  const value = list.some((t) => t.v === tab) ? tab : list[0].v;
+function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
   return (
-    <Tabs value={value} onValueChange={(v) => onTab(v as DetailTab)} className={cn('gap-4', className)}>
-      <TabsList variant="line" className="w-full justify-start border-b">
-        {list.map((t) => (
-          <TabsTrigger key={t.v} value={t.v} className="flex-none">
-            {t.label}{t.v === 'atividades' && <span className="tabular-nums text-xs text-muted-foreground">{c.log.length}</span>}
+    <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="gap-4">
+      <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b p-0">
+        {TABS.map((t) => (
+          <TabsTrigger key={t.v} value={t.v}
+            className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">
+            {t.label}{t.v === 'atividades' && <span className="tabular-nums text-xs font-normal text-muted-foreground">{c.log.length}</span>}
           </TabsTrigger>
         ))}
       </TabsList>
       <TabsContent value="contexto"><ContextSection c={c} /></TabsContent>
       <TabsContent value="atividades"><ActivitySection c={c} /></TabsContent>
       <TabsContent value="intervencao"><InterventionSection c={c} onTab={onTab} /></TabsContent>
-      <TabsContent value="comunicacao"><CommunicationSection c={c} onTab={onTab} /></TabsContent>
+      <TabsContent value="comunicacao"><CommunicationSection c={c} onTab={onTab} expanded={expanded} /></TabsContent>
     </Tabs>
   );
 }
@@ -290,96 +392,64 @@ export function useRemember(id: string | null | undefined) {
   }, [id, update]);
 }
 
-/* ─── The contextual panel, over any view ─────────────────────────────────── */
-export function CaseSheet() {
-  const { id, tab, setTab, close } = useCaseSheet();
+/* ─── The surface, as a drawer or expanded ─────────────────────────────────── */
+export function CasePanel() {
+  const { id, tab, setTab, close, expanded, setExpanded } = useCaseSheet();
   const { byId } = useCases();
+  const { s, update } = useSession();
   const c = id ? byId(id) : undefined;
+  // The default tab is decided when the case opens; a change of state while it is open never moves her to another tab.
+  const first = useRef<{ id: string; tab: DetailTab } | null>(null);
+  if (c && first.current?.id !== c.id) first.current = { id: c.id, tab: defaultTab(c) };
+  const t = c ? (tab && TABS.some((x) => x.v === tab) ? tab : first.current!.tab) : null;
   useRemember(c?.id);
-  // Esc closes the panel wherever the focus is (the panel is not modal), unless a layer above it is open:
+  // The simulated morning moves with the work on the boat: reading the case (09:18), reviewing the message (09:22).
+  const reached = c?.id === 'hartley' && s.send.status === 'draft' ? (t === 'comunicacao' && s.leadChosen ? 2 : 1) : 0;
+  useEffect(() => { if (reached) update((p) => (p.clock >= reached ? {} : { clock: reached })); }, [reached, update]);
+  // Esc closes the case wherever the focus is (the surface is not modal), unless a layer above it is open:
   // the search, a popover or a menu close first, one at a time.
   useEffect(() => {
     if (!c) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (document.querySelector('[data-radix-popper-content-wrapper], [role="dialog"][data-state="open"]:not([data-slot="sheet-content"]), [role="alertdialog"]')) return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[data-radix-popper-content-wrapper], [role="dialog"][data-state="open"], [role="alertdialog"]')) return;
+      if ((e.target as HTMLElement | null)?.closest('textarea')) return; // Esc in an editor ends the edit, not the case
       close();
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [c, close]);
+  // A case that changes is announced by moving the focus to its title; the same case keeps its place and scroll.
+  const head = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (c?.id) head.current?.focus({ preventScroll: true }); }, [c?.id]);
+  if (!c || !t) return null;
   return (
-    <Sheet open={!!c} onOpenChange={(o) => { if (!o) close(); }} modal={false}>
-      <SheetContent side="right" showCloseButton={false} aria-describedby={undefined}
-        // A peek, not a modal: the view stays visible and usable, and another row opens in the same panel.
-        onInteractOutside={(e) => e.preventDefault()}
-        className="top-2 right-2 bottom-2 h-auto gap-0 rounded-xl border shadow-lg sm:max-w-[560px] w-[560px]">
-        {c && (
-          <>
-            <div className="flex items-start gap-3 px-6 pt-5 pb-4">
-              <SheetTitle asChild><div className="min-w-0 flex-1"><CaseTitle c={c} /></div></SheetTitle>
-              <SheetDescription className="sr-only">Detalhes do caso</SheetDescription>
-              <div className="flex shrink-0 items-center gap-1">
-                <Button variant="ghost" size="icon" className="size-8" asChild title="Abrir em página">
-                  <Link to={pathOf(c)} aria-label="Abrir em página"><Maximize2 /></Link>
-                </Button>
-                <Button variant="ghost" size="icon" className="size-8" onClick={close} aria-label="Fechar detalhes"><X /></Button>
-              </div>
-            </div>
-            <div className="grid gap-3 px-6 pb-4"><KeyFacts c={c} /><Synthesis c={c} /></div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-              <DetailTabs key={c.id} c={c} tab={tab ?? defaultTab(c)} onTab={setTab} />
-            </div>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-/* ─── The side of a case page: context and history, the same tabs ────────── */
-export function CaseSide({ c }: { c: LiveCase }) {
-  const { tab, setTab } = useCaseSheet();
-  const t = tab === 'atividades' ? 'atividades' : 'contexto';
-  return (
-    <aside aria-label="Detalhes do caso" className="min-h-0 overflow-y-auto border-l px-5 pt-3 pb-6">
-      <DetailTabs c={c} tab={t} onTab={setTab} only={['contexto', 'atividades']} />
-    </aside>
-  );
-}
-
-/* ─── A case as a page: the same pieces with room to work ─────────────────── */
-export function BackToCases() {
-  const { s } = useSession();
-  return <Button variant="ghost" size="sm" asChild className="-ml-2 w-fit text-muted-foreground"><Link to={PERSPECTIVES[s.perspective].path}><ArrowLeft />{PERSPECTIVES[s.perspective].label}</Link></Button>;
-}
-
-export function CasePage({ id }: { id: string }) {
-  const { byId } = useCases();
-  const navigate = useNavigate();
-  const c = byId(id);
-  useRemember(c?.id);
-  const onTab = (t: DetailTab) => document.getElementById(`sec-${t}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  useEffect(() => { if (!c) navigate('/aurelia', { replace: true }); }, [c, navigate]);
-  if (!c) return null;
-  return (
-    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px]">
-      <div className="min-h-0 overflow-y-auto">
-        <div className="mx-auto grid max-w-3xl gap-6 px-8 pt-5 pb-10">
-          <CaseTitle c={c} as="h1" />
-          <div className="grid gap-3"><KeyFacts c={c} /><Synthesis c={c} /></div>
-          <section id="sec-intervencao" aria-labelledby="h-int" className="grid gap-3 scroll-mt-4">
-            <h2 id="h-int" className="text-sm font-semibold">Intervenção</h2>
-            <InterventionSection c={c} onTab={onTab} />
-          </section>
-          <section id="sec-comunicacao" aria-labelledby="h-com" className="grid gap-3 scroll-mt-4">
-            <h2 id="h-com" className="text-sm font-semibold">Comunicação</h2>
-            <CommunicationSection c={c} onTab={onTab} />
-          </section>
+    <section aria-label="Detalhes do caso" data-case-panel={expanded ? 'expanded' : 'drawer'}
+      className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : 'w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in slide-in-from-right-4 fade-in-0 duration-200 motion-reduce:animate-none')}>
+      <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
+        <div className={cn('grid gap-3.5', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-4')}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex flex-wrap items-center gap-1.5"><KindBadge c={c} /><StateBadge c={c} /></span>
+            <span className="-mr-2 flex shrink-0 items-center">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => setExpanded(!expanded)} aria-label={expanded ? 'Recolher' : 'Expandir'}>{expanded ? <Minimize2 /> : <Maximize2 />}</Button>
+                </TooltipTrigger>
+                <TooltipContent>{expanded ? 'Recolher ao lado da lista' : 'Expandir na área de trabalho'}</TooltipContent>
+              </Tooltip>
+              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
+            </span>
+          </div>
+          <div className="grid gap-2.5">
+            <div ref={head} tabIndex={-1} className="outline-none"><CaseTitle c={c} /></div>
+            <KeyFacts c={c} />
+          </div>
+          <Origin c={c} />
+          <CaseNotice c={c} />
+          <DetailTabs c={c} tab={t} onTab={setTab} expanded={expanded} />
         </div>
       </div>
-      <CaseSide c={c} />
-    </div>
+      <CaseFooter c={c} tab={t} onTab={setTab} expanded={expanded} />
+    </section>
   );
 }
-

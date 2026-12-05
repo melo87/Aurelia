@@ -1,159 +1,72 @@
-// Follow-up: delegated work, supervised. Goal: know what is moving, who holds each part, what it waits on,
-// and exactly when it comes back to Sofia. Structure over prose: two tables, one status line, one ownership control.
-import { Fragment, useState } from 'react';
-import { CheckCircle2, ChevronRight, Hand, Hourglass, Lock, Send, Undo2 } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+// Follow-up of the boat after the send, inside Contexto (the case's one place for continuity): the next milestone
+// always visible, the four conditions of return and the fronts Aurelia carries on demand. Taking the case over pauses
+// every front; giving it back restores them (the footer holds Assumir / Devolver).
+import { Hourglass, Lock, Send } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { plan, returns, workstreams } from '../data/scenario';
-import { SEND_WINDOW_S, useSession } from '../session';
-import { AureliaAvatar, GuestAvatar, SofiaAvatar } from './shared';
-import { WorkspaceHeader } from './Case';
-import { CaseSide } from './CaseDetails';
-import { useCases } from './model';
+import { useSession } from '../session';
 
-const WAITS_ON: Record<string, { who: string; guest?: boolean }> = {
-  reply: { who: 'James Hartley', guest: true },
-  spa: { who: 'Thermae Spa' },
-  hold: { who: 'Operador do barco' },
-};
-
-export function FollowUpView({ onCancel }: { onCancel: () => void }) {
-  const { s: sess, update, sendLeft } = useSession();
-  const mine = sess.owned;
-  const queued = sess.send.status === 'queued';
-  const [open, setOpen] = useState<string | null>(null);
-  const live = useCases().byId('hartley')!;
-
+export function HartleyFollowUp() {
+  const { s } = useSession();
+  const mine = s.owned;
+  const next = returns.find((r) => /\d\d:\d\d/.test(r.at)) ?? returns[0];
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex min-h-0 flex-col overflow-y-auto">
-        <WorkspaceHeader
-          actions={!queued && (mine
-            ? <Button variant="outline" size="sm" aria-pressed onClick={() => update({ owned: false })}><Undo2 />Devolver para a Aurelia</Button>
-            : <Button variant="outline" size="sm" aria-pressed={false} onClick={() => update({ owned: true })}><Hand />Assumir este caso</Button>)} />
-
-        <div className="grid gap-6 px-8 pb-8">
-          {queued ? (
-            <Alert variant="warning" role="status" className="has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]">
-              <Hourglass />
-              <AlertTitle>Aguardando envio · sai em {sendLeft} s</AlertTitle>
-              <AlertDescription className="w-full">
-                <span>A mensagem para James Hartley ainda não saiu. Ao sair, o caso passa para a Aurelia.</span>
-                <Progress value={((SEND_WINDOW_S - (sendLeft ?? SEND_WINDOW_S)) / SEND_WINDOW_S) * 100} className="mt-1 h-1 bg-warning/20 [&>div]:bg-warning" aria-label="Tempo até o envio" />
-              </AlertDescription>
-              <div className="col-start-3 row-span-2 row-start-1 self-center">
-                <Button variant="outline" size="sm" className="bg-background" onClick={onCancel} autoFocus><Undo2 />Cancelar envio</Button>
-              </div>
-            </Alert>
-          ) : (
-            <Alert variant="success" role="status">
-              <CheckCircle2 />
-              <AlertTitle>Enviada para James Hartley · ter 09:24 · e-mail</AlertTitle>
-              <AlertDescription>{mine ? 'Você assumiu o caso. A Aurelia parou de agir aqui e só prepara rascunhos.' : 'Você volta quando uma das condições abaixo acontecer.'}</AlertDescription>
-            </Alert>
-          )}
-
-          <Card className="gap-0 py-0">
-            <CardHeader className="border-b px-5 py-4 [.border-b]:pb-4">
-              <CardTitle>Quando volta para você</CardTitle>
-              <CardDescription>Só nestas quatro situações. Fora delas, nada chega até você.</CardDescription>
-              <CardAction className="self-center"><Badge variant="secondary" className="tabular-nums">{returns.length}</Badge></CardAction>
-            </CardHeader>
-            <Table aria-label="Quando o caso volta para você">
-              <TableHeader className="bg-muted/50">
-                <TableRow>
-                  <TableHead className="w-[30%] pl-5">Condição</TableHead>
-                  <TableHead>Quando</TableHead>
-                  <TableHead>Você</TableHead>
-                  <TableHead className="w-[38%]">A Aurelia terá feito</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {returns.map((c) => (
-                  <TableRow key={c.trigger} className="hover:bg-transparent">
-                    <TableCell className="pl-5 align-top font-medium whitespace-normal">{c.trigger}</TableCell>
-                    <TableCell className="tabular-nums align-top">{c.at}</TableCell>
-                    <TableCell className="align-top">
-                      {c.type === 'decide'
-                        ? <Badge variant="warning"><span className="size-1.5 rounded-full bg-warning" aria-hidden />Decidir</Badge>
-                        : <Badge variant="outline"><Send />Revisar e enviar</Badge>}
-                    </TableCell>
-                    <TableCell className="align-top text-muted-foreground whitespace-normal">{c.then}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-          <Card className="gap-0 py-0">
-            <CardHeader className="border-b px-5 py-4 [.border-b]:pb-4">
-              <CardTitle>Em andamento</CardTitle>
-              <CardDescription>{mine ? 'Pausado enquanto o caso é seu' : queued ? 'Começa quando a mensagem sair' : 'A Aurelia executa; cada passo entra na atividade'}</CardDescription>
-              <CardAction className="self-center">{mine ? <Badge variant="outline"><SofiaAvatar size="xs" className="-ml-1" />Com você</Badge> : <Badge variant="ai"><AureliaAvatar size="xs" className="-ml-1" />Aurelia</Badge>}</CardAction>
-            </CardHeader>
-            <Table aria-label="O que a Aurelia está acompanhando" className={cn(mine && 'opacity-60')}>
-              <TableHeader className="bg-muted/50">
-                <TableRow>
-                  <TableHead className="pl-5">Frente</TableHead>
-                  <TableHead>Aguarda</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead>Próximo passo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {workstreams.map((w) => {
-                  const p = plan.find((x) => x.id === w.id)!;
-                  const isOpen = open === w.id;
-                  const waits = WAITS_ON[w.id];
-                  return (
-                    <Fragment key={w.id}>
-                      <TableRow className="relative" data-state={isOpen ? 'selected' : undefined}>
-                        <TableCell className="pl-3 font-medium">
-                          <button type="button" aria-expanded={isOpen} aria-controls={`work-${w.id}`} onClick={() => setOpen(isOpen ? null : w.id)}
-                            className="flex items-center gap-1.5 rounded-sm text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50">
-                            <ChevronRight className={cn('size-4 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden />{w.title}
-                          </button>
-                        </TableCell>
-                        <TableCell className="whitespace-normal">
-                          <span className="flex items-center gap-2">{waits.guest && <GuestAvatar name={waits.who} size="sm" />}{waits.who}</span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="grid justify-items-start gap-0.5">
-                            {mine
-                              ? <Badge variant="outline">Pausado</Badge>
-                              : w.id === 'reply' && queued
-                                ? <Badge variant="warning"><Hourglass />Sai em {sendLeft} s</Badge>
-                                : <Badge variant="outline">{w.expires ? <Lock /> : <Hourglass />}{w.status}</Badge>}
-                            {w.expires && <span className="text-xs text-muted-foreground">{w.expires}</span>}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="grid leading-tight"><span>{w.next}</span><span className="text-xs text-muted-foreground">{w.nextAt}</span></span>
-                        </TableCell>
-                      </TableRow>
-                      {isOpen && (
-                        <TableRow id={`work-${w.id}`} className="bg-muted/30 hover:bg-muted/30">
-                          <TableCell colSpan={4} className="px-5 py-3 whitespace-normal">
-                            <dl className="grid grid-cols-[minmax(180px,34%)_1fr] gap-x-6 gap-y-2 text-sm">
-                              {p.branches.map((b) => <Fragment key={b.when}><dt className="font-medium">{b.when}</dt><dd className="text-muted-foreground">{b.then}</dd></Fragment>)}
-                            </dl>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Card>
-
-        </div>
-      </div>
-      <CaseSide c={live} />
+    <div className="grid gap-2">
+      <p className="flex items-start gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm">
+        <Hourglass className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span><span className="font-medium">Próximo marco · {next.at}</span> · {next.trigger.toLowerCase()}: {next.then}</span>
+      </p>
+      <Accordion type="multiple" className="rounded-lg border px-3">
+        <AccordionItem value="returns">
+          <AccordionTrigger className="py-2.5 text-sm hover:no-underline">
+            <span className="flex items-center gap-2">Quando volta para você<Badge variant="secondary" className="tabular-nums h-5 px-1.5">{returns.length}</Badge></span>
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-2.5" aria-label="Quando o caso volta para você">
+              {returns.map((r) => (
+                <li key={r.trigger} className="grid gap-0.5 text-sm">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-medium">{r.trigger}</span><span className="tabular-nums text-xs text-muted-foreground">{r.at}</span>
+                    {r.type === 'decide'
+                      ? <Badge variant="warning" className="font-normal">Decidir</Badge>
+                      : <Badge variant="outline" className="font-normal"><Send />Revisar e enviar</Badge>}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{r.then}</span>
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="fronts" className="border-b-0">
+          <AccordionTrigger className="py-2.5 text-sm hover:no-underline">
+            <span className="flex items-center gap-2">Em andamento<span className="text-xs font-normal text-muted-foreground">{mine ? 'Pausado enquanto o caso é seu' : 'A Aurelia executa; cada passo entra na atividade'}</span></span>
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className={cn('grid gap-3', mine && 'opacity-70')} aria-label="O que a Aurelia está acompanhando">
+              {workstreams.map((w) => {
+                const p = plan.find((x) => x.id === w.id)!;
+                return (
+                  <li key={w.id} className="grid gap-1 text-sm">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-medium">{w.title}</span>
+                      {mine ? <Badge variant="outline" className="font-normal">Pausado</Badge>
+                        : <Badge variant="outline" className="font-normal">{w.expires ? <Lock /> : <Hourglass />}{w.status}{w.expires ? ` · ${w.expires}` : ''}</Badge>}
+                    </span>
+                    <span className="text-xs text-muted-foreground">Próximo: {w.next} · {w.nextAt}</span>
+                    <details className="text-xs">
+                      <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">O que acontece em cada caso</summary>
+                      <dl className="mt-1.5 grid grid-cols-[minmax(140px,34%)_1fr] gap-x-4 gap-y-1.5">
+                        {p.branches.map((b) => <div key={b.when} className="contents"><dt className="font-medium">{b.when}</dt><dd className="text-muted-foreground">{b.then}</dd></div>)}
+                      </dl>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 }

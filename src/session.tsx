@@ -20,6 +20,7 @@ export interface Session {
   profile: boolean;       // also saved to the guest profile
   tone: Tone;
   lead: Lead;
+  leadChosen: boolean;    // Sofia chose how to present the two options: the suggestion is marked, never preselected
   edits: Record<string, Edit>;
   send: Send;
   owned: boolean;         // Sofia took the case back from Aurelia
@@ -50,7 +51,7 @@ export const PERSPECTIVES: Record<Perspective, { label: string; path: string }> 
 };
 
 export const initialSession: Session = {
-  note: false, noteText: '', noteInput: '', profile: false, tone: 'mention', lead: 'B',
+  note: false, noteText: '', noteInput: '', profile: false, tone: 'mention', lead: 'B', leadChosen: false,
   edits: {}, send: { status: 'draft' }, owned: false, clock: 0, lastPath: '/aurelia', perspective: 'inbox',
   recent: [], cases: {},
 };
@@ -93,7 +94,7 @@ export function progressOf(s: Session): string[] {
   else if (s.noteInput.trim()) out.push('o texto digitado no campo de nota');
   const n = Object.values(s.edits).filter((e) => e.text !== e.base).length;
   if (n) out.push(n === 1 ? '1 parágrafo editado por você' : `${n} parágrafos editados por você`);
-  if (s.tone !== 'mention' || s.lead !== 'B') out.push('as escolhas de abordagem');
+  if (s.tone !== 'mention' || s.lead !== 'B' || s.leadChosen) out.push('as escolhas de abordagem');
   if (s.owned) out.push('o caso assumido por você');
   for (const [id, p] of Object.entries(s.cases)) {
     if (p.step !== 'open' || p.option) out.push(`o que você fez no caso ${CASE_NAMES[id] ?? id}`);
@@ -104,7 +105,7 @@ export function progressOf(s: Session): string[] {
 const CASE_NAMES: Record<string, string> = { nakamura: 'Nakamura', okafor: 'Okafor' };
 
 const same = (a: Session, b: Session) =>
-  a.note === b.note && a.profile === b.profile && a.tone === b.tone && a.lead === b.lead &&
+  a.note === b.note && a.profile === b.profile && a.tone === b.tone && a.lead === b.lead && a.leadChosen === b.leadChosen &&
   a.send.status === b.send.status && a.owned === b.owned && a.noteInput.trim() === b.noteInput.trim() &&
   JSON.stringify(a.edits) === JSON.stringify(b.edits) && JSON.stringify(a.cases) === JSON.stringify(b.cases);
 
@@ -115,8 +116,8 @@ export const SCENES: Record<SceneId, { label: string; path: string; state: Sessi
   turno: { label: 'o início do turno', path: PATHS.shift, state: initialSession },
   caso: { label: 'o caso dos Hartley, sem a nota', path: PATHS.case, state: { ...initialSession, clock: 1 } },
   'caso-nota': { label: 'o caso dos Hartley, com a nota do aniversário', path: PATHS.case, state: { ...initialSession, ...used, clock: 1 } },
-  mensagem: { label: 'a mensagem, com a nota do aniversário', path: PATHS.message, state: { ...initialSession, ...used, clock: 2 } },
-  enviado: { label: 'o caso depois do envio', path: PATHS.case, state: { ...initialSession, ...used, profile: true, send: { status: 'sent' }, clock: 3 } },
+  mensagem: { label: 'a mensagem, com a nota do aniversário', path: PATHS.message, state: { ...initialSession, ...used, leadChosen: true, clock: 2 } },
+  enviado: { label: 'o caso depois do envio', path: PATHS.case, state: { ...initialSession, ...used, leadChosen: true, profile: true, send: { status: 'sent' }, clock: 3 } },
 };
 // A scene can open without asking when nothing would be lost, or when the session is already there.
 export const sceneIsSafe = (s: Session, id: SceneId) => progressOf(s).length === 0 || same(s, SCENES[id].state);

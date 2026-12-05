@@ -7,7 +7,7 @@ import Home from './pages/Home';
 import Explore from './pages/Explore';
 import Decide from './pages/Decide';
 import Fundamentos from './pages/Fundamentos';
-import Workspace, { CaseRoute, LegacyPrototype } from './product/Workspace';
+import Workspace, { CaseRoute, HartleyRoute, LegacyPrototype } from './product/Workspace';
 import { BriefingRedirect } from './product/redirects';
 import Sistema from './pages/Sistema';
 import Anatomia from './pages/Anatomia';
@@ -28,8 +28,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/aurelia/timeline" element={<Workspace view="timeline" />} />
           <Route path="/aurelia/kanban" element={<Workspace view="kanban" />} />
           <Route path="/aurelia/briefing" element={<BriefingRedirect />} />
-          <Route path="/aurelia/casos/hartley" element={<Workspace view="case" />} />
-          <Route path="/aurelia/casos/hartley/mensagem" element={<Workspace view="message" />} />
+          <Route path="/aurelia/casos/hartley" element={<HartleyRoute />} />
+          <Route path="/aurelia/casos/hartley/mensagem" element={<HartleyRoute message />} />
           <Route path="/aurelia/casos/:id" element={<CaseRoute />} />
           <Route path="/aurelia/*" element={<Navigate to="/aurelia" replace />} />
           <Route path="/prototype" element={<LegacyPrototype />} />

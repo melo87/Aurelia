@@ -2,9 +2,8 @@
 // Nakamura and Okafor show that the same components carry other kinds of exception, inside the details panel.
 // Replies from the kitchen, the front desk and the guests are simulated, and say so where they appear.
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 import {
-  ArrowRight, Check, CheckCircle2, ChefHat, CircleX, FlaskConical, Hourglass, Inbox, Lock, Send, ShieldAlert, Undo2,
+  Check, CheckCircle2, ChefHat, CircleX, FlaskConical, Hourglass, Inbox, Lock, Sparkles, Undo2,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -13,9 +12,9 @@ import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
-import { boatOptions, budgetCapEur, draft as hartleyDraft } from '../data/scenario';
+import { boatOptions, budgetCapEur } from '../data/scenario';
 import { CHEF, CHEF_REPLY, CHEF_REQUEST, OKAFOR_DRAFTS } from '../data/cases';
-import { PATHS, SEND_WINDOW_S, useSession } from '../session';
+import { SEND_WINDOW_S, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, eur } from './shared';
 import type { LiveCase, NakamuraStep, OkaforOption, OkaforStep } from './model';
 import type { DetailTab } from './caseui';
@@ -57,7 +56,7 @@ function Guarded({ label, reason, icon }: { label: string; reason: string; icon?
 export function Block({ label, children, aside }: { label: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <section className="grid gap-2" aria-label={label}>
-      <h3 className="flex items-center justify-between gap-3 text-xs font-medium text-muted-foreground">{label}{aside && <span className="font-normal">{aside}</span>}</h3>
+      <h3 className="flex items-center justify-between gap-3 text-sm font-semibold">{label}{aside && <span className="text-xs font-normal text-muted-foreground">{aside}</span>}</h3>
       {children}
     </section>
   );
@@ -71,11 +70,10 @@ export function Alternatives({ options, value, onChange, disabled, label }: { op
     <FieldContent className="gap-1">
       <FieldTitle className="w-full">
         {o.title}
-        {o.suggested && <Badge variant="ai" className="h-5 px-1.5 font-normal">Recomendada</Badge>}
         {o.aside && <span className="tabular-nums ml-auto text-sm font-semibold">{o.aside}</span>}
       </FieldTitle>
       <FieldDescription className="text-xs">{o.effect}</FieldDescription>
-      {o.requires && <span className="mt-0.5">{o.requires}</span>}
+      {(o.requires || o.suggested) && <span className="mt-0.5 flex flex-wrap items-center gap-2">{o.requires}{o.suggested && <span className="flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3" aria-hidden />Recomendada pela Aurelia</span>}</span>}
     </FieldContent>
   );
   if (!onChange) return (
@@ -84,10 +82,10 @@ export function Alternatives({ options, value, onChange, disabled, label }: { op
     </ul>
   );
   return (
-    <RadioGroup value={value ?? ''} onValueChange={onChange} aria-label={label} className="gap-2" disabled={disabled}>
+    <RadioGroup id="case-choice" value={value ?? ''} onValueChange={onChange} aria-label={label} className="gap-2" disabled={disabled}>
       {options.map((o) => (
         <FieldLabel key={o.v} htmlFor={`alt-${o.v}`} className={cn('bg-background', !disabled && 'cursor-pointer hover:bg-accent/50')}>
-          <Field orientation="horizontal" className="gap-3 !p-3">
+          <Field orientation="horizontal" className="gap-3 !p-2.5">
             <RadioGroupItem value={o.v} id={`alt-${o.v}`} aria-label={o.title} />
             {body(o)}
           </Field>
@@ -118,7 +116,7 @@ export function EmptyState({ kind, title, children }: { kind: 'none' | 'no-actio
 }
 
 // The send window, the same in every case: 10 s, visible, cancelable from wherever she is.
-export function SendWindow({ left, to, onCancel }: { left: number; to: string; onCancel: () => void }) {
+export function SendWindow({ left, to, onCancel }: { left: number; to: string; onCancel?: () => void }) {
   return (
     <Alert variant="warning" role="status" className="has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]">
       <Hourglass />
@@ -127,9 +125,11 @@ export function SendWindow({ left, to, onCancel }: { left: number; to: string; o
         <span>A mensagem para {to} ainda não saiu.</span>
         <Progress value={((SEND_WINDOW_S - left) / SEND_WINDOW_S) * 100} className="mt-1 h-1 bg-warning/20 [&>div]:bg-warning" aria-label="Tempo até o envio" />
       </AlertDescription>
-      <div className="col-start-3 row-span-2 row-start-1 self-center">
-        <Button variant="outline" size="sm" className="bg-background" onClick={onCancel} autoFocus><Undo2 />Cancelar envio</Button>
-      </div>
+      {onCancel && (
+        <div className="col-start-3 row-span-2 row-start-1 self-center">
+          <Button variant="outline" size="sm" className="bg-background" onClick={onCancel} autoFocus><Undo2 />Cancelar envio</Button>
+        </div>
+      )}
     </Alert>
   );
 }
@@ -152,14 +152,14 @@ export function NakamuraIntervention() {
       </Block>
 
       {step === 'open' && (
-        <Block label="Próxima ação" aside="Recomendação da Aurelia">
-          <div className="grid gap-3 rounded-lg border p-4">
+        <Block label="Como avançar" aside="Uma ação direta, sem alternativas">
+          <div className="grid gap-3 rounded-lg border border-primary/60 bg-primary/[0.03] p-3">
             <div className="grid gap-0.5">
-              <span className="flex items-center gap-2 text-sm font-semibold"><ChefHat className="size-4" aria-hidden />Encaminhar ao chef de cozinha</span>
-              <span className="text-sm text-muted-foreground">As reservas não responderam. O pedido vai direto a quem decide o preparo.</span>
+              <span className="flex items-center gap-2 text-sm font-semibold"><ChefHat className="size-4" aria-hidden />Encaminhar ao chef de cozinha
+                <span className="ml-auto flex items-center gap-1 text-xs font-normal text-ai"><Sparkles className="size-3" aria-hidden />Recomendada pela Aurelia</span></span>
+              <span className="text-xs text-muted-foreground">As reservas não responderam. O pedido vai direto a quem decide o preparo. Interno: não vai ao hóspede.</span>
             </div>
-            <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm leading-relaxed"><span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground"><AureliaAvatar size="xs" />Rascunho da Aurelia · interno, não vai ao hóspede</span>{CHEF_REQUEST}</p>
-            <NextAction><Button onClick={() => progress('nakamura', { step: 'escalated', event: { who: 'sofia', text: `Encaminhou ao ${CHEF}`, result: 'Aguardando o protocolo' } })}><Send />Encaminhar ao chef</Button></NextAction>
+            <p className="rounded-md bg-muted/50 px-3 py-2 text-sm leading-relaxed"><span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground"><AureliaAvatar size="xs" />Rascunho da Aurelia · para {CHEF}</span>{CHEF_REQUEST}</p>
           </div>
         </Block>
       )}
@@ -177,7 +177,7 @@ export function NakamuraIntervention() {
           <div className="grid gap-3 rounded-lg border p-4">
             <span className="flex items-center gap-2 text-sm font-semibold"><CheckCircle2 className="size-4 text-success" aria-hidden />Protocolo recebido<Badge variant="outline" className="h-5 gap-1 border-dashed px-1.5 font-normal"><FlaskConical className="size-3" />simulado</Badge></span>
             <p className="text-sm text-muted-foreground">{CHEF_REPLY}</p>
-            <NextAction><Button onClick={() => progress('nakamura', { step: 'confirmed', event: { who: 'sofia', text: 'Confirmou a mesa com o protocolo do chef', result: 'Concluído' } })}><ShieldAlert />Confirmar a mesa com este protocolo</Button></NextAction>
+            <span className="text-xs text-muted-foreground">Confirmar a mesa com este protocolo é decisão sua.</span>
           </div>
         </Block>
       )}
@@ -187,7 +187,7 @@ export function NakamuraIntervention() {
       )}
 
       {(step === 'open' || step === 'escalated') && (
-        <Block label="Restrições e autorizações"><Guarded label="Confirmar a mesa" reason="Bloqueado até o protocolo escrito do chef" /></Block>
+        <Block label="Restrições e autorizações"><Guarded label="Confirmar a mesa" reason="Bloqueado até o protocolo escrito do chef: nenhuma garantia ao hóspede sem ele" /></Block>
       )}
     </div>
   );
@@ -246,7 +246,7 @@ export function TimeConflict({ resource, from = 10, to = 17, holder, until, prep
   );
 }
 
-export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void }) {
+export function OkaforIntervention() {
   const { s, progress } = useSession();
   const p = s.cases.okafor;
   const step = (p?.step ?? 'open') as OkaforStep;
@@ -297,11 +297,8 @@ export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void })
         <Block label="Cenário proposto"><p className="text-sm text-muted-foreground">Nenhuma mudança no quarto: a saída às 11:00 é a já confirmada e a Chiara Bianchi chega ao 214 às 14:30.</p></Block>
       )}
 
-      {step !== 'done' && (
+      {(step === 'reception' || step === 'sent') && (
         <Block label="Próxima ação">
-          {step === 'open' && (option === 'move'
-            ? <NextAction note="Nada é prometido aos Okafor antes da resposta"><Button onClick={() => progress('okafor', { step: 'reception', event: { who: 'aurelia', text: 'Pediu à recepção o 315 para a Chiara Bianchi', result: 'Aguardando a recepção' } })}><Send />Pedir à recepção</Button></NextAction>
-            : <NextAction note={option ? 'A mensagem é escrita a partir da escolha' : 'Escolha uma alternativa'}><Button disabled={!option} onClick={() => onTab('comunicacao')}>Revisar mensagem<ArrowRight /></Button></NextAction>)}
           {step === 'reception' && (
             <>
               <EmptyState kind="waiting" title="Aguardando a recepção">A Aurelia acompanha. Volta para você quando a recepção responder sobre o 315.</EmptyState>
@@ -309,8 +306,6 @@ export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void })
                 note="Dado simulado: nesta demonstração não há recepção real.">Simular resposta da recepção</Simulate>
             </>
           )}
-          {step === 'ready' && <NextAction><Button onClick={() => onTab('comunicacao')}>Revisar mensagem<ArrowRight /></Button></NextAction>}
-          {step === 'queued' && <NextAction><Button variant="outline" onClick={() => onTab('comunicacao')}>Ver mensagem<ArrowRight /></Button></NextAction>}
           {step === 'sent' && (
             <>
               <EmptyState kind="waiting" title="Aguardando os Okafor">A Aurelia acompanha a resposta.</EmptyState>
@@ -320,13 +315,14 @@ export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void })
           )}
         </Block>
       )}
+      {!locked && <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Lock className="mt-0.5 size-3 shrink-0" aria-hidden />A confirmação da recepção não substitui o aceite financeiro dos Okafor. Nada é prometido antes das duas.</p>}
       {step === 'done' && <Block label="Resultado"><Outcome title="Caso concluído">{option === 'keep' ? 'Saída às 11:00, com bagagem e lounge.' : option === 'move' ? 'Saída às 15:00 com a meia diária aceita. A Chiara Bianchi fica no 315.' : 'Saída às 12:30. A governança prepara o 214 até as 14:00.'}</Outcome></Block>}
     </div>
   );
 }
 
 export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) => void }) {
-  const { s, queueCase, cancelCase, leftOf } = useSession();
+  const { s, leftOf } = useSession();
   const p = s.cases.okafor;
   const step = (p?.step ?? 'open') as OkaforStep;
   const option = p?.option as OkaforOption | undefined;
@@ -335,11 +331,11 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
   const waitingReception = option === 'move' && (step === 'open' || step === 'reception');
   let composer: ReactNode;
   if (!option) composer = <ConversationState kind="approach">Escolha a resposta em <Button variant="link" className="h-auto p-0" onClick={() => onTab('intervencao')}>Intervenção</Button>: o rascunho é escrito a partir dela.</ConversationState>;
-  else if (step === 'queued' && left !== null) composer = <SendWindow left={left} to="Chidi Okafor" onCancel={() => cancelCase('okafor')} />;
+  else if (step === 'queued' && left !== null) composer = <SendWindow left={left} to="Chidi Okafor" />;
   else if (!sent) composer = (
     <Composer to="Chidi & Ada Okafor" channel="app" state="draft" lang="en" footer={waitingReception
-      ? <NextAction note={<span className="flex items-center gap-1.5"><Lock className="size-3" aria-hidden />Bloqueado até a recepção confirmar o 315</span>}><Button size="sm" disabled><Send />Enviar para Chidi Okafor</Button></NextAction>
-      : <NextAction note={`Sai ${SEND_WINDOW_S} s depois, com opção de cancelar. Só você envia ao hóspede.${option === 'move' ? ' A meia diária só é cobrada com o aceite.' : ''}`}><Button size="sm" onClick={() => queueCase('okafor', option === 'keep' ? 'done' : 'sent')}><Send />Enviar para Chidi Okafor</Button></NextAction>}>
+      ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" aria-hidden />Envio bloqueado até a recepção confirmar o 315</span>
+      : <span className="text-xs text-muted-foreground">{`Sai ${SEND_WINDOW_S} s depois de enviar, com opção de cancelar. Só você envia ao hóspede.${option === 'move' ? ' A meia diária só é cobrada com o aceite.' : ''}`}</span>}>
       {OKAFOR_DRAFTS[option]}
     </Composer>
   );
@@ -348,7 +344,7 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
 
 /* ─── Hartley, seen from the panel: where it stands, and the way into its workspace ─── */
 export function HartleyBrief() {
-  const { s, cancelSend } = useSession();
+  const { s } = useSession();
   const [optA, optB] = boatOptions;
   const edited = Object.values(s.edits).filter((x) => x.text !== x.base).length;
   const st = s.send.status;
@@ -372,26 +368,18 @@ export function HartleyBrief() {
           </ul>
         </Block>
       )}
-      <Block label="Próxima ação">
-        {st === 'draft' && <NextAction note="Comparar, dizer o que você sabe e revisar a mensagem"><Button asChild><Link to={PATHS.case}>Abrir área de trabalho<ArrowRight /></Link></Button></NextAction>}
-        {st === 'queued' && <NextAction><Button variant="outline" onClick={cancelSend}><Undo2 />Cancelar envio</Button></NextAction>}
-        {st === 'sent' && <NextAction note="A Aurelia acompanha a resposta"><Button variant="outline" asChild><Link to={PATHS.case}>Ver acompanhamento<ArrowRight /></Link></Button></NextAction>}
-      </Block>
+      {st !== 'draft' && <Block label="Resultado">{st === 'sent'
+        ? <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta. O acompanhamento está em Contexto.</Outcome>
+        : <p className="text-sm text-muted-foreground">A mensagem está na fila de envio e ainda pode ser cancelada.</p>}</Block>}
     </div>
   );
 }
 
 export function HartleyComms({ c }: { c: LiveCase }) {
-  const { s, sendLeft, cancelSend } = useSession();
+  const { s, sendLeft } = useSession();
   const st = s.send.status;
   const composer = st === 'queued' && sendLeft !== null
-    ? <SendWindow left={sendLeft} to="James Hartley" onCancel={cancelSend} />
-    : st === 'draft'
-      ? <Composer to="James Hartley" channel="e-mail" state="draft" lang="en"
-          footer={<NextAction note="Só você envia ao hóspede"><Button size="sm" variant="outline" asChild><Link to={PATHS.message}>Revisar mensagem<ArrowRight /></Link></Button></NextAction>}>
-          <span className="font-medium">{hartleyDraft.subject}</span>
-          <span className="block text-muted-foreground">As opções A e B, com a abordagem definida no caso.</span>
-        </Composer>
-      : undefined;
+    ? <SendWindow left={sendLeft} to="James Hartley" />
+    : undefined;
   return <CommunicationView c={c} composer={composer} />;
 }

@@ -65,7 +65,7 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
   if (st === 'draft') {
     return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages,
       brief: {
-        situation: 'O privativo esgotou. A compartilhada (€700) perde a privacidade; a privativa em outro operador (€1.400) passa da preferência.',
+        situation: 'O privativo pedido esgotou; cada alternativa atende só parte do pedido.',
         recommendation: s.note ? 'Abrir pela B citando o aniversário, com a A como alternativa.' : 'Apresentar as duas na mesma mensagem, com o que cada uma deixa de atender.',
         human: 'Você define a abordagem e envia. Os Hartley escolhem; a B exige autorização por escrito.',
       } };

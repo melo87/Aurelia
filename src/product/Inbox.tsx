@@ -2,13 +2,13 @@
 // Order on screen = order of the decision: what needs you today (safety first, then the deadline), this week,
 // what others hold, what closed. Every row opens the same details panel as every other view.
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { guestById } from '../data/scenario';
 import { useCases, type LiveCase } from './model';
-import { Due, GuestLine, KindLabel, OwnerState, hitArea, useCaseSheet, useScope } from './caseui';
+import { Due, OwnerState, hitArea, useCaseSheet, useScope } from './caseui';
 
 export function Inbox() {
   const { all: every } = useCases();
@@ -25,17 +25,15 @@ export function Inbox() {
 
   const rows = (list: LiveCase[], muted?: boolean) => list.map((c) => <CaseRow key={c.id} c={c} muted={muted} selected={openId === c.id} onOpen={() => open(c.id)} />);
   return (
-    <div className="px-8 pb-8">
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <Table aria-label="Casos por prioridade" className="table-fixed">
+    <div className="px-6 pb-6">
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table aria-label="Casos por prioridade" className="min-w-[440px] table-fixed">
           {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só. */}
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-[36%] pl-4 text-muted-foreground">Caso</TableHead>
-              <TableHead className="w-[22%] text-muted-foreground">Hóspede</TableHead>
-              <TableHead className="w-[14%] text-muted-foreground">Tipo</TableHead>
-              <TableHead className="w-[16%] text-muted-foreground">Responsável</TableHead>
-              <TableHead className="w-[12%] pr-4 text-right text-muted-foreground">Agir até</TableHead>
+              <TableHead className="h-9 pl-3.5 text-xs font-normal text-muted-foreground">Caso</TableHead>
+              <TableHead className="h-9 w-36 text-xs font-normal text-muted-foreground">Responsável</TableHead>
+              <TableHead className="h-9 w-24 pr-3.5 text-xs font-normal text-muted-foreground">Agir até</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -49,7 +47,7 @@ export function Inbox() {
             {(all_ || done.length > 0) && <GroupRow label="Concluídos" count={done.length} hint="Pela Aurelia esta noite e por você hoje"
               toggle={all_ ? { open: showDone, onToggle: () => setShowDone((v) => !v) } : undefined} />}
             {(showDone || !all_) && rows(done, true)}
-            {all.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center text-muted-foreground">Nenhum caso neste escopo</TableCell></TableRow>}
+            {all.length === 0 && <TableRow><TableCell colSpan={3} className="h-24 text-center text-muted-foreground">Nenhum caso neste escopo</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>
@@ -68,7 +66,7 @@ function GroupRow({ label, count, hint, toggle }: { label: string; count: number
   );
   return (
     <TableRow className="bg-muted/50 hover:bg-muted/50">
-      <TableCell colSpan={5} className="h-9 py-0 pl-4">
+      <TableCell colSpan={3} className="h-9 py-0 pl-3.5">
         {toggle
           ? <button type="button" onClick={toggle.onToggle} aria-expanded={toggle.open} className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">{content}</button>
           : content}
@@ -77,21 +75,24 @@ function GroupRow({ label, count, hint, toggle }: { label: string; count: number
   );
 }
 
+// One row, one case: title, guest and type in the first cell (risk visible without opening it), then who holds it and
+// the deadline to act. The title button covers the row; the selected case stays marked while it is open.
 function CaseRow({ c, muted, selected, onOpen }: { c: LiveCase; muted?: boolean; selected: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
   const plain = c.state === 'needs-you' && c.queuedLeft === null && c.status === 'Precisa de você';
   return (
     <TableRow className="group/row relative" data-state={selected ? 'selected' : undefined}>
-      <TableCell className="py-3 pl-4 whitespace-normal">
+      <TableCell className="py-3 pl-3.5 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
-          <button type="button" className={cn(hitArea, 'text-left', muted && 'text-foreground/80')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
-          <span className="truncate text-muted-foreground">{c.summary}</span>
+          <button type="button" className={cn(hitArea, 'text-left font-semibold', muted && 'text-foreground/85')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+          <span className="text-xs text-muted-foreground">{g.name}{g.room ? ` · ${g.room}` : ''}</span>
+          <span className="text-xs">{c.safety && c.state !== 'done'
+            ? <span className="flex items-center gap-1 font-medium text-destructive"><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>
+            : <span className="text-muted-foreground">{c.kind}</span>}</span>
         </span>
       </TableCell>
-      <TableCell className="whitespace-normal"><GuestLine guestId={c.guestId} wrap /></TableCell>
-      <TableCell><KindLabel c={c} /></TableCell>
-      <TableCell className="whitespace-normal"><OwnerState c={c} showState={!plain} /></TableCell>
-      <TableCell className="pr-4 text-right"><Due c={c} actOnly /></TableCell>
+      <TableCell className="text-xs whitespace-normal"><OwnerState c={c} showState={!plain} /></TableCell>
+      <TableCell className="pr-3.5 text-xs"><Due c={c} align="start" actOnly /></TableCell>
     </TableRow>
   );
 }

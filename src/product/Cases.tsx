@@ -27,19 +27,19 @@ export function ViewSwitch({ view }: { view: Perspective }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   return (
-    <ToggleGroup type="single" variant="outline" size="sm" value={view} aria-label="Visualização dos casos"
+    <ToggleGroup type="single" size="sm" value={view} aria-label="Visualização dos casos" className="w-fit gap-0.5 rounded-lg bg-muted p-0.5"
       onValueChange={(v) => {
         if (!v) return;
         // The open case travels with her: switching the view never closes what she is looking at.
         const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba'); const e = params.get('escopo');
-        if (e) keep.set('escopo', e); if (c) keep.set('caso', c); if (c && a) keep.set('aba', a);
+        if (e) keep.set('escopo', e); if (c) keep.set('caso', c); if (c && a) keep.set('aba', a); if (c && params.get('expandido')) keep.set('expandido', '1');
         navigate(PERSPECTIVES[v as Perspective].path + (keep.size ? `?${keep}` : ''));
       }}>
       {(Object.keys(PERSPECTIVES) as Perspective[]).map((k) => {
         const Icon = ICONS[k];
         return (
           <ToggleGroupItem key={k} value={k} title={HINT[k]} aria-label={PERSPECTIVES[k].label}
-            className="gap-1.5 px-3">
+            className="h-7 gap-1.5 rounded-md px-3 text-xs text-muted-foreground hover:bg-transparent data-[state=on]:bg-background data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-xs">
             <Icon />{PERSPECTIVES[k].label}
           </ToggleGroupItem>
         );
@@ -54,16 +54,16 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
   const n = all.filter(inScope).length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="grid gap-3 px-8 pt-6 pb-4">
-        {/* Title and views on the left, where the details panel never covers them. The views organise the cases;
-            the synthesis is the Aurelia reading all of them, so it sits on the line about the shift, not among the views. */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <header className="grid gap-3.5 px-6 pt-6 pb-5">
+        {/* The scope is the title; the count of this scope is local and says so. The views organise the same cases. */}
+        <div className="flex items-baseline justify-between gap-4">
           <h1 className="text-2xl font-semibold tracking-tight">{scope.label}</h1>
-          <ViewSwitch view={view} />
+          <span className="tabular-nums text-xs text-muted-foreground" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
         </div>
-        {/* Two kinds of number, never mixed: the shift's indicators are global (every case, whatever the scope), and the
-            count of the selected scope is local. Each says which one it is. */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <ViewSwitch view={view} />
+        {/* The shift's indicators are global (every case, whatever the scope), labelled as such. The synthesis is the
+            Aurelia reading all of them: a capability of the workspace, not a fourth view. */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <ShiftSynthesis />
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Indicadores do turno, todos os casos">
             <span>No turno:</span>
@@ -74,10 +74,6 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
               </span>
             )}
           </span>
-          <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-          <span data-scope-count={n}>{scope.id === 'todos'
-            ? `${n} casos no total · ${guests.length} hóspedes no hotel ou chegando`
-            : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
         </div>
       </header>
       <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
@@ -122,7 +118,7 @@ export function ShiftSynthesis() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-7 gap-1.5 rounded-full border border-ai/20 bg-ai-muted px-3 text-ai hover:bg-ai-muted/70 hover:text-ai data-[state=open]:border-ai/40" title="O que a Aurelia lê em todos os casos agora">
+        <Button variant="ghost" size="sm" className="h-6 gap-1 rounded-md bg-ai-muted px-2 text-xs text-ai hover:bg-ai-muted/70 hover:text-ai data-[state=open]:ring-1 data-[state=open]:ring-ai/30 [&_svg:not([class*='size-'])]:size-3.5" title="O que a Aurelia lê em todos os casos agora">
           <Sparkles />Síntese
         </Button>
       </PopoverTrigger>

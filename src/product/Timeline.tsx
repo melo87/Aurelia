@@ -70,19 +70,21 @@ export function Timeline() {
   };
 
   return (
-    <div className="px-8 pb-8">
-      <Card className="min-w-0 gap-0 overflow-hidden py-0">
+    <div className="px-6 pb-6">
+      <Card className="min-w-0 gap-0 overflow-hidden rounded-lg py-0 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <ToggleGroup type="single" variant="outline" size="sm" value={filter} aria-label="Estadias" onValueChange={(v) => v && setFilter(v as Filter)}>
             {FILTERS.map((f) => (
-              <ToggleGroupItem key={f.v} value={f.v} className="flex-none gap-1.5 px-3">{f.v === 'abertos' && scope.state ? 'Com casos no escopo' : f.label}<span className="tabular-nums text-xs text-muted-foreground">{counts[f.v]}</span></ToggleGroupItem>
+              <ToggleGroupItem key={f.v} value={f.v} className="flex-none gap-1.5 px-3 text-xs">{f.v === 'abertos' && scope.state ? 'Com casos no escopo' : f.label}<span className="tabular-nums text-xs text-muted-foreground">{counts[f.v]}</span></ToggleGroupItem>
             ))}
           </ToggleGroup>
           <Legend />
         </div>
 
-        <div role="grid" aria-label="Casos no tempo, por estadia" aria-rowcount={rows.length + 1} className="relative">
-          <div role="row" className="grid grid-cols-[240px_minmax(0,1fr)] border-b bg-muted/50">
+        {/* Narrower than the grid needs (a case open next to it), the grid scrolls on its own, never the page. */}
+        <div className="overflow-x-auto">
+        <div role="grid" aria-label="Casos no tempo, por estadia" aria-rowcount={rows.length + 1} className="relative min-w-[760px]">
+          <div role="row" className="grid grid-cols-[240px_minmax(0,1fr)] border-b bg-muted/30">
             <div role="columnheader" className="px-4 py-2 text-xs font-medium text-muted-foreground">Hóspede</div>
             <div className="relative grid" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0,1fr))` }}>
               {days.map((d, i) => (
@@ -101,6 +103,7 @@ export function Timeline() {
               <span className="tabular-nums absolute top-0 -translate-x-1/2 rounded-b-sm bg-foreground px-1 text-xs leading-4 font-medium text-background" style={{ left: `${NOW_PCT}%` }}>{hhmm(now)}</span>
             </div>
           </div>
+        </div>
         </div>
       </Card>
     </div>
