@@ -98,7 +98,7 @@ export default function Fundamentos() {
             <Claim title="Três visualizações, os mesmos detalhes" term="Progressive disclosure">
               A linha resume; o painel lateral detalha, sem bloquear a lista.
             </Claim>
-            {[['Inbox', 'entender-mesmo-caso-inbox.webp', 1174, 81], ['Timeline', 'entender-mesmo-caso-timeline.webp', 1174, 65], ['Kanban', 'entender-mesmo-caso-kanban.webp', 277, 145]].map(([v, f, w, h]) => (
+            {[['Inbox', 'entender-mesmo-caso-inbox.webp', 1176, 69], ['Timeline', 'entender-mesmo-caso-timeline.webp', 1174, 65], ['Kanban', 'entender-mesmo-caso-kanban.webp', 277, 145]].map(([v, f, w, h]) => (
               <div key={v} className="grid gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">{v}</span>
                 <Shot src={IMG + f} w={w as number} h={h as number} alt={`O caso dos Hartley na ${v}.`} className={v === 'Kanban' ? 'max-w-[277px]' : undefined} />

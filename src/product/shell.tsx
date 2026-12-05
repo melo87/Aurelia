@@ -1,12 +1,12 @@
-// The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar chooses the scope (which cases); the views
-// (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
+// The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar has one destination, Casos; the scope
+// (which cases) is chosen inside the workspace, and the views (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { BookOpen, Clock, FlaskConical, ShieldAlert } from 'lucide-react';
+import { BookOpen, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
-  SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
+  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
 } from '@/components/ui/sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -24,7 +24,7 @@ import { guestById } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
-import { SCOPES, STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
+import { STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 
@@ -56,18 +56,10 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
 
 function AppSidebar({ view }: { view: View }) {
   const { s } = useSession();
-  const { all, inState, byId } = useCases();
+  const { byId } = useCases();
   const { scope } = useScope();
-  const { id: openId, tab, expanded } = useCaseSheet();
-  const open = openId ? byId(openId) : undefined;
+  const { id: openId } = useCaseSheet();
   const home = PERSPECTIVES[s.perspective].path;
-  // Changing the scope keeps the open case when it belongs there; otherwise the case closes (the work is in the session).
-  const hrefOf = (x: (typeof SCOPES)[number]) => {
-    const base = scopeHref(home, x.id);
-    if (!open || (x.state && open.state !== x.state)) return base;
-    const q = new URLSearchParams(base.split('?')[1] ?? ''); q.set('caso', open.id); if (tab) q.set('aba', tab); if (expanded) q.set('expandido', '1');
-    return `${home}?${q}`;
-  };
   const inList = isPerspective(view);
   const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
 
@@ -90,23 +82,15 @@ function AppSidebar({ view }: { view: View }) {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* Escopos: qual conjunto de trabalho acompanhar. Abrem na visualização escolhida por último; as contagens
-            vêm do mesmo modelo que as views leem, então mudam com o que acontece na sessão. */}
+        {/* Uma entrada só: Casos, a superfície inicial. Os escopos (Todos, Precisa de você…) moram no workspace, numa
+            faixa compartilhada pelas três visualizações; aqui ficam só o destino e os casos recentes. */}
         <SidebarGroup>
-          <SidebarGroupLabel>Casos</SidebarGroupLabel>
           <SidebarMenu>
-            {SCOPES.map((x) => {
-              const n = x.state ? inState(x.state).length : all.length;
-              const active = inList && scope.id === x.id;
-              return (
-                <SidebarMenuItem key={x.id}>
-                  <SidebarMenuButton asChild isActive={active} tooltip={`${x.label} · ${n}`}>
-                    <Link to={hrefOf(x)} aria-current={active ? 'page' : undefined}><x.icon className={x.tone} /><span>{x.label}</span></Link>
-                  </SidebarMenuButton>
-                  <SidebarMenuBadge className={cn('tabular-nums', x.id === 'precisa' && n > 0 && 'bg-warning-muted text-warning')} aria-label={`${x.label}: ${n}`}>{n}</SidebarMenuBadge>
-                </SidebarMenuItem>
-              );
-            })}
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={inList} tooltip="Casos">
+                <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}><Layers /><span>Casos</span></Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
 

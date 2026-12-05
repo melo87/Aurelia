@@ -2,7 +2,7 @@
 // tokens, so this page cannot drift from the implementation. Documented in DESIGN.md.
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, List, Maximize2, Search as SearchIcon, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, Layers, List, Maximize2, Search as SearchIcon, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -240,7 +240,7 @@ export default function Sistema() {
             </Accordion>
           </Block>
 
-          <Block title="Navegação lateral" note="A lateral escolhe o conjunto de trabalho; a visualização escolhe como vê-lo. Os escopos são filtros sobre o mesmo modelo de casos, com contagens da sessão. Sidebar nativo do shadcn.">
+          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto). Sidebar e ToggleGroup nativos do shadcn.">
             <ScopeList />
           </Block>
 
@@ -284,16 +284,28 @@ export default function Sistema() {
 
 function ScopeList() {
   const { all } = useCases();
+  const n = (st: (typeof SCOPES)[number]['state']) => (st ? all.filter((c) => c.state === st).length : all.length);
   return (
-    <div className="grid w-64 gap-0.5 rounded-xl border bg-sidebar p-2 text-sm">
-      <span className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Casos</span>
-      {SCOPES.map((sc, i) => (
-        <span key={sc.id} className={`flex h-8 items-center gap-2 rounded-md px-2 ${i === 0 ? 'bg-sidebar-accent font-medium' : ''}`}>
-          <sc.icon className={`size-4 ${sc.tone}`} aria-hidden />{sc.label}
-          <span className="ml-auto tabular-nums text-xs text-muted-foreground">{sc.state ? all.filter((c) => c.state === sc.state).length : all.length}</span>
-        </span>
-      ))}
-      <span className="mt-2 flex h-8 items-center gap-2 border-t px-2 pt-2 text-muted-foreground">Racional do projeto</span>
+    <div className="grid gap-4">
+      <div className="grid w-64 gap-0.5 rounded-xl border bg-sidebar p-2 text-sm">
+        <span className="flex h-8 items-center gap-2 rounded-md bg-sidebar-accent px-2 font-medium"><Layers className="size-4" aria-hidden />Casos</span>
+        <span className="mt-2 flex h-8 items-center gap-2 border-t px-2 pt-2 text-muted-foreground">Racional do projeto</span>
+      </div>
+      <div className="grid grid-cols-5 gap-2">
+        {SCOPES.map((sc, i) => (
+          <span key={sc.id} className={`grid gap-1 rounded-lg border px-4 py-3 text-sm ${i === 0 ? 'border-foreground/15 bg-muted' : 'bg-background'}`}>
+            <sc.icon className={`size-4 ${sc.tone}`} aria-hidden />
+            <span className="mt-1.5 tabular-nums text-2xl leading-none font-semibold tracking-tight">{n(sc.state)}</span>{sc.label}
+          </span>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        {SCOPES.map((sc, i) => (
+          <span key={sc.id} className={`flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm ${i === 0 ? 'border-foreground/15 bg-muted' : 'bg-background'}`}>
+            <sc.icon className={`size-4 ${sc.tone}`} aria-hidden />{sc.label}<span className="tabular-nums font-medium text-muted-foreground">{n(sc.state)}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

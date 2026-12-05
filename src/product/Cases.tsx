@@ -1,7 +1,8 @@
-// "Casos": the workspace's one place. A title, the state of the morning in one line, Aurelia's synthesis and the
-// switch between three organisations of the same cases. Only the body changes with the view; the cases, their
+// "Casos": the workspace's one place. A title, the switch between three organisations of the same cases, Aurelia's
+// synthesis with the state of the morning in one line, and the scopes (Todos, Precisa de você…) as one strip of
+// filters shared by the three views. Only the body changes with the view; the cases, their
 // states and everything Sofia did live in the session, not in a view.
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ArrowRight, CalendarRange, Clock, Columns3, List, LogIn, LogOut, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { guestById, guests } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, type Perspective } from '../session';
 import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
 import { useCases } from './model';
-import { useCaseSheet, useScope } from './caseui';
+import { SCOPES, useCaseSheet, useScope, type ScopeId } from './caseui';
 
 const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
 const HINT: Record<Perspective, string> = {
@@ -32,7 +33,7 @@ export function ViewSwitch({ view }: { view: Perspective }) {
         if (!v) return;
         // The open case travels with her: switching the view never closes what she is looking at.
         const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba'); const e = params.get('escopo');
-        if (e) keep.set('escopo', e); if (c) keep.set('caso', c); if (c && a) keep.set('aba', a); if (c && params.get('expandido')) keep.set('expandido', '1');
+        if (e) keep.set('escopo', e); for (const k of ['ordem', 'filtro']) { const v = params.get(k); if (v) keep.set(k, v); } if (c) keep.set('caso', c); if (c && a) keep.set('aba', a); if (c && params.get('expandido')) keep.set('expandido', '1');
         navigate(PERSPECTIVES[v as Perspective].path + (keep.size ? `?${keep}` : ''));
       }}>
       {(Object.keys(PERSPECTIVES) as Perspective[]).map((k) => {
@@ -48,37 +49,98 @@ export function ViewSwitch({ view }: { view: Perspective }) {
   );
 }
 
+// Compact composition: the case open beside the view (drawer) or a narrow work area. One reading for the scope strip
+// and the Inbox, so both change together. Never a smaller font: fewer columns and a strip that scrolls on its own.
+const Compact = createContext(false);
+export const useCompact = () => useContext(Compact);
+const WIDE_MIN = 1000; // px of work area for the six columns of the Inbox and the tall scope filters
+
 export function CasesFrame({ view, children }: { view: Perspective; children: ReactNode }) {
   const { today, next, all, now } = useCases();
   const { scope, inScope } = useScope();
+  const { id: openId, expanded } = useCaseSheet();
   const n = all.filter(inScope).length;
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(1200);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const compact = (!!openId && !expanded) || width < WIDE_MIN;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="grid gap-3.5 px-6 pt-6 pb-5">
-        {/* The scope is the title; the count of this scope is local and says so. The views organise the same cases. */}
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">{scope.label}</h1>
-          <span className="tabular-nums text-xs text-muted-foreground" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
+    <Compact.Provider value={compact}>
+      <div ref={ref} className="flex min-h-0 min-w-0 flex-1 flex-col" data-compact={compact ? 'true' : 'false'}>
+        <header className="grid min-w-0 gap-3.5 px-6 pt-6 pb-5">
+          {/* The cases are the title; the count of the scope is local and says so. The views organise the same cases. */}
+          <div className="flex items-baseline justify-between gap-4">
+            <h1 className="text-2xl font-semibold tracking-tight">Casos</h1>
+            <span className="tabular-nums text-xs text-muted-foreground" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
+          </div>
+          <ViewSwitch view={view} />
+          {/* The shift's indicators are global (every case, whatever the scope), labelled as such. The synthesis is the
+              Aurelia reading all of them: a capability of the workspace, not a fourth view. */}
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <ShiftSynthesis />
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Indicadores do turno, todos os casos">
+              <span>No turno:</span>
+              <span className="font-medium text-foreground">{needsYou(today.length)}</span>
+              {next?.actBy && (
+                <span className={cn('flex items-center gap-1', isUrgent(next.actBy, now) && 'font-medium text-warning')}>
+                  <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy, now)}
+                </span>
+              )}
+            </span>
+          </div>
+          <Separator className="mt-1" />
+          <ScopeFilters compact={compact} />
+        </header>
+        <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
+          {children}
         </div>
-        <ViewSwitch view={view} />
-        {/* The shift's indicators are global (every case, whatever the scope), labelled as such. The synthesis is the
-            Aurelia reading all of them: a capability of the workspace, not a fourth view. */}
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <ShiftSynthesis />
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Indicadores do turno, todos os casos">
-            <span>No turno:</span>
-            <span className="font-medium text-foreground">{needsYou(today.length)}</span>
-            {next?.actBy && (
-              <span className={cn('flex items-center gap-1', isUrgent(next.actBy, now) && 'font-medium text-warning')}>
-                <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy, now)}
-              </span>
-            )}
-          </span>
-        </div>
-      </header>
-      <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
-        {children}
       </div>
+    </Compact.Provider>
+  );
+}
+
+// The five scopes as one strip of filters: icon, label, live count, selected state. The counts are the model's states
+// (the same the views read), so they move with what happens in the session; they never follow the Inbox's own
+// complementary filters. Changing the scope keeps the open case when it belongs there; otherwise the case closes.
+export function ScopeFilters({ compact }: { compact: boolean }) {
+  const { all, byId } = useCases();
+  const { scope } = useScope();
+  const [params, setParams] = useSearchParams();
+  const choose = (v: string) => {
+    if (!v) return;
+    const next = SCOPES.find((x) => x.id === v)!;
+    const p = new URLSearchParams(params);
+    if (next.id === 'todos') p.delete('escopo'); else p.set('escopo', next.id);
+    const open = p.get('caso') ? byId(p.get('caso')!) : undefined;
+    if (open && next.state && open.state !== next.state) { p.delete('caso'); p.delete('aba'); p.delete('expandido'); }
+    setParams(p);
+  };
+  return (
+    <div className="-mx-6 min-w-0 overflow-x-auto px-6 [scrollbar-width:thin]" data-scope-strip>
+      <ToggleGroup type="single" value={scope.id} onValueChange={choose} aria-label="Escopo dos casos"
+        className={cn('w-full gap-2 rounded-none', compact ? 'w-max' : 'grid grid-cols-5')}>
+        {SCOPES.map((x) => {
+          const n = x.state ? all.filter((c) => c.state === x.state).length : all.length;
+          return (
+            <ToggleGroupItem key={x.id} value={x.id as ScopeId} aria-label={`${x.label}: ${n}`} data-scope={x.id}
+              className={cn(
+                'rounded-lg border bg-background text-foreground shadow-none first:rounded-lg last:rounded-lg hover:bg-muted/60 hover:text-foreground data-[state=on]:border-foreground/15 data-[state=on]:bg-muted',
+                compact ? 'h-8 gap-1.5 px-3 text-sm' : 'h-auto flex-col items-start justify-start gap-1 px-4 py-3 text-left',
+              )}>
+              <x.icon className={cn('size-4', x.tone)} aria-hidden />
+              {compact
+                ? <><span>{x.label}</span><span className="tabular-nums font-medium text-muted-foreground">{n}</span></>
+                : <><span className="mt-1.5 tabular-nums text-2xl leading-none font-semibold tracking-tight">{n}</span><span className="text-sm">{x.label}</span></>}
+            </ToggleGroupItem>
+          );
+        })}
+      </ToggleGroup>
     </div>
   );
 }

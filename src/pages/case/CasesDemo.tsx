@@ -1,14 +1,13 @@
 // Tabela operacional refinada: a Inbox real (mesmos casos, mesma ordem, mesmas regras), na linguagem nativa do
-// shadcn Data Table. Também serve de recorte para a demonstração de risco × urgência (seção 5).
+// shadcn Data Table: uma tabela contínua, com o status em cada linha, sem grupos. Também serve de recorte para a
+// demonstração de risco × urgência (seção 5).
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, Clock } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { CheckCircle2, CircleDot, Clock, Hourglass, ShieldAlert, Sparkles } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { cases, type CaseRecord } from '../../data/cases';
 import { guestById, minutesLeft } from '../../data/scenario';
-import { SafetyBadge } from '../../product/caseui';
-import { AureliaAvatar, GuestAvatar, SofiaAvatar, dayTime, hhmm, isUrgent, placeOf, relDue } from '../../product/shared';
+import { AureliaAvatar, SofiaAvatar, dayTime, hhmm, isUrgent, placeOf, relDue } from '../../product/shared';
 
 const isTodayCase = (c: CaseRecord) => !!c.safety || c.actBy?.slice(0, 10) === '2027-06-08';
 const rank = (a: CaseRecord, b: CaseRecord) =>
@@ -25,19 +24,9 @@ export type Spot = { row: string; cell: 'kind' | 'due' }[];
 
 export function CasesDemo() {
   const [selected, setSelected] = useState<string | null>('hartley');
-  const [showDone, setShowDone] = useState(false);
-  const rows = (list: CaseRecord[], muted?: boolean) =>
-    list.map((c) => <CaseRow key={c.id} c={c} muted={muted} selected={selected === c.id} onOpen={() => setSelected(c.id)} />);
   return (
     <CasesTable>
-      <Group label="Precisa de você hoje" count={TODAY.length} hint="Segurança primeiro, depois o prazo mais curto" />
-      {rows(TODAY)}
-      <Group label="Precisa de você esta semana" count={WEEK.length} hint="Agir entre qua e sex" />
-      {rows(WEEK)}
-      <Group label="Com a Aurelia ou aguardando alguém" count={OTHERS.length} hint="Volta para você se precisar" />
-      {rows(OTHERS, true)}
-      <Group label="Concluídos" count={DONE.length} hint="Pela Aurelia, esta noite" toggle={{ open: showDone, onToggle: () => setShowDone((v) => !v) }} />
-      {showDone && rows(DONE.slice(0, 5), true)}
+      {[...TODAY, ...WEEK, ...OTHERS, ...DONE.slice(0, 5)].map((c) => <CaseRow key={c.id} c={c} selected={selected === c.id} onOpen={() => setSelected(c.id)} />)}
     </CasesTable>
   );
 }
@@ -48,11 +37,11 @@ export function CasesTable({ children, className }: { children: ReactNode; class
       <Table aria-label="Casos por prioridade" className="table-fixed">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="w-[36%] pl-4 text-muted-foreground">Caso</TableHead>
+            <TableHead className="w-[30%] pl-4 text-muted-foreground">Caso</TableHead>
             <TableHead className="w-[22%] text-muted-foreground">Hóspede</TableHead>
-            <TableHead className="w-[14%] text-muted-foreground">Tipo</TableHead>
-            <TableHead className="w-[16%] text-muted-foreground">Responsável</TableHead>
-            <TableHead className="w-[12%] pr-4 text-right text-muted-foreground">Agir até</TableHead>
+            <TableHead className="w-[20%] text-muted-foreground">Status</TableHead>
+            <TableHead className="w-[14%] text-muted-foreground">Responsável</TableHead>
+            <TableHead className="w-[14%] pr-4 text-right text-muted-foreground">Agir até</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>{children}</TableBody>
@@ -61,25 +50,12 @@ export function CasesTable({ children, className }: { children: ReactNode; class
   );
 }
 
-export function Group({ label, count, hint, toggle, dim }: { label: string; count: number; hint: string; toggle?: { open: boolean; onToggle: () => void }; dim?: boolean }) {
-  const content = (
-    <span className="flex items-center gap-2">
-      {toggle && <ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform duration-200', toggle.open && 'rotate-90')} aria-hidden />}
-      <span className="text-xs font-medium text-foreground">{label}</span>
-      <Badge variant="secondary" className="tabular-nums h-5 min-w-5 rounded-full px-1.5">{count}</Badge>
-      <span className="text-xs text-muted-foreground">{hint}</span>
-    </span>
-  );
-  return (
-    <TableRow className="explain-dim bg-muted/50 hover:bg-muted/50" data-dim={dim || undefined}>
-      <TableCell colSpan={5} className="h-9 py-0 pl-4">
-        {toggle
-          ? <button type="button" onClick={toggle.onToggle} aria-expanded={toggle.open} className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">{content}</button>
-          : content}
-      </TableCell>
-    </TableRow>
-  );
-}
+const STATUS = {
+  'needs-you': [CircleDot, 'Precisa de você', 'text-warning'],
+  'with-aurelia': [Sparkles, 'Em andamento', 'text-ai'],
+  waiting: [Hourglass, 'Aguardando', 'text-muted-foreground'],
+  done: [CheckCircle2, 'Concluído', 'text-success'],
+} as const;
 
 export function CaseRow({ c, muted, selected, onOpen, spot, notes }: {
   c: CaseRecord; muted?: boolean; selected?: boolean; onOpen?: () => void;
@@ -92,39 +68,38 @@ export function CaseRow({ c, muted, selected, onOpen, spot, notes }: {
   const inRow = on && !dim;
   return (
     <TableRow data-state={selected ? 'selected' : undefined} className={cn('group/row relative', onOpen && 'cursor-pointer')} onClick={onOpen}>
-      <TableCell className="explain-dim py-3 pl-4 whitespace-normal" data-dim={dim || undefined}>
+      <TableCell className="relative overflow-visible py-3 pl-4 align-top whitespace-normal">
         <span className="grid gap-0.5">
-          {onOpen
-            ? <button type="button" className={cn('truncate text-left font-medium outline-none focus-visible:underline', muted && 'text-foreground/70')} onClick={(e) => { e.stopPropagation(); onOpen(); }}>{c.title}</button>
-            : <span className="truncate font-medium">{c.title}</span>}
-          <span className="truncate text-muted-foreground">{c.summary}</span>
-        </span>
-      </TableCell>
-      <TableCell className="explain-dim" data-dim={dim || undefined}>
-        <span className="flex min-w-0 items-center gap-2.5">
-          <GuestAvatar name={g.name} size="lg" />
-          <span className="grid min-w-0 leading-tight">
-            <span className="truncate">{g.name}</span>
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">{placeOf(c.guestId)}{g.vip && <><span aria-hidden>·</span>VIP</>}</span>
+          <span className="explain-dim" data-dim={dim || (inRow && !focus('kind')) || undefined}>
+            {onOpen
+              ? <button type="button" className={cn('text-left font-medium outline-none focus-visible:underline', muted && 'text-foreground/70')} onClick={(e) => { e.stopPropagation(); onOpen(); }}>{c.title}</button>
+              : <span className="font-medium">{c.title}</span>}
           </span>
-        </span>
-      </TableCell>
-      <TableCell className="relative overflow-visible" >
-        <span className="explain-dim inline-flex" data-dim={dim || (inRow && !focus('kind')) || undefined}>
-          <span className="explain-focus inline-flex rounded-full" data-focus={focus('kind') || undefined}>
-            {c.safety
-              ? <SafetyBadge />
-              : <span className={cn('text-muted-foreground', muted && 'text-muted-foreground/80')}>{c.kind}</span>}
+          <span className="explain-dim inline-flex" data-dim={dim || (inRow && !focus('kind')) || undefined}>
+            <span className="explain-focus -mx-1 inline-flex rounded-md px-1 text-xs" data-focus={focus('kind') || undefined}>
+              {c.safety
+                ? <span className="flex items-center gap-1 font-medium text-destructive"><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>
+                : <span className="text-muted-foreground">{c.kind}</span>}
+            </span>
           </span>
         </span>
         {notes?.kind}
       </TableCell>
-      <TableCell className="explain-dim" data-dim={dim || undefined}>
-        <span className="flex items-center gap-2">
-          {c.base === 'needs-you' ? <><SofiaAvatar size="md" />Você</> : <><AureliaAvatar size="md" />Aurelia</>}
+      <TableCell className="explain-dim py-3 align-top whitespace-normal" data-dim={dim || undefined}>
+        <span className="grid gap-0.5 leading-tight">
+          <span>{g.name}</span>
+          <span className="text-xs text-muted-foreground">{placeOf(c.guestId)}{g.vip && ' · VIP'}</span>
         </span>
       </TableCell>
-      <TableCell className="relative overflow-visible pr-4 text-right">
+      <TableCell className="explain-dim py-3 align-top" data-dim={dim || undefined}>
+        <Status c={c} />
+      </TableCell>
+      <TableCell className="explain-dim py-3 align-top" data-dim={dim || undefined}>
+        <span className={cn('flex items-center gap-1.5', c.base !== 'needs-you' && 'text-ai')}>
+          {c.base === 'needs-you' ? <><SofiaAvatar size="xs" />Você</> : <><AureliaAvatar size="xs" />Aurelia</>}
+        </span>
+      </TableCell>
+      <TableCell className="relative overflow-visible py-3 pr-4 text-right align-top">
         <span className="explain-dim inline-flex" data-dim={dim || (inRow && !focus('due')) || undefined}>
           <span className="explain-focus inline-flex rounded-md px-1 -mx-1" data-focus={focus('due') || undefined}>
             <Due c={c} />
@@ -134,6 +109,11 @@ export function CaseRow({ c, muted, selected, onOpen, spot, notes }: {
       </TableCell>
     </TableRow>
   );
+}
+
+function Status({ c }: { c: CaseRecord }) {
+  const [Icon, label, tone] = STATUS[c.base];
+  return <span className={cn('flex items-center gap-1.5', tone)}><Icon className="size-3.5 shrink-0" aria-hidden />{c.base === 'waiting' ? `Aguardando ${c.waitingOn}` : label}</span>;
 }
 
 function Due({ c }: { c: CaseRecord }) {
