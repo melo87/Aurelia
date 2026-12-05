@@ -1,0 +1,161 @@
+// "Casos": the workspace's one place. A title, the state of the morning in one line, Aurelia's synthesis and the
+// switch between three organisations of the same cases. Only the body changes with the view; the cases, their
+// states and everything Sofia did live in the session, not in a view.
+import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { ArrowRight, CalendarRange, Clock, Columns3, List, LogIn, LogOut, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Separator } from '@/components/ui/separator';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { cn } from '@/lib/utils';
+import { guestById, guests } from '../data/scenario';
+import { CLOCK, PERSPECTIVES, type Perspective } from '../session';
+import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
+import { useCases } from './model';
+import { useCaseSheet } from './caseui';
+
+const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
+const HINT: Record<Perspective, string> = {
+  inbox: 'Por prioridade, risco e prazo',
+  timeline: 'Por tempo, hóspedes e estadias',
+  kanban: 'Por estado operacional',
+};
+export const needsYou = (n: number) => (n === 0 ? 'Nada precisa de você hoje' : n === 1 ? '1 precisa de você hoje' : `${n} precisam de você hoje`);
+
+export function ViewSwitch({ view }: { view: Perspective }) {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  return (
+    <ToggleGroup type="single" variant="outline" size="sm" value={view} aria-label="Visualização dos casos"
+      onValueChange={(v) => {
+        if (!v) return;
+        // The open case travels with her: switching the view never closes what she is looking at.
+        const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba');
+        if (c) keep.set('caso', c); if (c && a) keep.set('aba', a);
+        navigate(PERSPECTIVES[v as Perspective].path + (c ? `?${keep}` : ''));
+      }}>
+      {(Object.keys(PERSPECTIVES) as Perspective[]).map((k) => {
+        const Icon = ICONS[k];
+        return (
+          <ToggleGroupItem key={k} value={k} title={HINT[k]} aria-label={PERSPECTIVES[k].label}
+            className="gap-1.5 px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90">
+            <Icon />{PERSPECTIVES[k].label}
+          </ToggleGroupItem>
+        );
+      })}
+    </ToggleGroup>
+  );
+}
+
+export function CasesFrame({ view, children }: { view: Perspective; children: ReactNode }) {
+  const { today, next } = useCases();
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="grid gap-1 px-8 pt-6 pb-4">
+        {/* Title, views and synthesis sit together on the left: the details panel opens on the right and never hides them. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Casos</h1>
+          <ViewSwitch view={view} />
+          <ShiftSynthesis />
+        </div>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{needsYou(today.length)}</span>
+          {next?.actBy && (
+            <span className={cn('flex items-center gap-1', isUrgent(next.actBy) && 'font-medium text-warning')}>
+              <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy)}
+            </span>
+          )}
+          <span>{guests.length} hóspedes no hotel ou chegando</span>
+        </p>
+      </header>
+      <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ─── The synthesis: what the old Briefing view did, as a capability of the workspace ───
+   Computed from the cases and the session: one sentence, what changed, the rest in numbers that lead somewhere.
+   It does not retell the cases and it takes no free-form question: the prototype does not interpret one. */
+const short = (name: string) => name.replace('Família ', '').split(' ').slice(-1)[0];
+
+export function ShiftSynthesis() {
+  const { all, today, next, inState, s } = useCases();
+  const { open: openCase } = useCaseSheet();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [open, setOpen] = useState(false);
+  // /aurelia/briefing and ?sintese=1 arrive here: the synthesis opens over the view she prefers.
+  useEffect(() => {
+    if (params.get('sintese') !== '1') return;
+    setOpen(true);
+    const p = new URLSearchParams(params); p.delete('sintese'); setParams(p, { replace: true });
+  }, [params, setParams]);
+
+  const safety = today.find((c) => c.safety);
+  const n = ['Nada precisa', 'Um caso precisa', 'Dois casos precisam', 'Três casos precisam', 'Quatro casos precisam'][today.length] ?? `${today.length} casos precisam`;
+  // What happened since the shift began (09:10): the only events the data cannot know in advance.
+  const changes = all.flatMap((c) => c.log.filter((a) => a.at.startsWith('ter') && a.at >= 'ter 09:10').map((a) => ({ c, a })))
+    .sort((x, y) => y.a.at.localeCompare(x.a.at)).slice(0, 4);
+  const arrivals = guests.filter((g) => g.arrival === '2027-06-08').length;
+  const departures = guests.filter((g) => g.departure === '2027-06-08').length;
+  const go = (path: string) => { setOpen(false); navigate(path); };
+  const counts: { label: string; n: number; to: string; icon?: ReactNode }[] = [
+    { label: 'Em andamento com a Aurelia', n: inState('with-aurelia').length, to: PERSPECTIVES.kanban.path },
+    { label: 'Aguardando resposta ou fornecedor', n: inState('waiting').length, to: PERSPECTIVES.kanban.path },
+    { label: 'Concluídos', n: inState('done').length, to: PERSPECTIVES.kanban.path },
+  ];
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-1.5"><Sparkles className="text-ai" />Síntese</Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[420px] p-0" aria-label="Síntese da Aurelia">
+        <div className="grid gap-3 p-4">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground"><AureliaAvatar size="xs" />Síntese da Aurelia · ter {CLOCK[s.clock]}</p>
+          <p className="text-base leading-snug font-medium text-balance">
+            {n} de você hoje.
+            {safety && <> O mais sensível é a <button type="button" className="text-destructive underline-offset-2 hover:underline" onClick={() => { setOpen(false); openCase(safety.id); }}>alergia dos {short(guestById(safety.guestId).name)}</button>.</>}
+            {next?.actBy && <> O próximo prazo é {next.id === 'hartley' ? 'o barco dos Hartley' : `o ${next.title.toLowerCase()} dos ${short(guestById(next.guestId).name)}`}, às {hhmm(next.actBy)}.</>}
+          </p>
+        </div>
+        {changes.length > 0 && (
+          <>
+            <Separator />
+            <div className="grid gap-2 p-4">
+              <p className="text-xs font-medium text-muted-foreground">Desde o início do turno</p>
+              <ul className="grid gap-1">
+                {changes.map(({ c, a }, i) => (
+                  <li key={i}>
+                    <button type="button" onClick={() => { setOpen(false); openCase(c.id); }}
+                      className="grid w-full grid-cols-[20px_1fr_auto] items-center gap-2 rounded-md px-1 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                      <Who who={a.who} size="sm" /><span className="truncate">{short(guestById(c.guestId).name)} · {a.text}</span><span className="tabular text-xs text-muted-foreground">{a.at.slice(4)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+        <Separator />
+        <div className="grid gap-1 p-2">
+          {counts.map((k) => (
+            <button key={k.label} type="button" onClick={() => go(k.to)}
+              className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <span>{k.label}</span><span className="flex items-center gap-1.5"><span className="tabular font-medium">{k.n}</span><ArrowRight className="size-3.5 text-muted-foreground" aria-hidden /></span>
+            </button>
+          ))}
+          <button type="button" onClick={() => go(`${PERSPECTIVES.timeline.path}?estadias=chegadas`)}
+            className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <span>Movimento de hoje</span><span className="tabular flex items-center gap-1.5 text-muted-foreground"><LogIn className="size-3.5" aria-hidden />{arrivals}<LogOut className="ml-1 size-3.5" aria-hidden />{departures}<ArrowRight className="size-3.5" aria-hidden /></span>
+          </button>
+        </div>
+        <Separator />
+        <p className="px-4 py-2.5 text-xs text-muted-foreground">Escrita a partir dos casos e do que você fez nesta sessão. Não responde perguntas livres.</p>
+      </PopoverContent>
+    </Popover>
+  );
+}

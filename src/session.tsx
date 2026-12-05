@@ -25,20 +25,34 @@ export interface Session {
   owned: boolean;         // Sofia took the case back from Aurelia
   clock: number;          // furthest moment reached: 0 shift, 1 case, 2 message, 3 sent. Time never runs back.
   lastPath: string;       // where she was, for "continue where I left off"
-  perspective: Perspective; // the way she chose to look at the shift: same work, another entry point
+  perspective: Perspective; // the way she chose to look at the cases: same work, another organisation
+  recent: string[];       // cases she opened, newest first: "continue where I left off"
+  cases: Record<string, Progress>; // work on cases other than Hartley's boat (Nakamura, Okafor)
 }
 
-// Three perspectives on the same shift. Inbox is the default: decisions and exceptions, ranked.
-export type Perspective = 'inbox' | 'timeline' | 'briefing';
+// Work on a case outside the Hartley flow. step is the case's own state machine (see product/model.ts); a message
+// in the send window is step 'queued' with the step it returns to on cancel (resume) and the one it reaches (next).
+export interface Progress {
+  step: string;
+  option?: string;
+  until?: number;
+  resume?: string;
+  next?: string;
+  log: { at: string; who: string; text: string }[]; // newest first
+}
+
+// Three views of the same cases. Inbox is the default: by priority, risk, deadline and need of intervention.
+export type Perspective = 'inbox' | 'timeline' | 'kanban';
 export const PERSPECTIVES: Record<Perspective, { label: string; path: string }> = {
   inbox: { label: 'Inbox', path: '/aurelia' },
   timeline: { label: 'Timeline', path: '/aurelia/timeline' },
-  briefing: { label: 'Briefing', path: '/aurelia/briefing' },
+  kanban: { label: 'Kanban', path: '/aurelia/kanban' },
 };
 
 export const initialSession: Session = {
   note: false, noteText: '', noteInput: '', profile: false, tone: 'mention', lead: 'B',
   edits: {}, send: { status: 'draft' }, owned: false, clock: 0, lastPath: '/aurelia', perspective: 'inbox',
+  recent: [], cases: {},
 };
 
 export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
@@ -47,7 +61,7 @@ export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
 export const PATHS = {
   shift: '/aurelia',
   timeline: '/aurelia/timeline',
-  briefing: '/aurelia/briefing',
+  kanban: '/aurelia/kanban',
   case: '/aurelia/casos/hartley',
   message: '/aurelia/casos/hartley/mensagem',
 } as const;
@@ -57,7 +71,9 @@ function load(): Session {
   try {
     const raw = sessionStorage.getItem(KEY);
     if (!raw) return initialSession;
-    return { ...initialSession, ...JSON.parse(raw) };
+    const s = { ...initialSession, ...JSON.parse(raw) } as Session;
+    if (!(s.perspective in PERSPECTIVES)) s.perspective = 'inbox'; // the old Briefing view is now a synthesis
+    return s;
   } catch { return initialSession; }
 }
 function save(s: Session) {
@@ -75,13 +91,18 @@ export function progressOf(s: Session): string[] {
   if (n) out.push(n === 1 ? '1 parágrafo editado por você' : `${n} parágrafos editados por você`);
   if (s.tone !== 'mention' || s.lead !== 'B') out.push('as escolhas de abordagem');
   if (s.owned) out.push('o caso assumido por você');
+  for (const [id, p] of Object.entries(s.cases)) {
+    if (p.step !== 'open' || p.option) out.push(`o que você fez no caso ${CASE_NAMES[id] ?? id}`);
+  }
   return out;
 }
+
+const CASE_NAMES: Record<string, string> = { nakamura: 'Nakamura', okafor: 'Okafor' };
 
 const same = (a: Session, b: Session) =>
   a.note === b.note && a.profile === b.profile && a.tone === b.tone && a.lead === b.lead &&
   a.send.status === b.send.status && a.owned === b.owned && a.noteInput.trim() === b.noteInput.trim() &&
-  JSON.stringify(a.edits) === JSON.stringify(b.edits);
+  JSON.stringify(a.edits) === JSON.stringify(b.edits) && JSON.stringify(a.cases) === JSON.stringify(b.cases);
 
 // Moments the case study can open directly. Each is a complete, coherent state plus where it opens.
 export type SceneId = 'turno' | 'caso' | 'caso-nota' | 'mensagem' | 'enviado';
@@ -103,6 +124,10 @@ interface Ctx {
   send: () => boolean;     // false if it was not a draft: a message is never queued twice
   cancelSend: () => boolean;
   sendLeft: number | null; // seconds until the queued message leaves
+  progress: (id: string, p: Partial<Progress> & { event?: { who: string; text: string } }) => void;
+  queueCase: (id: string, next: string) => boolean;
+  cancelCase: (id: string) => boolean;
+  leftOf: (id: string) => number | null;
 }
 const SessionCtx = createContext<Ctx | null>(null);
 
@@ -121,17 +146,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // The send queue runs here, not on a page: it keeps counting wherever Sofia goes, and survives a reload.
   const [now, setNow] = useState(() => Date.now());
   const queuedUntil = s.send.status === 'queued' ? s.send.until : null;
+  const caseQueue = Object.values(s.cases).filter((p) => p.step === 'queued' && p.until).length;
   useEffect(() => {
-    if (queuedUntil === null) return;
+    if (queuedUntil === null && caseQueue === 0) return;
     const tick = () => {
       const t = Date.now();
       setNow(t);
-      if (t >= queuedUntil) setS((p) => (p.send.status === 'queued' ? { ...p, send: { status: 'sent' }, clock: 3 } : p));
+      setS((p) => {
+        let n = p;
+        if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent' }, clock: 3 };
+        for (const [id, c] of Object.entries(n.cases)) {
+          if (c.step === 'queued' && c.until && t >= c.until) {
+            n = { ...n, cases: { ...n.cases, [id]: { ...c, step: c.next ?? 'sent', until: undefined, resume: undefined, next: undefined,
+              log: [{ at: `ter ${CLOCK[n.clock]}`, who: 'sofia', text: 'Mensagem enviada' }, ...c.log] } } };
+          }
+        }
+        return n;
+      });
     };
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [queuedUntil]);
+  }, [queuedUntil, caseQueue]);
 
   const update = useCallback<Ctx['update']>((p) => setS((prev) => ({ ...prev, ...(typeof p === 'function' ? p(prev) : p) })), []);
   const reset = useCallback((to: Session = initialSession) => setS(to), []);
@@ -150,8 +186,38 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
+  // Work on the other cases. Every change is one step of the case's own rules (product/model.ts), logged.
+  const progress = useCallback<Ctx['progress']>((id, { event, ...p }) => setS((prev) => {
+    const cur: Progress = prev.cases[id] ?? { step: 'open', log: [] };
+    const log = event ? [{ at: `ter ${CLOCK[prev.clock]}`, ...event }, ...cur.log] : cur.log;
+    const next = { ...prev, cases: { ...prev.cases, [id]: { ...cur, ...p, log } } };
+    ref.current = next;
+    return next;
+  }), []);
+  const queueCase = useCallback((id: string, next: string) => {
+    const cur = ref.current.cases[id] ?? { step: 'open', log: [] };
+    if (cur.step === 'queued') return false; // never queued twice
+    const n: Session = { ...ref.current, cases: { ...ref.current.cases, [id]: { ...cur, step: 'queued', resume: cur.step, next, until: Date.now() + SEND_WINDOW_S * 1000 } } };
+    ref.current = n;
+    setS(n);
+    return true;
+  }, []);
+  const cancelCase = useCallback((id: string) => {
+    const cur = ref.current.cases[id];
+    if (!cur || cur.step !== 'queued') return false;
+    const n: Session = { ...ref.current, cases: { ...ref.current.cases, [id]: { ...cur, step: cur.resume ?? 'open', until: undefined, resume: undefined, next: undefined } } };
+    ref.current = n;
+    setS(n);
+    return true;
+  }, []);
+  const leftOf = useCallback((id: string) => {
+    const c = s.cases[id];
+    return c?.step === 'queued' && c.until ? Math.max(1, Math.ceil((c.until - now) / 1000)) : null;
+  }, [s.cases, now]);
+
   const sendLeft = queuedUntil === null ? null : Math.max(1, Math.ceil((queuedUntil - now) / 1000));
-  const value = useMemo(() => ({ s, update, reset, send, cancelSend, sendLeft }), [s, update, reset, send, cancelSend, sendLeft]);
+  const value = useMemo(() => ({ s, update, reset, send, cancelSend, sendLeft, progress, queueCase, cancelCase, leftOf }),
+    [s, update, reset, send, cancelSend, sendLeft, progress, queueCase, cancelCase, leftOf]);
   return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>;
 }
 

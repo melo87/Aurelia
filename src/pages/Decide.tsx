@@ -1,4 +1,4 @@
-import { FlaskConical, Inbox, Repeat2, ShieldCheck } from 'lucide-react';
+import { CalendarRange, Columns3, FlaskConical, Inbox, Repeat2, ShieldCheck, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,16 +19,24 @@ const TRADE: { id: string; gain: string; cost: string; when: string }[] = [
   { id: 'briefing', gain: 'O porquê de cada item, na ordem certa, em frases.', cost: 'Mais lenta de escanear; não compara opções.', when: 'Começar o turno, retomar contexto.' },
 ];
 
+// How the explorations became the product. Told as an evolution, not as a fourth concept: Kanban was not explored first.
+const EVOLUTION = [
+  { icon: Inbox, t: 'Inbox, escolhida', b: 'A fila de decisões ficou como padrão: responde o que precisa de mim, por risco e prazo.' },
+  { icon: CalendarRange, t: 'Timeline, complementar', b: 'O tempo das estadias continua como outra porta: dependências entre dias, prazo para agir separado da data da experiência.' },
+  { icon: Sparkles, t: 'Briefing, virou síntese', b: 'Como tela, repetia a Inbox em prosa. O que ela tinha de único, a síntese do turno e de cada caso, passou a estar em qualquer visualização.' },
+  { icon: Columns3, t: 'Kanban, evolução por estado', b: 'Com um modelo único de casos, o estado operacional virou uma visualização: quem tem o próximo passo. Sem arrastar, porque mover à mão pularia uma autorização.' },
+];
+
 const SWITCH = [
   'Se cada concierge cuidasse de 8 a 12 VIPs com pedidos quase sempre ligados entre dias, a Timeline seria o padrão.',
-  'Se o momento principal fosse a passagem de turno, ou o trabalho fosse por voz ou no celular, o Briefing seria o padrão.',
+  'Se o momento principal fosse a passagem de turno, ou o trabalho fosse por voz ou no celular, a síntese da Aurelia seria a entrada, não um apoio.',
   'Se a maioria das exceções fosse pré-reserva e janela de pagamento, um radar de prazos (não desenhado) ganharia espaço.',
 ];
 
 const RISKS = [
   ['A Inbox pode virar máquina de aprovar', 'Só sobe o que exige julgamento, cada item diz por que chegou, e o Enviar descreve o que sai. Reduz o risco, não o elimina.'],
   ['A ordem depende do prazo que a Aurelia calcula', 'O prazo aparece com a origem (a pré-reserva vence qui 18:00). A janela de 48 h para responder é hipótese.'],
-  ['Três perspectivas podem dividir a atenção', 'Uma só é padrão; as outras são escolha da concierge e lembradas por ela, nunca impostas.'],
+  ['Três visualizações podem dividir a atenção', 'Uma só é padrão; as outras são escolha da concierge, lembradas por ela, e todas abrem os mesmos detalhes do caso.'],
 ];
 
 const AUTONOMY: [string, string, string][] = [
@@ -42,8 +50,8 @@ const AUTONOMY: [string, string, string][] = [
 export default function Decide() {
   return (
     <SiteFrame title="Decidir" next={{ to: '/fundamentos', label: 'Como cada momento foi desenhado' }}>
-      <PageIntro eyebrow="Decidir" title="A Inbox como padrão. Timeline e Briefing como outras portas para o mesmo trabalho.">
-        <p>Para uma concierge com cerca de 40 hóspedes, a perspectiva padrão é a de decisões e exceções. As outras duas servem a outros momentos do turno e levam ao mesmo caso.</p>
+      <PageIntro eyebrow="Decidir" title="A Inbox como padrão. As outras explorações viraram outras formas de ver o mesmo caso.">
+        <p>Para uma concierge com cerca de 40 hóspedes, a perspectiva padrão é a de decisões e exceções. Explorei três; o produto ficou com Inbox, Timeline e Kanban sobre um modelo único de casos, e a síntese da Aurelia em todas.</p>
       </PageIntro>
 
       <section aria-labelledby="por-que" className="grid gap-6">
@@ -94,6 +102,21 @@ export default function Decide() {
         </Alert>
       </section>
 
+      <section aria-labelledby="evolucao" className="grid gap-6">
+        <SectionTitle id="evolucao" title="Como a solução evoluiu">As três explorações continuam acima como foram feitas. Depois da escolha, a arquitetura passou a girar em torno do caso.</SectionTitle>
+        <ol className="grid grid-cols-2 gap-4">
+          {EVOLUTION.map((e, i) => (
+            <li key={e.t}>
+              <Card className="h-full gap-2 py-5">
+                <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><span className="tabular text-sm text-muted-foreground">{i + 1}</span><e.icon className="size-4 text-primary" aria-hidden />{e.t}</CardTitle></CardHeader>
+                <CardContent className="px-5 text-sm text-muted-foreground">{e.b}</CardContent>
+              </Card>
+            </li>
+          ))}
+        </ol>
+        <p className="text-sm text-muted-foreground">Troca deliberada: o Kanban não mostra prazo nem dia tão bem quanto Inbox e Timeline. Ele existe para responder de quem é o próximo passo, e por isso não aceita arrastar.</p>
+      </section>
+
       <section className="grid grid-cols-2 gap-6">
         <Card className="gap-3 py-5">
           <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><Repeat2 className="size-4 text-primary" aria-hidden />O que mudaria o padrão</CardTitle></CardHeader>
@@ -108,7 +131,7 @@ export default function Decide() {
       </section>
 
       <section aria-labelledby="autonomia" className="grid gap-6">
-        <SectionTitle id="autonomia" title="Quanto a Aurelia faz sozinha">Uma regra só: o custo de um erro, e se ele pode ser desfeito. Vale igual nas três perspectivas.</SectionTitle>
+        <SectionTitle id="autonomia" title="Quanto a Aurelia faz sozinha">Uma regra só: o custo de um erro, e se ele pode ser desfeito. Vale igual em todas as visualizações.</SectionTitle>
         <div className="overflow-hidden rounded-xl border">
           <Table>
             <TableHeader className="bg-muted/50">

@@ -1,7 +1,10 @@
 // The three perspectives, as the case study presents them. One source for Visão geral, Explorar and Decidir, so
 // the argument is told the same way everywhere. Each one came from one of the three concepts explored first.
 import { CalendarRange, CircleCheckBig, CircleDot, CircleMinus, GitMerge, Inbox, ScrollText, type LucideIcon } from 'lucide-react';
-import { PERSPECTIVES, type Perspective } from '../session';
+import { PERSPECTIVES } from '../session';
+
+// The three explorations the brief asked for. They keep their names: Kanban came later, as an evolution (Decidir).
+export type Perspective = 'inbox' | 'timeline' | 'briefing';
 
 export interface PerspectiveDoc {
   id: Perspective;
@@ -43,7 +46,7 @@ export const PERSPECTIVE_DOCS: PerspectiveDoc[] = [
     bestFor: ['Início e passagem de turno', 'Retomar o contexto depois de uma pausa', 'Entender um caso complexo'],
     favours: ['Síntese do que aconteceu', 'Orientação antes de agir', 'Por que cada item importa'],
     costs: ['Prosa é mais lenta de escanear e comparar', 'Uma frase fluente pode soar mais certa que os fatos', 'Não serve para agir em lote'],
-    path: PERSPECTIVES.briefing.path, shot: '/perspectivas/briefing.png',
+    path: '/aurelia?sintese=1', shot: '/perspectivas/briefing.png',
   },
 ];
 

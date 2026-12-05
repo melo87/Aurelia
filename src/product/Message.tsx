@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { buildDraft, draft, type DraftParagraph, type Lead, type Tone } from '../data/scenario';
 import { PATHS, SEND_WINDOW_S, useSession, type Edit } from '../session';
 import { AureliaAvatar, GuestAvatar, ORDINAL, SofiaAvatar, eur } from './shared';
-import { CaseHeader, DeadlineBadges } from './Case';
+import { WorkspaceHeader } from './Case';
 
 const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
 const isEdited = (e?: Edit) => !!e && e.text !== e.base;
@@ -155,8 +155,7 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <CaseHeader title="Mensagem para os Hartley"
-        status={<><Badge variant="warning"><span className="size-1.5 rounded-full bg-warning" aria-hidden />Revisar e enviar</Badge><DeadlineBadges /></>}
+      <WorkspaceHeader title="Mensagem para os Hartley"
         actions={<Button variant="outline" size="sm" asChild><Link to={PATHS.case}><ArrowLeft />Voltar ao caso</Link></Button>} />
 
       {/* Two columns that fill the screen: each scrolls on its own, so the send bar never covers the e-mail. */}

@@ -56,7 +56,7 @@ export const guests: Guest[] = [
   // Arriving within 7 days
   G('hartley',   'James & Claire Hartley',  undefined, 'arriving', '2027-06-11', '2027-06-15', true),
   G('vogel',     'Martin Vogel',            undefined, 'arriving', '2027-06-08', '2027-06-11'),
-  G('bianchi',   'Chiara Bianchi',          undefined, 'arriving', '2027-06-08', '2027-06-10'),
+  G('bianchi',   'Chiara Bianchi',          '214',     'arriving', '2027-06-08', '2027-06-10'),
   G('morgan',    'Família Morgan',           undefined, 'arriving', '2027-06-09', '2027-06-14'),
   G('sato',      'Yuki Sato',               undefined, 'arriving', '2027-06-09', '2027-06-12'),
   G('fischer',   'Klaus & Petra Fischer',   undefined, 'arriving', '2027-06-10', '2027-06-14'),
@@ -95,9 +95,9 @@ export const exceptions: Exception[] = [
   { id: 'x-nakamura-allergy', kind: 'Segurança', short: 'Alergia grave a castanhas · protocolo do restaurante não confirmado', guestId: 'nakamura', safety: true, actBy: '2027-06-08T16:00', experience: { label: 'Mesa do chef', at: '2027-06-08T20:00' },
     title: 'Mesa do chef hoje à noite',
     reason: 'Alergia grave a castanhas no perfil; o restaurante ainda não confirmou o protocolo de alérgenos.' },
-  { id: 'x-okafor-checkout', kind: 'Conflito de quarto', short: 'Pediram saída às 15:00 · chegada antecipada às 13:00', guestId: 'okafor', actBy: '2027-06-08T11:00', experience: { label: 'Saída pedida', at: '2027-06-08T15:00' },
+  { id: 'x-okafor-checkout', kind: 'Conflito de horário', short: 'Pediram saída às 15:00 · próxima hóspede do 214 chega às 14:30', guestId: 'okafor', actBy: '2027-06-08T11:00', experience: { label: 'Saída pedida', at: '2027-06-08T15:00' },
     title: 'Late checkout',
-    reason: 'Pediram checkout às 15:00; o quarto tem uma chegada antecipada às 13:00.' },
+    reason: 'Pediram saída às 15:00; o quarto 214 recebe a Chiara Bianchi às 14:30 e a governança precisa de 90 min para prepará-lo.' },
   { id: 'x-hartley-boat', kind: 'Serviço indisponível', short: 'Privativo esgotado · A compartilhada, B acima da preferência', guestId: 'hartley', actBy: '2027-06-08T18:00', experience: { label: 'Barco ao pôr do sol', at: '2027-06-13T19:00' },
     expires: { label: 'pré-reserva', at: '2027-06-10T18:00' },
     title: 'Barco ao pôr do sol no domingo',
@@ -280,7 +280,7 @@ export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; le
     { text: 'A private sunset cruise' },
     ...(mention ? [{ text: ' on your anniversary evening', added: true }] : []),
     { text: ', just the two of you, at €1,400. As this is above the €1,000 you mentioned, we would book it only with your written approval. We are holding it for you, free of charge, until Thursday at 18:00.' });
-  const optA = P('optA', { text: 'A shared sunset cruise at €700, within your budget, with up to ten other guests on board. If you prefer this one, a short reply is all we need to confirm it.' });
+  const optA = P('optA', { text: 'A shared sunset cruise at €700, within the €1,000 you mentioned, with up to ten other guests on board. If you prefer this one, a short reply is all we need to confirm it.' });
   return [
     P('greeting', { text: 'Dear Mr and Mrs Hartley,' }),
     welcome,

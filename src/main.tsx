@@ -7,7 +7,8 @@ import Home from './pages/Home';
 import Explore from './pages/Explore';
 import Decide from './pages/Decide';
 import Fundamentos from './pages/Fundamentos';
-import Workspace, { LegacyPrototype } from './product/Workspace';
+import Workspace, { CaseRoute, LegacyPrototype } from './product/Workspace';
+import { BriefingRedirect } from './product/redirects';
 import Sistema from './pages/Sistema';
 
 // Two environments. The case study (/, /explore, /decide, /fundamentos) explains and defends the work.
@@ -23,9 +24,11 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/fundamentos" element={<Fundamentos />} />
           <Route path="/aurelia" element={<Workspace view="inbox" />} />
           <Route path="/aurelia/timeline" element={<Workspace view="timeline" />} />
-          <Route path="/aurelia/briefing" element={<Workspace view="briefing" />} />
+          <Route path="/aurelia/kanban" element={<Workspace view="kanban" />} />
+          <Route path="/aurelia/briefing" element={<BriefingRedirect />} />
           <Route path="/aurelia/casos/hartley" element={<Workspace view="case" />} />
           <Route path="/aurelia/casos/hartley/mensagem" element={<Workspace view="message" />} />
+          <Route path="/aurelia/casos/:id" element={<CaseRoute />} />
           <Route path="/aurelia/*" element={<Navigate to="/aurelia" replace />} />
           <Route path="/prototype" element={<LegacyPrototype />} />
           <Route path="/sistema" element={<Sistema />} />

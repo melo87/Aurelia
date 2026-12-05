@@ -68,7 +68,7 @@ export default function Home() {
 
       {/* The three moments of the brief */}
       <section aria-labelledby="momentos" className="grid gap-6">
-        <SectionTitle id="momentos" title="Três momentos de julgamento">O briefing pede Entender, Intervir e Continuar. As três perspectivas levam ao mesmo caso; o caso dos Hartley é o único desenvolvido de ponta a ponta.</SectionTitle>
+        <SectionTitle id="momentos" title="Três momentos de julgamento">O briefing pede Entender, Intervir e Continuar. Inbox, Timeline e Kanban levam ao mesmo caso; o dos Hartley é o único desenvolvido de ponta a ponta, Nakamura e Okafor funcionam com os mesmos componentes.</SectionTitle>
         <div className="grid grid-cols-3 gap-4">
           {MOMENTS.map((m) => (
             <Card key={m.n} className="gap-3 py-5">
