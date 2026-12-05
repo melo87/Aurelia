@@ -85,11 +85,11 @@ export default function Fundamentos() {
 
         <div className="grid gap-6">
           <Claim title="Prazo para agir não é a data da experiência" />
-          <Annotated src={`${IMG}entender-timeline.webp`} w={1174} h={293}
+          <Annotated src={`${IMG}entender-timeline.webp`} w={1166} h={293}
             alt="Timeline: na linha dos Hartley, o prazo para agir na terça e o barco no domingo."
             marks={[
-              { x: 28.4, y: 77.8, w: 8.2, h: 8.2, kicker: 'Prazo para agir', note: `Ter 18:00. A pré-reserva vence qui 18:00, e o hóspede precisa de cerca de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese).` },
-              { x: 76.8, y: 86, w: 12.9, h: 12.3, kicker: 'Experiência', note: 'Dom 19:00. Por isso a mensagem precisa sair hoje.' },
+              { x: 28.5, y: 77.8, w: 8.3, h: 8.2, kicker: 'Prazo para agir', note: `Ter 18:00. A pré-reserva vence qui 18:00, e o hóspede precisa de cerca de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese).` },
+              { x: 76.9, y: 86, w: 12.8, h: 12.3, kicker: 'Experiência', note: 'Dom 19:00. Por isso a mensagem precisa sair hoje.' },
             ]} />
         </div>
 
@@ -98,7 +98,7 @@ export default function Fundamentos() {
             <Claim title="Três visualizações, os mesmos detalhes" term="Progressive disclosure">
               A linha resume; o painel lateral detalha, sem bloquear a lista.
             </Claim>
-            {[['Inbox', 'entender-mesmo-caso-inbox.webp', 1174, 81], ['Timeline', 'entender-mesmo-caso-timeline.webp', 1174, 65], ['Kanban', 'entender-mesmo-caso-kanban.webp', 277, 145]].map(([v, f, w, h]) => (
+            {[['Inbox', 'entender-mesmo-caso-inbox.webp', 1168, 69], ['Timeline', 'entender-mesmo-caso-timeline.webp', 1166, 65], ['Kanban', 'entender-mesmo-caso-kanban.webp', 277, 145]].map(([v, f, w, h]) => (
               <div key={v} className="grid gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">{v}</span>
                 <Shot src={IMG + f} w={w as number} h={h as number} alt={`O caso dos Hartley na ${v}.`} className={v === 'Kanban' ? 'max-w-[277px]' : undefined} />

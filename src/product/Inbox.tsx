@@ -1,53 +1,119 @@
 // Inbox: the cases by priority, risk, deadline and need of intervention. The default view for the day.
-// Order on screen = order of the decision: what needs you today (safety first, then the deadline), this week,
-// what others hold, what closed. Every row opens the same details panel as every other view.
-import { useState } from 'react';
-import { ChevronRight, ShieldAlert } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+// One continuous table, the status explicit on every row: the order on screen is still the order of the decision
+// (what needs you, safety first, then the deadline; then what others hold; then what closed), without fixed groups.
+// Every row opens the same details panel as every other view.
+import { useSearchParams } from 'react-router';
+import { ArrowDownUp, ChevronDown, ListFilter, ShieldAlert } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
+  DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { guestById } from '../data/scenario';
+import { guestById, minutesLeft } from '../data/scenario';
+import { placeOf } from './shared';
 import { useCases, type LiveCase } from './model';
-import { Due, OwnerState, hitArea, useCaseSheet, useScope } from './caseui';
+import { Due, OwnerLabel, StatusLabel, hitArea, useCaseSheet, useScope } from './caseui';
+import { useCompact } from './Cases';
+
+// Ordering. Prioridade is the model's own rank (safety before the deadline, closed after open). Prazo de ação puts the
+// open cases with a deadline to act first, soonest first. There is no "most recent": the model does not record when
+// every case was received, and the prototype does not invent timestamps to offer it.
+type Sort = 'prioridade' | 'prazo';
+const SORTS: { v: Sort; label: string }[] = [
+  { v: 'prioridade', label: 'Prioridade' },
+  { v: 'prazo', label: 'Prazo de ação' },
+];
+// Complementary filters: properties the cases already have. They narrow the scope chosen above; they never change
+// the shift's indicators or the scope counts.
+type Extra = 'hoje' | 'seguranca' | 'vip';
+const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
+  { v: 'hoje', label: 'Agir hoje', test: (c) => c.today },
+  { v: 'seguranca', label: 'Segurança', test: (c) => !!c.safety && c.state !== 'done' },
+  { v: 'vip', label: 'VIP', test: (c) => !!guestById(c.guestId).vip },
+];
+
+// What the case needs next, in a few words: Aurelia's recommendation or what the decision requires when it is hers,
+// Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
+const nextOf = (c: LiveCase) =>
+  c.state === 'done' ? undefined
+    : c.state === 'needs-you' ? (c.brief.next ?? c.recommendation ?? c.brief.recommendation ?? c.needs ?? c.brief.human)
+      : (c.brief.next ?? c.nextStep ?? c.returnsWhen);
 
 export function Inbox() {
-  const { all: every } = useCases();
-  const { scope, inScope } = useScope();
-  const all = every.filter(inScope);
+  const { all: every, now } = useCases();
+  const { inScope } = useScope();
   const { id: openId, open } = useCaseSheet();
-  const [showDone, setShowDone] = useState(false);
-  const all_ = scope.id === 'todos';
-  const mine = all.filter((c) => c.state === 'needs-you');
-  const today = mine.filter((c) => c.today);
-  const week = mine.filter((c) => !c.today);
-  const others = all.filter((c) => c.state === 'with-aurelia' || c.state === 'waiting');
-  const done = all.filter((c) => c.state === 'done');
+  const compact = useCompact();
+  const [params, setParams] = useSearchParams();
+  const sort: Sort = params.get('ordem') === 'prazo' ? 'prazo' : 'prioridade';
+  const extras = (params.get('filtro') ?? '').split(',').filter((x): x is Extra => EXTRAS.some((e) => e.v === x));
+  const setParam = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
+  const toggleExtra = (v: Extra, on: boolean) => setParam('filtro', (on ? [...extras, v] : extras.filter((x) => x !== v)).join(',') || null);
 
-  const rows = (list: LiveCase[], muted?: boolean) => list.map((c) => <CaseRow key={c.id} c={c} muted={muted} selected={openId === c.id} onOpen={() => open(c.id)} />);
+  const scoped = every.filter(inScope);
+  const filtered = scoped.filter((c) => extras.every((x) => EXTRAS.find((e) => e.v === x)!.test(c)));
+  const key = (c: LiveCase) => (c.state === 'needs-you' && c.actBy ? minutesLeft(c.actBy, now) : Infinity);
+  const closed = (c: LiveCase) => Number(c.state === 'done');
+  // Prioridade: the model's rank as it comes. Prazo: a stable sort, so ties keep the priority order.
+  const rows = sort === 'prioridade' ? filtered : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
+
+  const cols = compact ? 4 : 6;
   return (
-    <div className="px-6 pb-6">
-      <div className="overflow-x-auto rounded-lg border bg-card">
-        <Table aria-label="Casos por prioridade" className="min-w-[440px] table-fixed">
+    <div className="grid min-w-0 gap-3 px-6 pb-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 font-normal" aria-label={`Ordenar: ${SORTS.find((x) => x.v === sort)!.label}`}>
+              <ArrowDownUp className="text-muted-foreground" />{SORTS.find((x) => x.v === sort)!.label}<ChevronDown className="text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Ordenar por</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={sort} onValueChange={(v) => setParam('ordem', v === 'prioridade' ? null : v)}>
+              {SORTS.map((x) => <DropdownMenuRadioItem key={x.v} value={x.v}>{x.label}</DropdownMenuRadioItem>)}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 font-normal" aria-label={extras.length ? `Filtros: ${extras.length} ativos` : 'Filtros'}>
+              <ListFilter className="text-muted-foreground" />Filtros
+              {extras.length > 0 && <span className="tabular-nums rounded-sm bg-muted px-1 text-xs font-medium">{extras.length}</span>}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Dentro do escopo</DropdownMenuLabel>
+            {EXTRAS.map((x) => (
+              <DropdownMenuCheckboxItem key={x.v} checked={extras.includes(x.v)} onCheckedChange={(on) => toggleExtra(x.v, on)} onSelect={(e) => e.preventDefault()}>
+                {x.label}
+              </DropdownMenuCheckboxItem>
+            ))}
+            {extras.length > 0 && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setParam('filtro', null)}>Limpar filtros</DropdownMenuItem></>}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {extras.length > 0 && (
+          <span className="tabular-nums text-xs text-muted-foreground" data-filtered-count={rows.length}>{rows.length} de {scoped.length} neste escopo</span>
+        )}
+      </div>
+
+      <div className="min-w-0 overflow-x-auto">
+        <Table aria-label="Casos por prioridade" data-layout={compact ? 'compact' : 'wide'} className="table-fixed">
           {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só. */}
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-9 pl-3.5 text-xs font-normal text-muted-foreground">Caso</TableHead>
-              <TableHead className="h-9 w-36 text-xs font-normal text-muted-foreground">Responsável</TableHead>
-              <TableHead className="h-9 w-24 pr-3.5 text-xs font-normal text-muted-foreground">Agir até</TableHead>
+              <TableHead className="h-10 pl-0 font-normal text-muted-foreground">Caso</TableHead>
+              {!compact && <TableHead className="h-10 w-[17%] font-normal text-muted-foreground">Hóspede</TableHead>}
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[27%]' : 'w-[19%]')}>Status</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[18%]' : 'w-[11%]')}>Responsável</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[16%] pr-0' : 'w-[10%]')}>Agir até</TableHead>
+              {!compact && <TableHead className="h-10 w-[21%] pr-0 font-normal text-muted-foreground">Próxima ação</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {/* Em "Todos os casos" os quatro grupos aparecem sempre; num escopo, só os que têm casos. */}
-            {(all_ || today.length > 0) && <GroupRow label="Precisa de você hoje" count={today.length} hint="Segurança primeiro, depois o prazo mais curto" />}
-            {rows(today)}
-            {(all_ || week.length > 0) && <GroupRow label="Precisa de você esta semana" count={week.length} hint="Agir entre qua e sex" />}
-            {rows(week)}
-            {(all_ || others.length > 0) && <GroupRow label="Com a Aurelia ou aguardando alguém" count={others.length} hint="Volta para você se precisar" />}
-            {rows(others, true)}
-            {(all_ || done.length > 0) && <GroupRow label="Concluídos" count={done.length} hint="Pela Aurelia esta noite e por você hoje"
-              toggle={all_ ? { open: showDone, onToggle: () => setShowDone((v) => !v) } : undefined} />}
-            {(showDone || !all_) && rows(done, true)}
-            {all.length === 0 && <TableRow><TableCell colSpan={3} className="h-24 text-center text-muted-foreground">Nenhum caso neste escopo</TableCell></TableRow>}
+            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+            {rows.length === 0 && <TableRow><TableCell colSpan={cols} className="h-24 text-center text-muted-foreground">{extras.length ? 'Nenhum caso com esses filtros neste escopo' : 'Nenhum caso neste escopo'}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>
@@ -55,44 +121,35 @@ export function Inbox() {
   );
 }
 
-function GroupRow({ label, count, hint, toggle }: { label: string; count: number; hint: string; toggle?: { open: boolean; onToggle: () => void } }) {
-  const content = (
-    <span className="flex items-center gap-2">
-      {toggle && <ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform duration-200', toggle.open && 'rotate-90')} aria-hidden />}
-      <span className="text-xs font-medium text-foreground">{label}</span>
-      <Badge variant="secondary" className="tabular-nums h-5 min-w-5 rounded-full px-1.5">{count}</Badge>
-      <span className="truncate text-xs text-muted-foreground">{hint}</span>
-    </span>
-  );
-  return (
-    <TableRow className="bg-muted/50 hover:bg-muted/50">
-      <TableCell colSpan={3} className="h-9 py-0 pl-3.5">
-        {toggle
-          ? <button type="button" onClick={toggle.onToggle} aria-expanded={toggle.open} className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">{content}</button>
-          : content}
-      </TableCell>
-    </TableRow>
-  );
-}
-
-// One row, one case: title, guest and type in the first cell (risk visible without opening it), then who holds it and
-// the deadline to act. The title button covers the row; the selected case stays marked while it is open.
-function CaseRow({ c, muted, selected, onOpen }: { c: LiveCase; muted?: boolean; selected: boolean; onOpen: () => void }) {
+// One row, one case, the same for every state. Wide: case (title, nature, safety), guest, status, owner, deadline to
+// act, next action. Compact (the case open beside it): guest and nature go inside the case cell; the next action
+// stays in the details panel. The title button covers the row; the selected case stays marked while it is open.
+function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boolean; selected: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
-  const plain = c.state === 'needs-you' && c.queuedLeft === null && c.status === 'Precisa de você';
+  const place = placeOf(c.guestId);
+  const risk = c.safety && c.state !== 'done';
+  const nature = risk
+    ? <span className="flex items-center gap-1 font-medium text-destructive" data-safety><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>
+    : <span className="text-muted-foreground">{c.kind}</span>;
+  const next = nextOf(c);
   return (
-    <TableRow className="group/row relative" data-state={selected ? 'selected' : undefined}>
-      <TableCell className="py-3 pl-3.5 whitespace-normal">
+    <TableRow className="group/row relative align-top" data-state={selected ? 'selected' : undefined} data-case={c.id}>
+      <TableCell className="py-3.5 align-top pl-0 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
-          <button type="button" className={cn(hitArea, 'text-left font-semibold', muted && 'text-foreground/85')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
-          <span className="text-xs text-muted-foreground">{g.name}{g.room ? ` · ${g.room}` : ''}</span>
-          <span className="text-xs">{c.safety && c.state !== 'done'
-            ? <span className="flex items-center gap-1 font-medium text-destructive"><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>
-            : <span className="text-muted-foreground">{c.kind}</span>}</span>
+          <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+          {compact && <span className="text-muted-foreground">{g.name}{` · ${place}`}</span>}
+          <span className="text-xs">{nature}</span>
         </span>
       </TableCell>
-      <TableCell className="text-xs whitespace-normal"><OwnerState c={c} showState={!plain} /></TableCell>
-      <TableCell className="pr-3.5 text-xs"><Due c={c} align="start" actOnly /></TableCell>
+      {!compact && (
+        <TableCell className="py-3.5 align-top whitespace-normal">
+          <span className="grid gap-0.5"><span>{g.name}</span><span className="text-xs text-muted-foreground">{place}{g.vip && ' · VIP'}</span></span>
+        </TableCell>
+      )}
+      <TableCell className="py-3.5 align-top whitespace-normal"><StatusLabel c={c} /></TableCell>
+      <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>
+      <TableCell className={cn('py-3.5 align-top', compact && 'pr-0')}><Due c={c} align="start" actOnly /></TableCell>
+      {!compact && <TableCell className="py-3.5 align-top pr-0 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-2" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
     </TableRow>
   );
 }

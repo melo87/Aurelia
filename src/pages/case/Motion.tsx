@@ -10,7 +10,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { buildDraft, draft, type Lead, type Tone } from '../../data/scenario';
-import { CaseRow, CasesTable, Group, TODAY, type Spot } from './CasesDemo';
+import { CaseRow, CasesTable, TODAY, type Spot } from './CasesDemo';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -68,7 +68,7 @@ function NoteRow({ show, align, kicker, children }: { show: boolean; align: 'kin
           {show && (
             <motion.div key="n" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reduce ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: 0.28, ease: EASE }} className="overflow-hidden">
-              <div className={cn('flex px-4 pt-1 pb-3', align === 'due' ? 'justify-end' : 'pl-[calc(58%+0.5rem)]')}>
+              <div className={cn('flex px-4 pt-1 pb-3', align === 'due' ? 'justify-end' : 'pl-4')}>
                 <Note kicker={kicker} caret={align === 'due' ? 'right' : 'left'} className="max-w-[340px] whitespace-normal">{children}</Note>
               </div>
             </motion.div>
@@ -89,7 +89,6 @@ export function RiskDemo({ controls }: { controls?: boolean }) {
     <div ref={ref} className="grid gap-4">
       <Stepper steps={RISK_STEPS} step={step} go={go} playing={playing} play={play} controls={controls} />
       <CasesTable>
-        <Group label="Precisa de você hoje" count={TODAY.length} hint="Segurança primeiro, depois o prazo mais curto" dim={spot.length > 0} />
         {TODAY.map((c) => (
           <Fragment key={c.id}>
             <CaseRow c={c} spot={spot} />

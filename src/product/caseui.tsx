@@ -133,11 +133,12 @@ export function useCaseSheet() {
 // A case title that opens the details: the one control of a row or card, its hit area covering the container.
 export const hitArea = 'text-left font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:rounded-[inherit] focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50';
 
-// Escopo: qual conjunto de casos ela acompanha (sidebar). A visualização (Inbox, Timeline, Kanban) é como ela vê
-// esse conjunto. É só um filtro sobre o mesmo modelo, guardado no endereço (?escopo=), nunca uma página à parte.
+// Escopo: qual conjunto de casos ela acompanha (faixa de filtros no topo do workspace, compartilhada pelas três
+// visualizações). A visualização (Inbox, Timeline, Kanban) é como ela vê esse conjunto. É só um filtro sobre o mesmo
+// modelo, guardado no endereço (?escopo=), nunca uma página à parte: trocar de visualização leva o escopo junto.
 export type ScopeId = 'todos' | 'precisa' | 'aurelia' | 'aguardando' | 'concluidos';
 export const SCOPES: { id: ScopeId; label: string; icon: typeof CircleDot; state: CaseState | null; tone: string }[] = [
-  { id: 'todos', label: 'Todos os casos', icon: Layers, state: null, tone: 'text-muted-foreground' },
+  { id: 'todos', label: 'Todos', icon: Layers, state: null, tone: 'text-muted-foreground' },
   { id: 'precisa', label: 'Precisa de você', icon: CircleDot, state: 'needs-you', tone: 'text-warning' },
   { id: 'aurelia', label: 'Com a Aurelia', icon: Sparkles, state: 'with-aurelia', tone: 'text-ai' },
   { id: 'aguardando', label: 'Aguardando', icon: Hourglass, state: 'waiting', tone: 'text-muted-foreground' },
@@ -149,4 +150,22 @@ export function useScope() {
   const scope = SCOPES.find((x) => x.id === params.get('escopo')) ?? SCOPES[0];
   const inScope = useCallback((c: LiveCase) => !scope.state || c.state === scope.state, [scope]);
   return { scope, inScope };
+}
+
+// Status = a situação operacional, em ícone + palavra, com a cor do estado (DESIGN.md §2). Não diz quem conduz:
+// isso é o Responsável, numa coluna própria. Os textos são os do modelo (c.status), nunca deduzidos do responsável.
+export function StatusLabel({ c }: { c: LiveCase }) {
+  const queued = c.queuedLeft !== null;
+  const Icon = queued ? Hourglass : STATE_ICON[c.state];
+  const tone = c.state === 'needs-you' ? 'text-warning' : c.state === 'with-aurelia' ? 'text-ai' : c.state === 'done' ? 'text-success' : 'text-muted-foreground';
+  return <span className={cn('flex min-w-0 items-start gap-1.5 [&>svg]:mt-0.5', tone)} data-status={c.state}><Icon className="size-3.5 shrink-0" aria-hidden /><span>{c.status}</span></span>;
+}
+
+// Responsável = quem conduz o caso agora (a concierge ou a Aurelia), com avatar.
+export function OwnerLabel({ c }: { c: LiveCase }) {
+  return (
+    <span className={cn('flex items-center gap-1.5', c.owner === 'aurelia' && 'text-ai')} data-owner={c.owner}>
+      {c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}
+    </span>
+  );
 }
