@@ -59,7 +59,7 @@ export function Thread({ items }: { items: { at: string; who: string; to?: strin
           <div className="grid gap-1">
             <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
               <b className="font-medium text-foreground">{m.who === 'aurelia' ? 'Aurelia' : m.who === 'sofia' ? 'Você' : m.who}</b>
-              {m.to && <span>para {m.to}</span>}<span className="tabular">· {m.at}</span>
+              {m.to && <span>para {m.to}</span>}<span className="tabular-nums">· {m.at}</span>
               {m.simulated && <Badge variant="outline" className="h-4 gap-1 px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}
             </span>
             <p lang={m.lang} className="rounded-md border bg-muted/30 px-3 py-2 text-sm leading-relaxed whitespace-pre-line">{m.text}</p>
@@ -188,7 +188,7 @@ function RoomStrip({ checkout, moved }: { checkout: number; moved: boolean }) {
       <div className="relative h-14 rounded-md border bg-muted/30">
         {Array.from({ length: to - from + 1 }, (_, i) => (
           <span key={i} aria-hidden className="absolute inset-y-0 border-l border-border/70" style={{ left: x(from + i) }}>
-            <span className="tabular absolute -bottom-5 -translate-x-1/2 text-xs text-muted-foreground">{from + i}h</span>
+            <span className="tabular-nums absolute -bottom-5 -translate-x-1/2 text-xs text-muted-foreground">{from + i}h</span>
           </span>
         ))}
         <span aria-hidden className="absolute top-2 flex h-4 items-center rounded-sm bg-foreground/80 px-1.5 text-xs leading-none text-background" style={{ left: 0, width: x(checkout) }}>Okafor</span>
@@ -237,7 +237,7 @@ export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void })
                   <FieldTitle className="w-full">
                     {o.title}
                     {o.suggested && <Badge variant="ai" className="h-5 px-1.5 font-normal">Sugestão</Badge>}
-                    <span className="tabular ml-auto text-sm font-semibold">{o.aside}</span>
+                    <span className="tabular-nums ml-auto text-sm font-semibold">{o.aside}</span>
                   </FieldTitle>
                   <FieldDescription className="text-xs">{o.effect}</FieldDescription>
                 </FieldContent>
@@ -304,7 +304,7 @@ export function OkaforComms({ onTab }: { onTab: (t: DetailTab) => void }) {
           <GuestAvatar name="Chidi Okafor" size="sm" />Para Chidi Okafor <span className="text-muted-foreground">· app</span>
           {sent ? <Badge variant="success" className="ml-auto"><CheckCircle2 />Enviada</Badge> : <Badge variant="ai" className="ml-auto font-normal"><AureliaAvatar size="xs" className="-ml-1" />Rascunho da Aurelia</Badge>}
         </div>
-        <p lang="en" className="px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line">{OKAFOR_DRAFTS[option]}</p>
+        <p lang="en" className="px-4 py-3 text-sm leading-relaxed whitespace-pre-line">{OKAFOR_DRAFTS[option]}</p>
         <div className="flex items-center gap-1.5 border-t px-4 py-2 text-xs text-muted-foreground"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</div>
       </div>
       {step === 'queued' && left !== null && <SendWindow left={left} to="Chidi Okafor" onCancel={() => cancelCase('okafor')} />}
@@ -340,7 +340,7 @@ export function HartleyBrief() {
             <div key={o.id} className="grid grid-cols-[24px_1fr_auto] items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
               <Badge variant="secondary" className="size-5 rounded-sm p-0 font-semibold">{o.id}</Badge>
               <span className="grid leading-tight">
-                <span className="font-medium">{o.isPrivate ? 'Privativo' : 'Compartilhado'} <span className="tabular font-normal text-muted-foreground">· {eur(o.priceEur)}</span></span>
+                <span className="font-medium">{o.isPrivate ? 'Privativo' : 'Compartilhado'} <span className="tabular-nums font-normal text-muted-foreground">· {eur(o.priceEur)}</span></span>
                 <span className="text-xs text-muted-foreground">{o.isPrivate ? `${eur(o.priceEur - budgetCapEur)} acima da preferência` : 'Até 12 pessoas a bordo'}</span>
               </span>
               {o.isPrivate ? <Badge variant="warning"><Lock />Autorização por escrito</Badge> : <Badge variant="outline">Confirmação do hóspede</Badge>}

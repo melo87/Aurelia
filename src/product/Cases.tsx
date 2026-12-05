@@ -13,7 +13,7 @@ import { guestById, guests } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, type Perspective } from '../session';
 import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
 import { useCases } from './model';
-import { useCaseSheet } from './caseui';
+import { useCaseSheet, useScope } from './caseui';
 
 const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
 const HINT: Record<Perspective, string> = {
@@ -27,19 +27,19 @@ export function ViewSwitch({ view }: { view: Perspective }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   return (
-    <ToggleGroup type="single" size="sm" value={view} aria-label="Visualização dos casos" className="rounded-lg bg-muted p-0.5"
+    <ToggleGroup type="single" variant="outline" size="sm" value={view} aria-label="Visualização dos casos"
       onValueChange={(v) => {
         if (!v) return;
         // The open case travels with her: switching the view never closes what she is looking at.
-        const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba');
-        if (c) keep.set('caso', c); if (c && a) keep.set('aba', a);
-        navigate(PERSPECTIVES[v as Perspective].path + (c ? `?${keep}` : ''));
+        const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba'); const e = params.get('escopo');
+        if (e) keep.set('escopo', e); if (c) keep.set('caso', c); if (c && a) keep.set('aba', a);
+        navigate(PERSPECTIVES[v as Perspective].path + (keep.size ? `?${keep}` : ''));
       }}>
       {(Object.keys(PERSPECTIVES) as Perspective[]).map((k) => {
         const Icon = ICONS[k];
         return (
           <ToggleGroupItem key={k} value={k} title={HINT[k]} aria-label={PERSPECTIVES[k].label}
-            className="gap-1.5 px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-xs">
+            className="gap-1.5 px-3">
             <Icon />{PERSPECTIVES[k].label}
           </ToggleGroupItem>
         );
@@ -49,14 +49,16 @@ export function ViewSwitch({ view }: { view: Perspective }) {
 }
 
 export function CasesFrame({ view, children }: { view: Perspective; children: ReactNode }) {
-  const { today, next } = useCases();
+  const { today, next, all } = useCases();
+  const { scope, inScope } = useScope();
+  const n = all.filter(inScope).length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="grid gap-3 px-8 pt-6 pb-4">
         {/* Title and views on the left, where the details panel never covers them. The views organise the cases;
             the synthesis is the Aurelia reading all of them, so it sits on the line about the shift, not among the views. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Casos</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{scope.label}</h1>
           <ViewSwitch view={view} />
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -67,7 +69,7 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
               <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy)}
             </span>
           )}
-          <span>{guests.length} hóspedes no hotel ou chegando</span>
+          <span>{scope.id === 'todos' ? `${guests.length} hóspedes no hotel ou chegando` : `${n} ${n === 1 ? 'caso' : 'casos'} neste escopo`}</span>
         </div>
       </header>
       <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
@@ -135,7 +137,7 @@ export function ShiftSynthesis() {
                   <li key={i}>
                     <button type="button" onClick={() => { setOpen(false); openCase(c.id); }}
                       className="grid w-full grid-cols-[20px_1fr_auto] items-center gap-2 rounded-md px-1 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                      <Who who={a.who} size="sm" /><span className="truncate">{short(guestById(c.guestId).name)} · {a.text}</span><span className="tabular text-xs text-muted-foreground">{a.at.slice(4)}</span>
+                      <Who who={a.who} size="sm" /><span className="truncate">{short(guestById(c.guestId).name)} · {a.text}</span><span className="tabular-nums text-xs text-muted-foreground">{a.at.slice(4)}</span>
                     </button>
                   </li>
                 ))}
@@ -148,12 +150,12 @@ export function ShiftSynthesis() {
           {counts.map((k) => (
             <button key={k.label} type="button" onClick={() => go(k.to)}
               className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-              <span>{k.label}</span><span className="flex items-center gap-1.5"><span className="tabular font-medium">{k.n}</span><ArrowRight className="size-3.5 text-muted-foreground" aria-hidden /></span>
+              <span>{k.label}</span><span className="flex items-center gap-1.5"><span className="tabular-nums font-medium">{k.n}</span><ArrowRight className="size-3.5 text-muted-foreground" aria-hidden /></span>
             </button>
           ))}
           <button type="button" onClick={() => go(`${PERSPECTIVES.timeline.path}?estadias=chegadas`)}
             className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-            <span>Movimento de hoje</span><span className="tabular flex items-center gap-1.5 text-muted-foreground"><LogIn className="size-3.5" aria-hidden />{arrivals}<LogOut className="ml-1 size-3.5" aria-hidden />{departures}<ArrowRight className="size-3.5" aria-hidden /></span>
+            <span>Movimento de hoje</span><span className="tabular-nums flex items-center gap-1.5 text-muted-foreground"><LogIn className="size-3.5" aria-hidden />{arrivals}<LogOut className="ml-1 size-3.5" aria-hidden />{departures}<ArrowRight className="size-3.5" aria-hidden /></span>
           </button>
         </div>
         <Separator />

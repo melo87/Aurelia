@@ -1,5 +1,5 @@
-// Laboratório: prova visual dos padrões que o Léo vai replicar na revisão pessoal. Página isolada: fora da
-// navegação, tokens escopados em .lab (lab/lab.css). Não muda o produto nem o case study.
+// Laboratório: referência interna dos padrões aprovados em 05/12 e já aplicados ao projeto. Fora da navegação e
+// da apresentação. Usa os mesmos tokens e componentes do produto e do case study.
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
@@ -15,10 +15,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils';
 import { cases } from '../data/cases';
 import { exceptions } from '../data/scenario';
-import { LabLadder } from './lab/LabLadder';
-import { ApproachDemo, Note, RiskDemo } from './lab/LabMotion';
-import { LabTable } from './lab/LabTable';
-import './lab/lab.css';
+import { Autonomy } from './case/Autonomy';
+import { CasesDemo } from './case/CasesDemo';
+import { ApproachDemo, Note, RiskDemo } from './case/Motion';
 
 const SECTIONS: [string, string][] = [
   ['fundacao', 'Fundação'], ['tabela', 'Tabela'], ['autonomia', 'Autonomia'], ['fundamentos', 'Fundamentos de IA'], ['motion', 'Motion'],
@@ -26,27 +25,25 @@ const SECTIONS: [string, string][] = [
 const DONE_N = cases.filter((c) => c.base === 'done').length;
 
 export default function Laboratorio() {
-  // Portais (tooltip, popover) saem da árvore: o body leva a classe enquanto a página está aberta.
   useEffect(() => {
     const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
     if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
-    document.title = 'Laboratório · Aurelia'; document.body.classList.add('lab');
-    return () => document.body.classList.remove('lab');
+    document.title = 'Laboratório · Aurelia';
   }, []);
   return (
     <TooltipProvider delayDuration={200}>
-    <div className="lab min-h-svh">
+    <div className="min-h-svh bg-background">
       <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-8">
           <span className="flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>A</span>
             <span className="font-semibold tracking-tight">Laboratório</span>
-            <Badge variant="outline" className="font-normal text-muted-foreground">fora da apresentação</Badge>
+            <Badge variant="outline" className="font-normal text-muted-foreground">referência interna</Badge>
           </span>
           <nav aria-label="Seções" className="flex items-center gap-1">
             {SECTIONS.map(([id, label], i) => (
               <a key={id} href={`#${id}`} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                <span className="tabular text-xs" aria-hidden>{i + 1}</span>{label}
+                <span className="tabular-nums text-xs" aria-hidden>{i + 1}</span>{label}
               </a>
             ))}
           </nav>
@@ -57,7 +54,7 @@ export default function Laboratorio() {
       <main className="mx-auto grid max-w-6xl gap-24 px-8 pt-14 pb-24">
         <div className="grid max-w-3xl gap-3">
           <h1 className="text-4xl font-semibold tracking-tight text-balance">Padrões para a revisão</h1>
-          <p className="text-lg text-pretty text-muted-foreground">Uma direção para cada problema, com os dados reais da Aurelia. Os tokens desta página valem só aqui: nada do produto ou da apresentação mudou.</p>
+          <p className="text-lg text-pretty text-muted-foreground">Os padrões aprovados em 05/12, com os dados reais da Aurelia. Já valem no produto e no case study.</p>
         </div>
 
         <Section id="fundacao" n={1} title="O shadcn como está, com três exceções que significam algo"
@@ -79,17 +76,17 @@ export default function Laboratorio() {
             'O cabeçalho diz o que a coluna promete: “Agir até”, “Responsável”. Linha sem ação sua fica vazia.',
             'Grupo é faixa de fundo neutro com contagem em badge, não título solto.',
           ]}>
-          <LabTable />
+          <CasesDemo />
         </Section>
 
-        <Section id="autonomia" n={3} title="A Aurelia age sozinha só onde o erro tem conserto"
-          lead="Cinco níveis com nome próprio. Quanto mais caro errar e mais difícil desfazer, mais acima fica quem decide."
+        <Section id="autonomia" n={3} title="Autonomia proporcional ao risco"
+          lead="O risco, a reversibilidade e as autorizações determinam quem pode agir."
           rules={[
-            'O nome do nível diz o tipo de controle; a coluna “quem” diz o ator. Nunca só o ator.',
-            'A regra vem antes do exemplo, e o exemplo é sempre de um caso real.',
-            'Proibido aparece como proibido também na interface: o botão existe, travado, com o motivo.',
+            'Cinco mecanismos de controle, não uma escala. O nome diz o mecanismo; o rótulo, quem age.',
+            'A regra vem antes do exemplo, e o exemplo é sempre do caso real.',
+            'Um fluxo concreto mostra os mecanismos em sequência.',
           ]}>
-          <LabLadder />
+          <Autonomy />
         </Section>
 
         <Section id="fundamentos" n={4} title="O nome técnico entra como legenda da evidência, nunca como título"
@@ -106,16 +103,16 @@ export default function Laboratorio() {
           lead="As anotações substituem os marcadores numerados. Cada demonstração toca uma vez ao entrar na tela e termina na versão estática completa."
           rules={[
             'Movimento só para relação, mudança de estado ou consequência. O resto é estático.',
-            'Uma região por vez. O que não está em foco cai para 28% e perde a cor, mas continua no lugar.',
+            'Uma região por vez. O resto é atenuado o suficiente para manter o contexto legível.',
             'A anotação é tinta escura, fora da paleta do produto, e fica colada no que explica.',
             'Em repouso e com movimento reduzido, a figura mostra tudo ao mesmo tempo.',
           ]}>
           <div className="grid gap-16">
             <Demo title="Risco e urgência são sinais diferentes">
-              <RiskDemo />
+              <RiskDemo controls />
             </Demo>
             <Demo title="A abordagem escolhida reescreve a mensagem">
-              <ApproachDemo />
+              <ApproachDemo controls />
             </Demo>
           </div>
         </Section>
@@ -213,7 +210,7 @@ function Foundation() {
             <div className="grid gap-0.5"><span className="text-xl font-semibold tracking-tight">Barco ao pôr do sol no domingo</span><span className="text-xs text-muted-foreground">Título · text-xl semibold</span></div>
             <div className="grid gap-0.5"><span className="text-sm font-medium">Late checkout</span><span className="text-xs text-muted-foreground">Rótulo · text-sm medium</span></div>
             <div className="grid gap-0.5"><span className="text-sm text-muted-foreground">Pediram saída às 15:00 · próxima hóspede do 214 chega às 14:30</span><span className="text-xs text-muted-foreground">Corpo · text-sm, tom secundário</span></div>
-            <div className="grid gap-0.5"><span className="tabular text-sm font-medium">11:00 <span className="text-xs font-medium text-warning">em 1 h 50</span></span><span className="text-xs text-muted-foreground">Número · tabular</span></div>
+            <div className="grid gap-0.5"><span className="tabular-nums text-sm font-medium">11:00 <span className="text-xs font-medium text-warning">em 1 h 50</span></span><span className="text-xs text-muted-foreground">Número · tabular</span></div>
             <Note kicker="Anotação · só na defesa" caret="none">Tinta escura, 13 px, sempre ao lado do que explica.</Note>
           </div>
         </Block>
@@ -273,7 +270,7 @@ function Foundation() {
             ))}
             <div className="grid grid-cols-[150px_1fr] items-start gap-3 border-t pt-3">
               <span className="text-xs text-muted-foreground">Motion</span>
-              <span className="grid gap-1 text-xs"><span><span className="tabular font-medium">150 ms</span> cor e hover</span><span><span className="tabular font-medium">200 ms</span> abrir e fechar camadas (tw-animate)</span><span><span className="tabular font-medium">300 ms</span> destaque explicativo, só na defesa</span></span>
+              <span className="grid gap-1 text-xs"><span><span className="tabular-nums font-medium">150 ms</span> cor e hover</span><span><span className="tabular-nums font-medium">200 ms</span> abrir e fechar camadas (tw-animate)</span><span><span className="tabular-nums font-medium">300 ms</span> destaque explicativo, só na defesa</span></span>
             </div>
           </div>
         </Block>

@@ -1,12 +1,13 @@
 // Tabela operacional refinada: a Inbox real (mesmos casos, mesma ordem, mesmas regras), na linguagem nativa do
 // shadcn Data Table. Também serve de recorte para a demonstração de risco × urgência (seção 5).
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, Clock, ShieldAlert } from 'lucide-react';
+import { ChevronRight, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { cases, type CaseRecord } from '../../data/cases';
 import { guestById, minutesLeft } from '../../data/scenario';
+import { SafetyBadge } from '../../product/caseui';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar, dayTime, hhmm, isUrgent, placeOf, relDue } from '../../product/shared';
 
 const isTodayCase = (c: CaseRecord) => !!c.safety || c.actBy?.slice(0, 10) === '2027-06-08';
@@ -22,7 +23,7 @@ const DONE = cases.filter((c) => c.base === 'done');
 // What the spotlight demo can point at, cell by cell.
 export type Spot = { row: string; cell: 'kind' | 'due' }[];
 
-export function LabTable() {
+export function CasesDemo() {
   const [selected, setSelected] = useState<string | null>('hartley');
   const [showDone, setShowDone] = useState(false);
   const rows = (list: CaseRecord[], muted?: boolean) =>
@@ -47,11 +48,11 @@ export function CasesTable({ children, className }: { children: ReactNode; class
       <Table aria-label="Casos por prioridade" className="table-fixed">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="w-[38%] pl-4 text-muted-foreground">Caso</TableHead>
+            <TableHead className="w-[36%] pl-4 text-muted-foreground">Caso</TableHead>
             <TableHead className="w-[22%] text-muted-foreground">Hóspede</TableHead>
-            <TableHead className="w-[15%] text-muted-foreground">Tipo</TableHead>
-            <TableHead className="w-[12%] text-muted-foreground">Responsável</TableHead>
-            <TableHead className="w-[13%] pr-4 text-right text-muted-foreground">Agir até</TableHead>
+            <TableHead className="w-[14%] text-muted-foreground">Tipo</TableHead>
+            <TableHead className="w-[16%] text-muted-foreground">Responsável</TableHead>
+            <TableHead className="w-[12%] pr-4 text-right text-muted-foreground">Agir até</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>{children}</TableBody>
@@ -65,12 +66,12 @@ export function Group({ label, count, hint, toggle, dim }: { label: string; coun
     <span className="flex items-center gap-2">
       {toggle && <ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform duration-200', toggle.open && 'rotate-90')} aria-hidden />}
       <span className="text-xs font-medium text-foreground">{label}</span>
-      <Badge variant="secondary" className="tabular h-5 min-w-5 rounded-full px-1.5">{count}</Badge>
+      <Badge variant="secondary" className="tabular-nums h-5 min-w-5 rounded-full px-1.5">{count}</Badge>
       <span className="text-xs text-muted-foreground">{hint}</span>
     </span>
   );
   return (
-    <TableRow className="lab-dim bg-muted/50 hover:bg-muted/50" data-dim={dim || undefined}>
+    <TableRow className="explain-dim bg-muted/50 hover:bg-muted/50" data-dim={dim || undefined}>
       <TableCell colSpan={5} className="h-9 py-0 pl-4">
         {toggle
           ? <button type="button" onClick={toggle.onToggle} aria-expanded={toggle.open} className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">{content}</button>
@@ -91,7 +92,7 @@ export function CaseRow({ c, muted, selected, onOpen, spot, notes }: {
   const inRow = on && !dim;
   return (
     <TableRow data-state={selected ? 'selected' : undefined} className={cn('group/row relative', onOpen && 'cursor-pointer')} onClick={onOpen}>
-      <TableCell className="lab-dim py-3 pl-4 whitespace-normal" data-dim={dim || undefined}>
+      <TableCell className="explain-dim py-3 pl-4 whitespace-normal" data-dim={dim || undefined}>
         <span className="grid gap-0.5">
           {onOpen
             ? <button type="button" className={cn('truncate text-left font-medium outline-none focus-visible:underline', muted && 'text-foreground/70')} onClick={(e) => { e.stopPropagation(); onOpen(); }}>{c.title}</button>
@@ -99,7 +100,7 @@ export function CaseRow({ c, muted, selected, onOpen, spot, notes }: {
           <span className="truncate text-muted-foreground">{c.summary}</span>
         </span>
       </TableCell>
-      <TableCell className="lab-dim" data-dim={dim || undefined}>
+      <TableCell className="explain-dim" data-dim={dim || undefined}>
         <span className="flex min-w-0 items-center gap-2.5">
           <GuestAvatar name={g.name} size="lg" />
           <span className="grid min-w-0 leading-tight">
@@ -109,23 +110,23 @@ export function CaseRow({ c, muted, selected, onOpen, spot, notes }: {
         </span>
       </TableCell>
       <TableCell className="relative overflow-visible" >
-        <span className="lab-dim inline-flex" data-dim={dim || (inRow && !focus('kind')) || undefined}>
-          <span className="lab-focus inline-flex rounded-full" data-focus={focus('kind') || undefined}>
+        <span className="explain-dim inline-flex" data-dim={dim || (inRow && !focus('kind')) || undefined}>
+          <span className="explain-focus inline-flex rounded-full" data-focus={focus('kind') || undefined}>
             {c.safety
-              ? <Badge variant="destructive" className="border-destructive/20 bg-destructive/10 text-destructive"><ShieldAlert />Segurança</Badge>
+              ? <SafetyBadge />
               : <span className={cn('text-muted-foreground', muted && 'text-muted-foreground/80')}>{c.kind}</span>}
           </span>
         </span>
         {notes?.kind}
       </TableCell>
-      <TableCell className="lab-dim" data-dim={dim || undefined}>
-        <span className="flex items-center gap-2 text-muted-foreground">
+      <TableCell className="explain-dim" data-dim={dim || undefined}>
+        <span className="flex items-center gap-2">
           {c.base === 'needs-you' ? <><SofiaAvatar size="md" />Você</> : <><AureliaAvatar size="md" />Aurelia</>}
         </span>
       </TableCell>
       <TableCell className="relative overflow-visible pr-4 text-right">
-        <span className="lab-dim inline-flex" data-dim={dim || (inRow && !focus('due')) || undefined}>
-          <span className="lab-focus inline-flex rounded-md px-1 -mx-1" data-focus={focus('due') || undefined}>
+        <span className="explain-dim inline-flex" data-dim={dim || (inRow && !focus('due')) || undefined}>
+          <span className="explain-focus inline-flex rounded-md px-1 -mx-1" data-focus={focus('due') || undefined}>
             <Due c={c} />
           </span>
         </span>
@@ -141,8 +142,8 @@ function Due({ c }: { c: CaseRecord }) {
     const today = c.actBy.slice(0, 10) === '2027-06-08';
     return (
       <span className="grid justify-items-end leading-tight">
-        <span className="tabular font-medium">{today ? hhmm(c.actBy) : dayTime(c.actBy)}</span>
-        <span className={cn('tabular flex items-center gap-1 text-xs', urgent ? 'font-medium text-warning' : 'text-muted-foreground')}>
+        <span className="tabular-nums font-medium">{today ? hhmm(c.actBy) : dayTime(c.actBy)}</span>
+        <span className={cn('tabular-nums flex items-center gap-1 text-xs', urgent ? 'font-medium text-warning' : 'text-muted-foreground')}>
           {urgent && <Clock className="size-3" aria-hidden />}{urgent && <span className="sr-only">Urgente: </span>}{relDue(c.actBy)}
         </span>
       </span>

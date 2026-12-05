@@ -10,42 +10,49 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { buildDraft, draft, type Lead, type Tone } from '../../data/scenario';
-import { CaseRow, CasesTable, Group, TODAY, type Spot } from './LabTable';
+import { CaseRow, CasesTable, Group, TODAY, type Spot } from './CasesDemo';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-// Plays a list of steps once, the first time the figure is mostly on screen. Ends on the last step.
+// Plays a list of steps once, the first time the figure is mostly on screen, and ends on the last step (the
+// complete static composition). One demonstration at a time on the page: if another one is playing, this one
+// waits at rest instead of starting too. Never under reduced motion.
+let playingNow: symbol | null = null;
 function useSequence(count: number, dwell: number) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
+  const me = useRef(Symbol('demo'));
   const [step, setStep] = useState(count - 1);
   const [playing, setPlaying] = useState(false);
   const timers = useRef<number[]>([]);
+  const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; if (playingNow === me.current) playingNow = null; setPlaying(false); };
   const play = () => {
-    timers.current.forEach(clearTimeout);
+    stop();
     if (reduce) { setStep(count - 1); return; }
-    setPlaying(true); setStep(0);
+    playingNow = me.current; setPlaying(true); setStep(0);
     timers.current = Array.from({ length: count - 1 }, (_, i) => window.setTimeout(() => {
-      setStep(i + 1); if (i + 1 === count - 1) setPlaying(false);
+      setStep(i + 1); if (i + 1 === count - 1) stop();
     }, dwell * (i + 1)));
   };
   useEffect(() => {
     const el = ref.current; if (!el || reduce) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { play(); io.disconnect(); } }, { threshold: 0.6 });
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !playingNow) { play(); io.disconnect(); }
+    }, { threshold: 0.7 });
     io.observe(el);
-    return () => { io.disconnect(); timers.current.forEach(clearTimeout); };
+    return () => { io.disconnect(); stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce]);
-  const go = (s: number) => { timers.current.forEach(clearTimeout); setPlaying(false); setStep(s); };
+  const go = (s: number) => { stop(); setStep(s); };
   return { ref, step, playing, play, go };
 }
 
 // The annotation layer: ink, never a colour of the product, always beside what it explains.
 export function Note({ children, kicker, caret = 'left', className }: { children: ReactNode; kicker?: string; caret?: 'left' | 'right' | 'side' | 'none'; className?: string }) {
   return (
-    <span className={cn('relative block rounded-md bg-[var(--annotation)] px-3 py-2 text-[13px] leading-snug text-[var(--annotation-foreground)] shadow-md', className)}>
-      {caret !== 'none' && <span aria-hidden className={cn('absolute size-2.5 rotate-45 bg-[var(--annotation)]', caret === 'side' ? 'top-3 -left-1' : caret === 'left' ? '-top-1 left-5' : '-top-1 right-5')} />}
-      {kicker && <span className="mb-0.5 block text-[11px] font-medium tracking-wide text-[var(--annotation-foreground)]/60 uppercase">{kicker}</span>}
+    <span className={cn('relative block rounded-md bg-annotation px-3 py-2 text-sm leading-snug text-annotation-foreground shadow-md', className)}>
+      {caret !== 'none' && <span aria-hidden className={cn('absolute size-2.5 rotate-45 bg-annotation', caret === 'side' ? 'top-3 -left-1' : caret === 'left' ? '-top-1 left-5' : '-top-1 right-5')} />}
+      {kicker && <span className="mb-0.5 block text-xs font-medium text-annotation-foreground/60">{kicker}</span>}
       {children}
     </span>
   );
@@ -61,7 +68,7 @@ function NoteRow({ show, align, kicker, children }: { show: boolean; align: 'kin
           {show && (
             <motion.div key="n" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reduce ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: 0.28, ease: EASE }} className="overflow-hidden">
-              <div className={cn('flex px-4 pt-1 pb-3', align === 'due' ? 'justify-end' : 'pl-[calc(60%+0.5rem)]')}>
+              <div className={cn('flex px-4 pt-1 pb-3', align === 'due' ? 'justify-end' : 'pl-[calc(58%+0.5rem)]')}>
                 <Note kicker={kicker} caret={align === 'due' ? 'right' : 'left'} className="max-w-[340px] whitespace-normal">{children}</Note>
               </div>
             </motion.div>
@@ -72,15 +79,15 @@ function NoteRow({ show, align, kicker, children }: { show: boolean; align: 'kin
   );
 }
 
-const RISK_STEPS = ['Visão do turno', 'Risco', 'Urgência', 'Os dois sinais'] as const;
+const RISK_STEPS = ['O turno', 'Risco', 'Urgência', 'Risco e urgência'] as const;
 
-export function RiskDemo() {
+export function RiskDemo({ controls }: { controls?: boolean }) {
   const { ref, step, playing, play, go } = useSequence(RISK_STEPS.length, 3200);
   const [nk, ok] = [TODAY.find((c) => c.id === 'nakamura')!, TODAY.find((c) => c.id === 'okafor')!];
   const spot: Spot = step === 1 ? [{ row: nk.id, cell: 'kind' }] : step === 2 ? [{ row: ok.id, cell: 'due' }] : step === 3 ? [{ row: nk.id, cell: 'kind' }, { row: ok.id, cell: 'due' }] : [];
   return (
     <div ref={ref} className="grid gap-4">
-      <Stepper steps={RISK_STEPS} step={step} go={go} playing={playing} play={play} />
+      <Stepper steps={RISK_STEPS} step={step} go={go} playing={playing} play={play} controls={controls} />
       <CasesTable>
         <Group label="Precisa de você hoje" count={TODAY.length} hint="Segurança primeiro, depois o prazo mais curto" dim={spot.length > 0} />
         {TODAY.map((c) => (
@@ -88,12 +95,12 @@ export function RiskDemo() {
             <CaseRow c={c} spot={spot} />
             {c.id === 'nakamura' && (
               <NoteRow show={step === 1 || step === 3} align="kind" kicker="Risco · natureza do caso">
-                Só segurança ganha cor e sobe para o topo, mesmo vencendo às 16:00, depois do Okafor.
+                Só segurança recebe cor e vai ao topo, mesmo com prazo posterior ao do caso seguinte.
               </NoteRow>
             )}
             {c.id === 'okafor' && (
               <NoteRow show={step === 2 || step === 3} align="due" kicker="Urgência · tempo">
-                Abaixo de 3 h o prazo fica âmbar. O tipo do caso continua o mesmo.
+                Abaixo de 3 h, o prazo passa a âmbar. A natureza do caso não muda.
               </NoteRow>
             )}
           </Fragment>
@@ -103,7 +110,12 @@ export function RiskDemo() {
   );
 }
 
-function Stepper({ steps, step, go, playing, play }: { steps: readonly string[]; step: number; go: (s: number) => void; playing: boolean; play: () => void }) {
+function Stepper({ steps, step, go, playing, play, controls }: { steps: readonly string[]; step: number; go: (s: number) => void; playing: boolean; play: () => void; controls?: boolean }) {
+  if (!controls) return (
+    <div className="flex items-center justify-end">
+      <Button variant="ghost" size="sm" onClick={play} disabled={playing} className="text-muted-foreground"><RotateCcw />{playing ? steps[step] : 'Rever a demonstração'}</Button>
+    </div>
+  );
   return (
     <div className="flex items-center justify-between gap-4">
       <ToggleGroup type="single" variant="outline" size="sm" value={String(step)} onValueChange={(v) => v && go(Number(v))} aria-label="Etapa da demonstração">
@@ -125,13 +137,13 @@ const APPROACH_STEPS: { label: string; a: Approach }[] = [
 
 function noteFor(prev: Approach, next: Approach): { at: string; kicker: string; text: string } | null {
   if (prev.tone !== next.tone) return next.tone === 'mention'
-    ? { at: 'welcome', kicker: 'Mencionar', text: 'Os parabéns voltam na saudação e na opção B, marcados como texto novo da Aurelia.' }
-    : { at: 'welcome', kicker: 'Guardar como surpresa', text: 'A data sai da mensagem. A recepção recebe uma nota para a chegada.' };
-  if (prev.lead !== next.lead) return { at: next.lead === 'A' ? 'optA' : 'optB', kicker: `Começar pela ${next.lead}`, text: 'A ordem das opções segue a escolha. O texto de cada uma não muda.' };
+    ? { at: 'welcome', kicker: 'Mencionar', text: 'Os parabéns entram na saudação e na opção B, marcados como texto da Aurelia.' }
+    : { at: 'welcome', kicker: 'Guardar como surpresa', text: 'A data sai da mensagem. A recepção recebe uma nota interna para a chegada.' };
+  if (prev.lead !== next.lead) return { at: next.lead === 'A' ? 'optA' : 'optB', kicker: `Começar pela ${next.lead}`, text: 'A ordem das opções acompanha a escolha. O conteúdo de cada opção não muda.' };
   return null;
 }
 
-export function ApproachDemo() {
+export function ApproachDemo({ controls }: { controls?: boolean }) {
   const reduce = useReducedMotion();
   const seq = useSequence(APPROACH_STEPS.length, 3000);
   const [manual, setManual] = useState<Approach | null>(null);
@@ -150,19 +162,19 @@ export function ApproachDemo() {
 
   return (
     <div ref={seq.ref} className="grid gap-4">
-      <Stepper steps={APPROACH_STEPS.map((s) => s.label)} step={manual ? -1 : seq.step} go={(s) => { setManual(null); seq.go(s); }} playing={seq.playing} play={replay} />
+      <Stepper steps={APPROACH_STEPS.map((s) => s.label)} step={manual ? -1 : seq.step} go={(s) => { setManual(null); seq.go(s); }} playing={seq.playing} play={replay} controls={controls} />
       <div className="grid grid-cols-[300px_minmax(0,1fr)] items-start gap-6">
         {/* A intenção: os mesmos controles do produto, nas mesmas palavras. */}
         <section aria-label="Abordagem" className="grid gap-5 rounded-xl border bg-card p-5 shadow-sm">
           <div className="grid gap-1">
             <h4 className="text-sm font-semibold">Abordagem</h4>
-            <p className="text-xs text-muted-foreground">A intenção vem antes do texto.</p>
+            <p className="text-xs text-muted-foreground">A intenção é definida antes do texto.</p>
           </div>
           <Choice label="Começar pela" value={a.lead} onChange={(v) => set({ lead: v as Lead })}
             options={[['B', 'B · privativo'], ['A', 'A · compartilhado']]} suggested="B" />
           <Choice label="Aniversário de 10 anos" value={a.tone} onChange={(v) => set({ tone: v as Tone })}
             options={[['mention', 'Mencionar'], ['surprise', 'Surpresa']]} suggested="mention" />
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Sparkles className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />A Aurelia sugere B e mencionar, por causa da nota da Sofia sobre o aniversário.</p>
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Sparkles className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />Sugestão da Aurelia: começar pela B e mencionar a data, com base na nota da Sofia.</p>
         </section>
 
         {/* O resultado: a mensagem, com a anotação na margem, na altura do parágrafo que mudou. */}
@@ -179,11 +191,11 @@ export function ApproachDemo() {
                   className="grid grid-cols-[minmax(0,1fr)_210px] items-start gap-5">
                   <p className="whitespace-pre-line">
                     {p.parts.map((part, i) => part.added
-                      ? <span key={`${i}-${a.tone}-${a.lead}`} className="lab-mark">{part.text}</span>
+                      ? <span key={`${i}-${a.tone}-${a.lead}`} className="explain-mark">{part.text}</span>
                       : <span key={i}>{part.text}</span>)}
                   </p>
                   <span className="relative block self-stretch">
-                    <span className="lab-note absolute inset-x-0 top-0 z-10 block" data-show={note?.at === p.id}>
+                    <span className="explain-note absolute inset-x-0 top-0 z-10 block" data-show={note?.at === p.id}>
                       {note?.at === p.id && <Note kicker={note.kicker} caret="side" className="text-xs">{note.text}</Note>}
                     </span>
                   </span>

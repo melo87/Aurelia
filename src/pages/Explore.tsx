@@ -9,21 +9,21 @@ type Concept = { id: string; letter: string; icon: LucideIcon; name: string; img
 const CONCEPTS: Concept[] = [
   {
     id: 'a', letter: 'A', icon: Inbox, name: 'Fila de decisões', img: '/concepts/wireframe-a-fila-de-decisoes.svg', unit: 'Uma decisão',
-    principle: 'Só sobe o que pede julgamento, numa ordem escrita na tela: segurança, depois o prazo. Cada item diz por que chegou.',
+    principle: 'Prioriza o que exige julgamento, em ordem explícita: segurança, depois prazo. Cada item informa por que chegou.',
     context: 'Muitos hóspedes e decisões independentes: 40 hóspedes, umas seis exceções por turno.',
-    tradeoff: 'Fatia um hóspede em itens separados, e quem não tem exceção some de vista.',
+    tradeoff: 'Fragmenta a estadia em itens; hóspedes sem exceção saem da primeira tela.',
   },
   {
     id: 'b', letter: 'B', icon: CalendarRange, name: 'Dossiê do hóspede', img: '/concepts/wireframe-b-dossie-do-hospede.svg', unit: 'Uma estadia',
-    principle: 'Todos os hóspedes em todos os dias. A decisão fica no dia que ela afeta, ao lado do que se sabe do hóspede.',
+    principle: 'Todos os hóspedes, dia a dia. Cada decisão aparece no dia que afeta, ao lado do perfil do hóspede.',
     context: 'Poucos hóspedes e pedidos ligados entre dias: 8 a 12 VIPs, um fim de semana de aniversário.',
-    tradeoff: 'Com 40 hóspedes, achar o que precisa dela exige varrer a grade. Um prazo antes da chegada passa despercebido.',
+    tradeoff: 'Com 40 hóspedes, localizar o que exige ação requer varrer a grade. Prazos anteriores à chegada ficam pouco visíveis.',
   },
   {
     id: 'c', letter: 'C', icon: ScrollText, name: 'Briefing do turno', img: '/concepts/wireframe-c-briefing-do-turno.svg', unit: 'Uma conversa',
-    principle: 'A Aurelia escreve o turno como uma nota de passagem. A concierge responde com as próprias palavras.',
+    principle: 'A Aurelia redige o turno como nota de passagem; a concierge responde em linguagem natural.',
     context: 'Passagem de turno, casos ambíguos, voz ou celular.',
-    tradeoff: 'A prosa esconde a estrutura para comparar opções, e um parágrafo fluente soa mais certo do que os fatos.',
+    tradeoff: 'A prosa dificulta comparar opções, e a fluência do texto transmite mais certeza do que os dados sustentam.',
   },
 ];
 
@@ -54,7 +54,7 @@ export default function Explore() {
   return (
     <SiteFrame title="Explorar" next={{ to: '/decide', label: 'Decidir o padrão' }}>
       <PageIntro title="Três conceitos, uma variável: a unidade de trabalho">
-        <p>As regras do cenário são as mesmas nos três. Muda como a Sofia encontra o trabalho.</p>
+        <p>Mesmo cenário e mesmas regras nos três. Muda o objeto em torno do qual a concierge organiza o trabalho.</p>
       </PageIntro>
 
       <section aria-label="Os três conceitos lado a lado" className="grid grid-cols-3 gap-x-6">

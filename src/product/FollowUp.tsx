@@ -62,7 +62,7 @@ export function FollowUpView({ onCancel }: { onCancel: () => void }) {
             <CardHeader className="border-b px-5 py-4 [.border-b]:pb-4">
               <CardTitle>Quando volta para você</CardTitle>
               <CardDescription>Só nestas quatro situações. Fora delas, nada chega até você.</CardDescription>
-              <CardAction className="self-center"><Badge variant="secondary" className="tabular">{returns.length}</Badge></CardAction>
+              <CardAction className="self-center"><Badge variant="secondary" className="tabular-nums">{returns.length}</Badge></CardAction>
             </CardHeader>
             <Table aria-label="Quando o caso volta para você">
               <TableHeader className="bg-muted/50">
@@ -77,7 +77,7 @@ export function FollowUpView({ onCancel }: { onCancel: () => void }) {
                 {returns.map((c) => (
                   <TableRow key={c.trigger} className="hover:bg-transparent">
                     <TableCell className="pl-5 align-top font-medium whitespace-normal">{c.trigger}</TableCell>
-                    <TableCell className="tabular align-top">{c.at}</TableCell>
+                    <TableCell className="tabular-nums align-top">{c.at}</TableCell>
                     <TableCell className="align-top">
                       {c.type === 'decide'
                         ? <Badge variant="warning"><span className="size-1.5 rounded-full bg-warning" aria-hidden />Decidir</Badge>

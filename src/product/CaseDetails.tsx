@@ -27,7 +27,7 @@ function Fact({ label, children, tone }: { label: string; children: ReactNode; t
   return (
     <div className="grid min-w-0 gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn('text-sm leading-snug', tone === 'warning' && 'font-medium text-warning')}>{children}</dd>
+      <dd className={cn('text-sm leading-snug font-medium', tone === 'warning' && 'text-warning')}>{children}</dd>
     </div>
   );
 }
@@ -38,15 +38,15 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
   return (
     <dl className={cn('grid gap-4 rounded-lg border px-4 py-3', hold ? 'grid-cols-4' : 'grid-cols-3', className)}>
       {open
-        ? <Fact label="Agir até" tone={isUrgent(c.actBy!) ? 'warning' : undefined}><span className="grid"><span className="tabular">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!)}</span></span></Fact>
+        ? <Fact label="Agir até" tone={isUrgent(c.actBy!) ? 'warning' : undefined}><span className="grid"><span className="tabular-nums">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!)}</span></span></Fact>
         : <Fact label={c.state === 'done' ? 'Concluído' : 'Volta para você'}>{c.state === 'done' ? (c.log[0]?.at ?? '—') : (c.returnsWhen ?? '—')}</Fact>}
-      <Fact label="Experiência">{c.experience ? <span className="tabular">{dayTime(c.experience.at)}</span> : 'Sem data'}</Fact>
+      <Fact label="Experiência">{c.experience ? <span className="tabular-nums">{dayTime(c.experience.at)}</span> : 'Sem data'}</Fact>
       <Fact label={c.waitingOn && c.state === 'waiting' ? 'Aguarda' : c.state === 'done' ? 'Fechado por' : 'Responsável'}>
         {c.waitingOn && c.state === 'waiting'
           ? <span>{c.waitingOn}{c.owner === 'sofia' && <span className="text-muted-foreground"> · com você</span>}</span>
           : <span className="flex items-center gap-1.5">{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>}
       </Fact>
-      {hold && <Fact label={c.expires!.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires!.label}><span className="flex items-center gap-1"><Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /><span className="tabular">vence {dayTime(c.expires!.at)}</span></span></Fact>}
+      {hold && <Fact label={c.expires!.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires!.label}><span className="flex items-center gap-1"><Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /><span className="tabular-nums">vence {dayTime(c.expires!.at)}</span></span></Fact>}
     </dl>
   );
 }
@@ -54,7 +54,7 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
 // Aurelia's reading of the case, computed from its data and the session. It adds; it never replaces the facts.
 export function Synthesis({ c }: { c: LiveCase }) {
   return (
-    <p className="flex items-start gap-2 rounded-lg bg-ai-muted/60 px-3 py-2.5 text-sm leading-snug" aria-label="Síntese da Aurelia">
+    <p className="flex items-start gap-2 rounded-lg border border-ai/15 bg-ai-muted px-3 py-2.5 text-sm leading-snug" aria-label="Síntese da Aurelia">
       <AureliaAvatar size="sm" className="mt-px" /><span>{c.synthesis}</span>
     </p>
   );
@@ -137,7 +137,7 @@ export function ContextSection({ c }: { c: LiveCase }) {
         <Accordion type="single" collapsible className="rounded-lg border px-3">
           <AccordionItem value="limits" className="border-b-0">
             <AccordionTrigger className="py-2.5 text-sm hover:no-underline">
-              <span className="flex items-center gap-2"><Lock className="size-3.5 text-muted-foreground" aria-hidden />A Aurelia nunca, neste caso<Badge variant="secondary" className="tabular h-5 px-1.5">{limits.length}</Badge></span>
+              <span className="flex items-center gap-2"><Lock className="size-3.5 text-muted-foreground" aria-hidden />A Aurelia nunca, neste caso<Badge variant="secondary" className="tabular-nums h-5 px-1.5">{limits.length}</Badge></span>
             </AccordionTrigger>
             <AccordionContent>
               <ul className="grid gap-1.5">{limits.map((l) => <li key={l} className="flex items-start gap-2 text-sm"><Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />{l}</li>)}</ul>
@@ -157,7 +157,7 @@ export function ActivitySection({ c }: { c: LiveCase }) {
           <span className="relative z-10 rounded-full bg-background"><Who who={a.who} size="sm" /></span>
           <span className="grid leading-snug">
             <span><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b> · {a.text}</span>
-            <span className="tabular text-xs text-muted-foreground">{a.at}</span>
+            <span className="tabular-nums text-xs text-muted-foreground">{a.at}</span>
           </span>
         </li>
       ))}
@@ -215,7 +215,7 @@ function DetailTabs({ c, tab, onTab, only, className }: { c: LiveCase; tab: Deta
       <TabsList variant="line" className="w-full justify-start border-b">
         {list.map((t) => (
           <TabsTrigger key={t.v} value={t.v} className="flex-none">
-            {t.label}{t.v === 'atividades' && <span className="tabular text-xs text-muted-foreground">{c.log.length}</span>}
+            {t.label}{t.v === 'atividades' && <span className="tabular-nums text-xs text-muted-foreground">{c.log.length}</span>}
           </TabsTrigger>
         ))}
       </TabsList>
@@ -259,7 +259,7 @@ export function CaseSheet() {
       <SheetContent side="right" showCloseButton={false} aria-describedby={undefined}
         // A peek, not a modal: the view stays visible and usable, and another row opens in the same panel.
         onInteractOutside={(e) => e.preventDefault()}
-        className="top-2 right-2 bottom-2 h-auto gap-0 rounded-xl border shadow-xl sm:max-w-[560px] w-[560px]">
+        className="top-2 right-2 bottom-2 h-auto gap-0 rounded-xl border shadow-lg sm:max-w-[560px] w-[560px]">
         {c && (
           <>
             <div className="flex items-start gap-3 px-6 pt-5 pb-4">

@@ -77,7 +77,7 @@ export function SectionHeading({ title, count, description, action, id }: {
       <div className="min-w-0">
         <h2 id={id} className="flex items-center gap-2 text-sm font-semibold">
           {title}
-          {count !== undefined && <span className="tabular rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground">{count}</span>}
+          {count !== undefined && <span className="tabular-nums rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground">{count}</span>}
         </h2>
         {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>

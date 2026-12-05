@@ -40,7 +40,7 @@ function Choice<T extends string>({ name, legend, value, onChange, options }: {
                 <FieldTitle className="w-full whitespace-nowrap">
                   {o.title}
                   {o.suggested && <Badge variant="ai" className="h-5 px-1.5 font-normal">Sugestão</Badge>}
-                  {o.aside && <span className="tabular ml-auto font-semibold">{o.aside}</span>}
+                  {o.aside && <span className="tabular-nums ml-auto font-semibold">{o.aside}</span>}
                 </FieldTitle>
                 <FieldDescription className="text-xs">{o.effect}</FieldDescription>
               </FieldContent>
@@ -75,12 +75,12 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
       {edited && <span className="absolute top-1.5 -left-[11px]" title="Editado por você"><SofiaAvatar size="sm" className="ring-2 ring-background" /></span>}
       {editing ? (
         <Textarea ref={ref} value={value} autoFocus aria-label={label} lang="en"
-          className="min-h-0 resize-none bg-background text-[15px] leading-relaxed"
+          className="min-h-0 resize-none bg-background text-sm leading-relaxed"
           onChange={(ev) => onEdit(ev.target.value)} onBlur={() => setEditing(false)}
           onKeyDown={(ev) => { if (ev.key === 'Escape') (ev.target as HTMLTextAreaElement).blur(); }} />
       ) : (
         <div role="button" tabIndex={0} aria-label={label} lang="en"
-          className="relative -mx-2 cursor-text rounded-md px-2 py-1 pr-9 text-[15px] leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="relative -mx-2 cursor-text rounded-md px-2 py-1 pr-9 text-sm leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
           {edited ? edit!.text : p.parts.map((x, j) => x.added
             ? <mark key={j} className="rounded-sm bg-ai-muted px-0.5 text-foreground">{x.text}</mark>

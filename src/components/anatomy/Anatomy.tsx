@@ -252,7 +252,7 @@ export function Anatomy({ className, autoplay = true, after }: { className?: str
                       style={i === step && playing && DWELL[i] ? { animation: `anat-fill ${DWELL[i]}ms linear forwards` } : undefined} />
                   </span>
                   <span className={cn('text-[11px] transition-colors', i === step ? 'font-medium text-foreground' : 'text-muted-foreground/80 group-hover:text-foreground')}>
-                    <span className="tabular">{i + 1}</span> {s.short}
+                    <span className="tabular-nums">{i + 1}</span> {s.short}
                   </span>
                 </button>
               </li>
