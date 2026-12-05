@@ -1,23 +1,24 @@
-// /aurelia — the product: Sofia's shift, concept A (decision queue), visual direction B (Quiet Intelligence with
-// semantic differentiation and intentional surfaces; Léo, 03/12 20h57). Nothing here addresses a reviewer:
-// the case study (cover, Explore, Decide, Fundamentação) explains it. Addresses are places in the product:
-//   /aurelia (the shift) · /aurelia/casos/hartley (the case; after sending, its plan) · …/mensagem (the draft)
-// What Sofia did lives in the session (src/session.tsx), so navigation, reload and Back never lose or repeat it.
-// Semantic system: copper = needs a person / broken condition / time running out · forest = Aurelia acting,
-// available action · sage = Aurelia's voice (recommendation, text it wrote) · ink line + SM = Sofia's own
-// contribution · lock = depends on the guest. Every signal pairs colour with an icon and words.
+// /aurelia — the product. Concept A (decision queue) in the product language of 04/12 ("mostrar mais, explicar
+// menos"): a workspace shell (sidebar + framed work surface), an operational inbox, a case as an entity record with
+// properties, a message editor, and follow-up as structured work. Behaviour (session, send queue, guards) is the
+// one from PR 8: src/session.tsx is unchanged.
+// Semantic grammar, used the same way everywhere:
+//   copper  = only three things: a broken condition (✕), the written authorization, time under 3 h (plus alerts)
+//   left rule = only "needs you": safety in the queue, "Decidir" returns, a paragraph at risk
+//   forest  = Aurelia acting · sage surface = Aurelia's voice · spark only inside Aurelia's avatar
+//   SM avatar = Sofia's own contribution · lock = depends on the guest or is a hard limit (neutral)
+//   Badge (flat, no border) = information · Chip/Button (border, hover, focus) = something to press.
+//   Tables are tables: a row is never a link; its one control covers the row (rowHit).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Dialog, Popover } from 'radix-ui';
-import { motion, useReducedMotion } from 'motion/react';
-import s from './Prototype.module.css';
-import r from './Refine.module.css';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import s from './Product.module.css';
 import { Icon } from './Icon';
 import {
-  anniversaryFact, boatOptions, budgetCapEur, buildDraft, callbacks, draft, exceptions,
-  guestById, guestRequest, guests, handledOvernight, hartleyProfile, isToday,
-  minutesLeft, pending, plan, rankExceptions, recommendation, relied, waitingOnSuppliers,
-  type DraftParagraph, type Exception, type Lead, type Tone,
+  anniversaryFact, boatOptions, budgetCapEur, buildDraft, draft, exceptions, guestById, guestRequest, guests,
+  handledOvernight, isToday, limits, minutesLeft, plan, rankExceptions, recommendation, relied,
+  returns, waitingOnSuppliers, workstreams, type DraftParagraph, type Exception, type Lead, type Tone,
 } from '../data/scenario';
 import {
   CLOCK, NOTE_TEXT, PATHS, SCENES, SEND_WINDOW_S, progressOf, sceneIsSafe, useSession,
@@ -33,6 +34,7 @@ const ORDINAL = ['1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º', '9º'];
 const isAnniversaryNote = (t: string) => /anivers|anniversar|10 anos|dez anos|casad/i.test(t);
 const hartley = exceptions.find((e) => e.guestId === 'hartley')!;
 const UNAVAILABLE = 'Indisponível nesta demonstração.';
+const URGENT_MIN = 180; // under 3 h the remaining time itself becomes the signal
 
 const hhmm = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
 const dayTime = (iso: string) => `${WEEKDAYS[new Date(iso).getDay()]} ${hhmm(iso)}`;
@@ -43,27 +45,113 @@ function relDue(iso: string) {
   if (m < 48 * 60) return 'amanhã';
   return `em ${Math.floor(m / 1440)} dias`;
 }
-const shortName = (guestId: string) => {
-  const n = guestById(guestId).name;
-  return n.startsWith('Família') ? n : n.split(' ').pop()!;
-};
+const initials = (name: string) => name.replace('Família ', '').split(/ & | /).filter((w) => /^[A-ZÀ-Ý]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
 const placeOf = (guestId: string) => {
   const g = guestById(guestId);
-  return g.room ? `quarto ${g.room}` : `chega ${WEEKDAYS[new Date(g.arrival + 'T12:00').getDay()]}`;
+  return g.room ? `Quarto ${g.room}` : `Chega ${WEEKDAYS[new Date(g.arrival + 'T12:00').getDay()]}`;
 };
 const decisions = (n: number) => (n === 0 ? 'Nenhuma decisão para hoje' : n === 1 ? '1 decisão para hoje' : `${n} decisões para hoje`);
-const URGENT_MIN = 180; // under 3 h the remaining time itself becomes the signal
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-/* ─── Shell: where Sofia is, who she is, and the one honest marker of this environment ─── */
-function AppNav({ view }: { view: View }) {
+/* ─── Small grammar ───────────────────────────────────────────────────────── */
+type Tone4 = 'copper' | 'forest' | 'neutral' | 'solid';
+function Badge({ tone = 'neutral', icon, children, title }: { tone?: Tone4; icon?: Parameters<typeof Icon>[0]['name']; children: ReactNode; title?: string }) {
+  return <span className={cx(s.badge, s[`badge_${tone}`])} title={title}>{icon && <Icon name={icon} size={12} />}{children}</span>;
+}
+function Avatar({ who, size = 20 }: { who: 'sofia' | 'aurelia' | string; size?: number }) {
+  if (who === 'aurelia') return <span className={cx(s.avatar, s.avatarAi)} style={{ width: size, height: size }} aria-label="Aurelia"><Icon name="spark" size={Math.round(size * 0.6)} /></span>;
+  if (who === 'sofia') return <span className={cx(s.avatar, s.avatarMe)} style={{ width: size, height: size }} aria-hidden>SM</span>;
+  return <span className={cx(s.avatar, s.avatarGuest)} style={{ width: size, height: size }} aria-hidden>{initials(who)}</span>;
+}
+function Section({ title, count, aside, children, id }: { title: ReactNode; count?: number; aside?: ReactNode; children: ReactNode; id?: string }) {
+  return (
+    <section className={s.section} id={id}>
+      <header className={s.sectionHead}>
+        <h2 className={s.sectionTitle}>{title}{count !== undefined && <span className={s.count}>{count}</span>}</h2>
+        {aside && <span className={s.sectionAside}>{aside}</span>}
+      </header>
+      {children}
+    </section>
+  );
+}
+// An alert Sofia must resolve. Never colour alone: icon + a sentence that names the consequence + actions.
+function Alert({ id, children, actions, compact }: { id?: string; children: ReactNode; actions: ReactNode; compact?: boolean }) {
+  return (
+    <div className={cx(s.alert, compact && s.alertCompact)} role="alert" id={id} tabIndex={-1}>
+      <Icon name="alert" size={16} />
+      <div className={s.alertText}>{children}</div>
+      <div className={s.alertActions}>{actions}</div>
+    </div>
+  );
+}
+
+// Cases outside this environment answer in place, in an extra line under the case: what the row says (above all a
+// safety reason) is never replaced or hidden. The line stays until her next interaction, not on a timer.
+function useUnavailable() {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    const clear = () => setId(null);
+    const t = setTimeout(() => {
+      document.addEventListener('pointerdown', clear, { once: true });
+      document.addEventListener('keydown', clear, { once: true });
+    }, 0);
+    return () => { clearTimeout(t); document.removeEventListener('pointerdown', clear); document.removeEventListener('keydown', clear); };
+  }, [id]);
+  return [id, setId] as const;
+}
+
+/* ─── Shell ───────────────────────────────────────────────────────────────── */
+// Navigation only. The queue lives in the table; the sidebar never repeats it. "Recentes" is the way back to
+// a case Sofia already opened, with its state, so she can leave and return without losing her place.
+function Sidebar({ view }: { view: View }) {
+  const { s: sess, sendLeft } = useSession();
+  const sent = sess.send.status === 'sent';
+  const queued = sess.send.status === 'queued';
+  const today = rankExceptions().filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
+  const visited = sess.clock >= 1 || view !== 'shift';
+  const inCase = view !== 'shift';
+  return (
+    <aside className={s.sidebar} aria-label="Navegação">
+      <div className={s.brand}>
+        <Link to={PATHS.shift} className={s.wordmark} aria-label="Aurelia · turno">Aurelia</Link>
+        <span className={s.workspace}>Palazzo Lumen</span>
+      </div>
+      <nav className={s.nav}>
+        <Link to={PATHS.shift} className={cx(s.navItem, view === 'shift' && s.navOn)} aria-current={view === 'shift' ? 'page' : undefined}>
+          <Icon name="inbox" size={16} /><span>Turno</span>
+          <span className={cx(s.navCount, today.length > 0 && s.navCountHot)} aria-label={decisions(today.length)}>{today.length}</span>
+        </Link>
+      </nav>
+
+      {visited && (
+        <div className={s.navGroup}>
+          <span className={s.navLabel}>Recentes</span>
+          <Link to={PATHS.case} className={cx(s.navCase, inCase && s.navCaseOn)} aria-current={inCase ? 'true' : undefined}>
+            <span className={s.navDot}>{sent ? <Avatar who="aurelia" size={14} /> : queued ? <Icon name="hourglass" size={12} /> : <span className={s.dot} />}</span>
+            <span className={s.navText}>
+              <span className={s.navTitle}>Hartley · {hartley.title}</span>
+              <span className={cx(s.navSub, sent ? s.forest : s.copper)}>{sent ? 'Com a Aurelia' : queued ? `Aguardando envio · ${sendLeft} s` : 'Precisa de você'}</span>
+            </span>
+          </Link>
+        </div>
+      )}
+
+      <div className={s.sideFoot}>
+        <span className={s.me}><Avatar who="sofia" size={24} /><span><span className={s.meName}>Sofia Marchetti</span><span className={s.meRole}>Concierge · 08:00–16:00</span></span></span>
+        <DemoBadge />
+      </div>
+    </aside>
+  );
+}
+
+function Topbar({ view }: { view: View }) {
   const { s: sess } = useSession();
-  const crumbs: [string, string | null][] = [['Turno da manhã', view === 'shift' ? null : PATHS.shift]];
+  const crumbs: [string, string | null][] = [['Turno', view === 'shift' ? null : PATHS.shift]];
   if (view !== 'shift') crumbs.push([`Hartley · ${hartley.title}`, view === 'case' ? null : PATHS.case]);
   if (view === 'message') crumbs.push(['Mensagem', null]);
   return (
-    <header className={s.nav}>
-      <Link to={PATHS.shift} className={s.navWord} aria-label="Aurelia · turno">Aurelia</Link>
-      <span className={s.navSpace}>Concierge<span className={s.muted}> · Palazzo Lumen</span></span>
+    <div className={s.topbar}>
       <nav className={s.crumbs} aria-label="Você está em">
         {crumbs.map(([label, to], i) => (
           <Fragment key={label}>
@@ -71,11 +159,9 @@ function AppNav({ view }: { view: View }) {
             {to ? <Link to={to} className={s.crumb}>{label}</Link> : <span className={s.crumbOn} aria-current="page">{label}</span>}
           </Fragment>
         ))}
-        {view !== 'shift' && sess.send.status === 'sent' && <span className={s.crumbState}>com a Aurelia</span>}
       </nav>
-      <DemoBadge />
-      <span className={s.me}><span className={r.avatar}>SM</span>Sofia Marchetti</span>
-    </header>
+      <span className={s.clock}><Icon name="clock" size={12} /> ter {CLOCK[sess.clock]}</span>
+    </div>
   );
 }
 
@@ -90,22 +176,22 @@ function DemoBadge() {
     <Popover.Root onOpenChange={(o) => { if (!o) setConfirm(false); }}>
       <Popover.Trigger className={s.demoBadge}>Demonstração</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className={s.demoPop} align="end" sideOffset={8}>
-          <span className={s.demoTitle}>Ambiente de demonstração</span>
-          <p>Hotel, hóspedes e fornecedores são fictícios. Neste ambiente só o caso dos Hartley abre, e a Aurelia só reconhece a nota sobre o aniversário deles.</p>
-          <p className={s.muted}>O que você faz aqui fica guardado nesta aba até você recomeçar.</p>
+        <Popover.Content className={s.pop} side="top" align="start" sideOffset={8}>
+          <span className={s.popTitle}>Ambiente de demonstração</span>
+          <p>Hotel, hóspedes e fornecedores são fictícios. Só o caso dos Hartley abre, e a Aurelia só reconhece a nota sobre o aniversário deles.</p>
+          <p className={s.muted}>O que você faz fica guardado nesta aba até recomeçar.</p>
           {confirm ? (
-            <div className={s.demoConfirm} role="group" aria-label="Recomeçar a demonstração">
+            <div className={s.popConfirm} role="group" aria-label="Recomeçar a demonstração">
               <span>Recomeçar apaga {lost.join(', ')}.</span>
-              <span className={s.demoActions}>
-                <button className={`${s.btnSmall} ${s.btnDanger}`} onClick={restart}>Recomeçar do início</button>
-                <button className={s.textBtn} onClick={() => setConfirm(false)}>Manter</button>
+              <span className={s.popActions}>
+                <button className={cx(s.btn, s.btnSm, s.btnDanger)} onClick={restart}>Recomeçar do início</button>
+                <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={() => setConfirm(false)}>Manter</button>
               </span>
             </div>
           ) : (
-            <div className={s.demoActions}>
-              <button className={s.btnSmall} onClick={() => (lost.length ? setConfirm(true) : restart())}>Recomeçar a demonstração</button>
-              <Link to="/" className={s.textBtn}>Sobre este estudo</Link>
+            <div className={s.popActions}>
+              <button className={cx(s.btn, s.btnSm)} onClick={() => (lost.length ? setConfirm(true) : restart())}>Recomeçar a demonstração</button>
+              <Link to="/" className={s.link}>Sobre este estudo</Link>
             </div>
           )}
         </Popover.Content>
@@ -114,8 +200,8 @@ function DemoBadge() {
   );
 }
 
-/* ─── The shift: what needs Sofia today, and what she already handed to Aurelia ─── */
-function Discover() {
+/* ─── Turno: an operational inbox ─────────────────────────────────────────── */
+function Shift() {
   const { s: sess, sendLeft } = useSession();
   const { hash } = useLocation();
   const sent = sess.send.status === 'sent';
@@ -123,357 +209,151 @@ function Discover() {
   const today = ranked.filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
   const week = ranked.filter((e) => !isToday(e));
   const [showWeek, setShowWeek] = useState(hash === '#semana');
-  const [showLog, setShowLog] = useState(false);
-  const [showWaiting, setShowWaiting] = useState(false);
+  const [log, setLog] = useState(false);
   const [unavailable, setUnavailable] = useUnavailable();
+  const next = today.filter((e) => !e.safety).sort((a, b) => minutesLeft(a.actBy) - minutesLeft(b.actBy))[0];
 
   return (
-    <main className={`${s.discover} ${r.discoverB}`}>
-      <div className={s.meta}>Terça · turno da manhã · {CLOCK[sess.clock]}</div>
-      <h1 className={s.display}>{decisions(today.length)}</h1>
-      <p className={s.summary}>
-        {guests.length} hóspedes no hotel ou chegando esta semana. Desde ontem à noite a Aurelia concluiu {handledOvernight.length} tarefas
-        e acompanha outras {waitingOnSuppliers.length + (sent ? 1 : 0)}.
-      </p>
-
-      <section className={`${s.block} ${r.queuePanel}`}>
-        <div className={`${s.blockHead} ${r.queuePanelHead}`}>
-          <span className={`t-label ${s.copper}`}>● Precisa de você</span>
-          <span className={r.rule}>Segurança primeiro; depois, o prazo mais curto para ainda resolver</span>
-          <span className={`t-label ${s.colHead}`}>Decidir até</span>
+    <div className={s.shift}>
+      <header className={s.pageHead}>
+        <div>
+          <h1 className={s.h1}>Turno da manhã</h1>
+          <div className={s.pageMeta}>
+            <span>{decisions(today.length)}</span>
+            {next && <span className={s.copper}><Icon name="clock" size={12} /> próximo prazo {hhmm(next.actBy)}, {relDue(next.actBy)}</span>}
+            <span>{guests.length} hóspedes no hotel ou chegando</span>
+          </div>
         </div>
-        <ol className={s.rows}>
-          {today.map((e, i) => <QueueRow key={e.id} e={e} n={i + 1} sendLeft={e.guestId === 'hartley' ? sendLeft : null}
-            unavailable={unavailable === e.id} onUnavailable={() => setUnavailable(e.id)} />)}
-        </ol>
-        <button className={`${s.disclosure} ${r.disclosure}`} aria-expanded={showWeek} onClick={() => setShowWeek(!showWeek)} id="semana">
-          <Icon name="chevron" size={14} className={showWeek ? r.rot : ''} /> {week.length} nesta semana<span className={s.muted}> · decidir até qua–sex</span>
-        </button>
-        {showWeek && (
-          <ol className={s.rows}>
-            {week.map((e, i) => <QueueRow key={e.id} e={e} n={today.length + i + 1} quiet
-              unavailable={unavailable === e.id} onUnavailable={() => setUnavailable(e.id)} />)}
-          </ol>
-        )}
-      </section>
+      </header>
 
-      <section className={r.autoStrip}>
-        <span className={r.aureliaMark}><Icon name="spark" size={14} /></span>
-        <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
-        {sent && (
-          <Link to={PATHS.case} className={`${r.autoItem} ${s.autoCase}`}>
-            <Icon name="hourglass" size={14} className={s.forest} /> <span className={s.ink}>Hartley · aguardando resposta</span>
-            <span className={r.movedTag}>saiu da sua fila</span>
-          </Link>
-        )}
-        <span className={r.autoItem}><Icon name="check" size={14} className={s.forest} /> {handledOvernight.length} concluídas desde seg 22:00 · <button className={s.textBtn} aria-expanded={showLog} onClick={() => { setShowLog(!showLog); setShowWaiting(false); }}>{showLog ? 'Ocultar' : 'Ver registro'}</button></span>
-        <span className={r.autoItem}><Icon name="hourglass" size={14} className={s.forest} /> {waitingOnSuppliers.length} aguardando fornecedores · <button className={s.textBtn} aria-expanded={showWaiting} onClick={() => { setShowWaiting(!showWaiting); setShowLog(false); }}>{showWaiting ? 'Ocultar' : 'Ver'}</button></span>
-        <span className={r.autoNote}>Nada aqui precisa de você.</span>
-        {(showLog || showWaiting) && (
-          <div className={r.autoLog}>
-            <ul className={s.log}>
-              {showLog && handledOvernight.map((l) => (
-                <li key={l.at + l.guestId}><span className={s.logAt}>{l.at}</span><span>{guestById(l.guestId).name}</span><span className={s.muted}>{l.text}</span></li>
-              ))}
-              {showWaiting && waitingOnSuppliers.map((w) => (
-                <li key={w.guestId + w.what}><span className={s.logAt}>{w.since}</span><span>{guestById(w.guestId).name} · {w.what}</span><span className={s.muted}>{w.step}</span></li>
+      <div className={s.shiftGrid}>
+        <div className={s.inbox} role="table" aria-label="Casos que precisam de você">
+          <div className={s.tHead} role="row">
+            <span role="columnheader">Caso</span>
+            <span role="columnheader">Hóspede</span>
+            <span role="columnheader">Natureza</span>
+            <span role="columnheader" className={s.right}>Decidir até</span>
+            <span aria-hidden />
+          </div>
+          <div className={s.group} role="row">
+            <span role="cell" aria-colspan={5} className={s.groupCell}>
+              <span className={s.groupName}>Hoje</span><span className={s.count}>{today.length}</span>
+              <span className={s.groupRule}>Ordem: segurança, depois o prazo mais curto</span>
+            </span>
+          </div>
+          {today.map((e) => <InboxRow key={e.id} e={e} sendLeft={e.guestId === 'hartley' ? sendLeft : null}
+            unavailable={unavailable === e.id} onUnavailable={() => setUnavailable(e.id)} />)}
+          <div className={s.group} role="row" id="semana">
+            <span role="cell" aria-colspan={5} className={s.groupCell}>
+              <button className={s.groupToggle} aria-expanded={showWeek} onClick={() => setShowWeek(!showWeek)}>
+                <Icon name="chevron" size={12} className={showWeek ? s.rot : ''} /><span className={s.groupName}>Esta semana</span><span className={s.count}>{week.length}</span>
+              </button>
+              <span className={s.groupRule}>decidir até qua–sex</span>
+            </span>
+          </div>
+          {showWeek && week.map((e) => <InboxRow key={e.id} e={e} quiet unavailable={unavailable === e.id} onUnavailable={() => setUnavailable(e.id)} />)}
+        </div>
+
+        <aside className={s.aiPanel} aria-label="Com a Aurelia">
+          <header className={s.aiHead}>
+            <Avatar who="aurelia" size={24} />
+            <span className={s.aiTitleWrap}><span className={s.aiTitle}>Com a Aurelia</span><span className={s.aiCaption}>Nada aqui precisa de você</span></span>
+          </header>
+          <div className={s.aiBlock}>
+            <span className={s.label}>Em andamento <span className={s.count}>{waitingOnSuppliers.length + (sent ? 1 : 0)}</span></span>
+            <ul className={s.aiList}>
+              {sent && (
+                <li><Link to={PATHS.case} className={cx(s.aiItem, s.aiItemLink, s.justMoved)}>
+                  <Icon name="hourglass" size={14} className={s.forest} />
+                  <span className={s.aiText}><span className={s.ink}>Hartley · aguardando resposta</span><span className={s.aiSub}>Mensagem enviada 09:24 · <span className={s.movedTag}>saiu da sua fila</span></span></span>
+                  <Icon name="chevron" size={12} className={s.muted} />
+                </Link></li>
+              )}
+              {waitingOnSuppliers.map((w) => (
+                <li key={w.guestId + w.what} className={s.aiItem}>
+                  <Icon name="hourglass" size={14} className={s.forest} />
+                  <span className={s.aiText}><span className={s.ink}>{w.what}</span><span className={s.aiSub}>{guestById(w.guestId).name} · {w.step}</span></span>
+                </li>
               ))}
             </ul>
           </div>
-        )}
-      </section>
-    </main>
-  );
-}
-
-// Cases outside this environment answer in place, in one line, and the line clears itself.
-function useUnavailable() {
-  const [id, setId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!id) return;
-    const t = setTimeout(() => setId(null), 4000);
-    return () => clearTimeout(t);
-  }, [id]);
-  return [id, setId] as const;
-}
-
-// Every row looks and behaves like what it is: something to open.
-function QueueRow({ e, n, quiet, sendLeft = null, unavailable, onUnavailable }: {
-  e: Exception; n: number; quiet?: boolean; sendLeft?: number | null; unavailable: boolean; onUnavailable: () => void;
-}) {
-  const g = guestById(e.guestId);
-  const isOpen = e.guestId === 'hartley';
-  const urgent = !quiet && minutesLeft(e.actBy) < URGENT_MIN;
-  const body = (
-    <>
-      <span className={s.rowNum}>{n}</span>
-      <span className={s.rowMain}>
-        <span className={s.rowTitle}>{e.title}{e.safety && <span className={`${s.safety} ${r.safety}`}><Icon name="shield" size={12} /> Segurança · vem primeiro</span>}</span>
-        <span className={s.rowName}>{g.name} · {placeOf(e.guestId)}</span>
-        {sendLeft !== null
-          ? <span className={`${s.rowReason} ${r.withIcon}`}><Icon name="hourglass" size={12} /> Aguardando envio · sai em {sendLeft} s · ainda dá para cancelar</span>
-          : <span className={s.rowReason}>{e.reason}</span>}
-        {unavailable && <span className={s.rowUnavailable} role="status">{UNAVAILABLE}</span>}
-      </span>
-      <span className={s.rowDue}>
-        <span className={s.ink}>{quiet ? dayTime(e.actBy) : hhmm(e.actBy)}</span>
-        <span className={`${r.dueChip} ${urgent ? r.dueUrgent : ''}`}><Icon name="clock" size={12} />{urgent && <span className={r.srOnly}>Urgente: </span>}{relDue(e.actBy)}</span>
-        {e.expires && <span className={r.dueSubB}>{e.expires.label} vence {dayTime(e.expires.at)}</span>}
-      </span>
-      <span className={`${s.rowGo} ${r.go}`} aria-hidden><Icon name="chevron" size={16} /></span>
-    </>
-  );
-  const cls = `${s.row} ${s.rowLink} ${r.rowB} ${r.rowOpen} ${e.safety ? r.rowSafety : ''}`;
-  return (
-    <li>
-      {isOpen
-        ? <Link to={PATHS.case} className={cls} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</Link>
-        : <button type="button" className={`${cls} ${r.rowBtn}`} onClick={onUnavailable} aria-label={`Abrir: ${g.name}, ${e.title}`}>{body}</button>}
-    </li>
-  );
-}
-
-/* ─── Rail (case and message): the same queue, same order ─────────────────── */
-function Rail() {
-  const { s: sess, sendLeft } = useSession();
-  const ranked = rankExceptions();
-  const queued = sess.send.status === 'queued'; // still Sofia's: she can cancel
-  const left = sess.send.status === 'sent';      // sent: now with Aurelia
-  const today = ranked.filter((e) => isToday(e) && !(left && e.guestId === 'hartley'));
-  const week = ranked.filter((e) => !isToday(e));
-  const [unavailable, setUnavailable] = useUnavailable();
-  return (
-    <aside className={s.rail}>
-      <div className={s.meta}>Terça · turno da manhã · {CLOCK[sess.clock]}</div>
-      <div className={s.railTitle}>{decisions(today.length)}</div>
-      <div className={s.railSection}>
-        <span className={`t-label ${s.copper}`}>● Precisa de você</span>
-        <ul className={s.queue}>
-          {today.map((e) => {
-            const on = e.guestId === 'hartley';
-            const urgent = minutesLeft(e.actBy) < URGENT_MIN;
-            const sending = on && queued;
-            const inner = (
-              <>
-                <span className={s.itemName}>{e.title}</span>
-                <span className={`${s.due} ${urgent ? '' : s.ink}`}>{urgent && <Icon name="clock" size={12} className={r.inlineIcon} />}{hhmm(e.actBy)}</span>
-                <span className={s.itemWhy}>{sending
-                  ? <span className={r.withIcon}><Icon name="hourglass" size={12} /> Aguardando envio · {sendLeft} s</span>
-                  : unavailable === e.id ? <span role="status">{UNAVAILABLE}</span>
-                  : <>{shortName(e.guestId)} · {placeOf(e.guestId)}{e.safety ? ' · segurança' : ''}</>}</span>
-              </>
-            );
-            return (
-              <li key={e.id}>
-                {on
-                  ? <Link to={PATHS.case} className={`${s.item} ${s.itemOn} ${r.railItem}`} aria-current="true">{inner}</Link>
-                  : <button type="button" className={`${s.item} ${r.railItem} ${r.railBtn}`} onClick={() => setUnavailable(e.id)}>{inner}</button>}
-              </li>
-            );
-          })}
-        </ul>
-        <Link to={`${PATHS.shift}#semana`} className={`${s.laterRow} ${s.laterLink}`}>+ {week.length} nesta semana</Link>
+          <div className={s.aiBlock}>
+            <button className={s.aiToggle} aria-expanded={log} onClick={() => setLog(!log)}>
+              <Icon name="check" size={14} className={s.forest} />
+              <span className={s.ink}>{handledOvernight.length} concluídas</span><span className={s.muted}>desde seg 22:00</span>
+              <span className={s.aiToggleCue}>{log ? 'Ocultar' : 'Ver'}<Icon name="chevron" size={12} className={log ? s.rotUp : s.rotDown} /></span>
+            </button>
+            <AnimatePresence initial={false}>
+              {log && (
+                <motion.ol className={s.log} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}>
+                  {[...handledOvernight].reverse().map((l) => (
+                    <li key={l.at + l.guestId}><span className={s.logAt}>{l.at.slice(4)}</span><span><span className={s.ink}>{l.text}</span><span className={s.aiSub}>{guestById(l.guestId).name}</span></span></li>
+                  ))}
+                </motion.ol>
+              )}
+            </AnimatePresence>
+          </div>
+        </aside>
       </div>
-      <div className={s.railSection}>
-        <span className={`t-label ${s.forest}`}>A Aurelia está cuidando</span>
-        <div className={s.autoList}>
-          {left && <><span className={s.forest}><Icon name="hourglass" size={14} /></span><Link to={PATHS.case} className={`${s.ink} ${r.justMoved} ${s.autoCaseRail}`} aria-current="true">
-            Hartley · aguardando resposta
-            <span className={r.movedTag}>saiu da sua fila</span></Link></>}
-          <span className={s.forest}><Icon name="check" size={14} /></span><span>{handledOvernight.length} concluídas durante a noite</span>
-          <span className={s.forest}><Icon name="hourglass" size={14} /></span><span>{waitingOnSuppliers.length} aguardando fornecedores</span>
-        </div>
-      </div>
-      <Link to={PATHS.shift} className={s.railBack}>← Visão do turno</Link>
-    </aside>
-  );
-}
-
-function Deadline() {
-  return (
-    <span className={`${r.deadline} ${r.deadlineB}`}>
-      <Icon name="clock" size={14} />
-      <span>Enviar até hoje <b>{hhmm(hartley.actBy)}</b> · {relDue(hartley.actBy)}</span>
-      <span className={s.holdSub}>· pré-reserva vence {dayTime(hartley.expires!.at)}</span>
-    </span>
-  );
-}
-
-function Cond({ ok, children }: { ok: boolean; children: ReactNode }) {
-  return (
-    <span className={`${r.cond} ${ok ? r.condOk : r.condBad}`}>
-      <Icon name={ok ? 'check' : 'x'} size={14} />
-      <span><span className={r.srOnly}>{ok ? 'Atende: ' : 'Não atende: '}</span>{children}</span>
-    </span>
-  );
-}
-
-// An alert Sofia must resolve. Never colour alone: icon + a sentence that names the consequence + actions.
-function Alert({ id, children, actions }: { id?: string; children: ReactNode; actions: ReactNode }) {
-  return (
-    <div className={r.alert} role="alert" id={id} tabIndex={-1}>
-      <Icon name="alert" size={16} />
-      <div className={r.alertText}>{children}</div>
-      <div className={r.alertActions}>{actions}</div>
     </div>
   );
 }
 
-/* ─── Moment 2 · Intervene: the case ──────────────────────────────────────── */
-function CaseView({ text, setText, noteText, unrecognized, onSubmitNote, onDiscardNote }: {
-  text: string; setText: (v: string) => void; noteText: string; unrecognized: boolean; onSubmitNote: () => void; onDiscardNote: () => void;
+function InboxRow({ e, quiet, sendLeft = null, unavailable, onUnavailable }: {
+  e: Exception; quiet?: boolean; sendLeft?: number | null; unavailable: boolean; onUnavailable: () => void;
 }) {
-  const { s: sess, update } = useSession();
-  const { note, profile } = sess;
-  const [optA, optB] = boatOptions;
-  const rec = note ? recommendation.after : recommendation.before;
-  const pendingNote = !note && text.trim().length > 0;
-
+  const g = guestById(e.guestId);
+  const isOpen = e.guestId === 'hartley';
+  const urgent = !quiet && minutesLeft(e.actBy) < URGENT_MIN;
+  // A row of a table, not a link: the case title is the one interactive element, and its hit area covers the row.
+  const label = `Abrir: ${g.name}, ${e.title}`;
+  const title = isOpen
+    ? <Link to={PATHS.case} className={cx(s.caseTitle, s.rowHit)} aria-label={label}>{e.title}</Link>
+    : <button type="button" className={cx(s.caseTitle, s.rowHit)} onClick={onUnavailable} aria-label={label}>{e.title}</button>;
   return (
-    <article className={`${s.case} ${r.caseB}`}>
-      <div className={s.caseTop}>
-        <span className={`t-label ${s.copper}`}>● Precisa de você</span>
-        <Deadline />
-      </div>
-      <h1 className={s.title}>Barco ao pôr do sol no domingo</h1>
-      <div className={s.guestLine}>
-        <span className={s.guest}>James &amp; Claire Hartley</span>
-        <span className={s.meta}>Chegam sex para 4 noites · segunda estadia ({hartleyProfile.previousStays[0].split(' · ')[0]})</span>
-      </div>
-      <p className={s.why}>
-        O barco privativo esgotou. A opção A cabe no orçamento que eles preferem, mas é compartilhada; a B é privativa,
-        mas passa {eur(optB.priceEur - budgetCapEur)} da preferência de até {eur(budgetCapEur)}.
-      </p>
+    <div role="row" className={cx(s.tRow, e.safety && s.tRowSafety, !isOpen && s.tRowClosed)}>
+      <span role="cell" className={s.caseCell}>
+        {title}
+        {sendLeft !== null
+          ? <span className={cx(s.caseSub, s.forest)}><Icon name="hourglass" size={12} /> Aguardando envio · sai em {sendLeft} s · cancelável</span>
+          : <span className={s.caseSub}>{e.short}</span>}
+        {unavailable && <span className={s.unavailable} role="status"><Icon name="lock" size={12} /> {UNAVAILABLE}</span>}
+      </span>
+      <span role="cell" className={s.guestCell}><Avatar who={g.name} size={20} /><span className={s.guestText}><span className={s.ink}>{g.name}</span><span className={s.guestSub}>{placeOf(e.guestId)}{g.vip ? ' · VIP' : ''}</span></span></span>
+      <span role="cell">{e.safety ? <Badge tone="copper" icon="shield">Segurança</Badge> : <Badge>{e.kind}</Badge>}</span>
+      <span role="cell" className={s.dueCell}>
+        <span className={s.dueTime}>{quiet ? dayTime(e.actBy) : hhmm(e.actBy)}</span>
+        {urgent
+          ? <span className={s.dueUrgent}><Icon name="clock" size={12} /><span className={s.srOnly}>Urgente: </span>{relDue(e.actBy)}</span>
+          : <span className={s.dueRel}>{relDue(e.actBy)}</span>}
+        {e.expires && <span className={s.dueSub}>{e.expires.label}<br />vence {dayTime(e.expires.at)}</span>}
+      </span>
+      <span role="cell" className={s.go} aria-hidden><Icon name="chevron" size={14} /></span>
+    </div>
+  );
+}
 
-      <div className={s.stay}>
-        <span className="t-label">A estadia</span>
-        <span className={r.stayItem}><Icon name="check" size={14} className={s.forest} /> Transfer sex 14:20</span>
-        <span className={r.stayItem}><Icon name="check" size={14} className={s.forest} /> Jantar sáb 20:30</span>
-        <span className={r.stayItem}><Icon name="hourglass" size={14} className={s.forest} /> Spa <span className={s.muted}>Aurelia aguardando o fornecedor</span></span>
-        <span className={r.stayItem}><span className={s.copper}>●</span> Barco dom <span className={s.muted}>este caso</span></span>
-        <details className={s.request}>
-          <summary>Pedido original</summary>
-          <blockquote>
-            <Underlined text={guestRequest} marks={relied} />
-            <footer className={s.meta}>E-mail de James Hartley, seg 16:02, em inglês. Sublinhado: o que a Aurelia usou.</footer>
-          </blockquote>
-        </details>
+/* ─── The case as an entity record ────────────────────────────────────────── */
+function RecordHeader({ badges, actions }: { badges: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className={s.record}>
+      <div className={s.recordMain}>
+        <span className={s.recordGuest}><Avatar who="James & Claire Hartley" size={20} /> James &amp; Claire Hartley <span className={s.muted}>· chegam sex · 4 noites</span></span>
+        <h1 className={s.h1}>Barco ao pôr do sol no domingo</h1>
+        <div className={s.badges}>{badges}</div>
       </div>
+      {actions && <div className={s.recordActions}>{actions}</div>}
+    </header>
+  );
+}
 
-      <div className={s.sectionHead}>
-        <span className={s.sectionTitle}>As alternativas</span>
-        <span className={`${s.meta} ${r.withIcon}`}><Icon name="user" size={12} /> Quem escolhe o passeio é o hóspede. Você decide como apresentar.</span>
-      </div>
-
-      <div className={r.compare} role="table" aria-label="Alternativas comparadas com as condições do pedido">
-        <div className={r.cmpHead} role="row">
-          <span className={r.cmpCorner} role="columnheader">O que pediram</span>
-          {[optA, optB].map((o) => (
-            <span key={o.id} className={r.cmpOpt} role="columnheader">
-              <span className="t-label">Opção {o.id}</span>
-              <span className={r.cmpName}>{o.name}</span>
-              <span className={s.price}>{eur(o.priceEur)}</span>
-            </span>
-          ))}
-        </div>
-        <div className={r.cmpRow} role="row">
-          <span className={r.cmpCond} role="rowheader">Privativo<span className={s.meta}>“private”, “intimate”</span></span>
-          <span role="cell"><Cond ok={false}>Compartilhado · até 12 pessoas</Cond></span>
-          <span role="cell"><Cond ok>Só os dois</Cond></span>
-        </div>
-        <div className={r.cmpRow} role="row">
-          <span className={r.cmpCond} role="rowheader">Até {eur(budgetCapEur)}<span className={s.meta}>preferência, não limite</span></span>
-          <span role="cell"><Cond ok>Dentro da preferência</Cond></span>
-          <span role="cell"><Cond ok={false}>{eur(optB.priceEur - budgetCapEur)} acima</Cond></span>
-        </div>
-        <div className={r.cmpRow} role="row">
-          <span className={r.cmpCond} role="rowheader">Disponível</span>
-          <span role="cell"><Cond ok>Sim, sem pré-reserva</Cond></span>
-          <span role="cell"><span className={`${r.cond} ${r.condOk}`}><Icon name="clock" size={14} /><span>Pré-reservado sem custo até {dayTime(optB.holdUntil!)}</span></span></span>
-        </div>
-        <div className={`${r.cmpRow} ${r.cmpLock}`} role="row">
-          <span className={r.cmpCond} role="rowheader"><span className={r.withIcon}><Icon name="lock" size={14} /> Depende do hóspede</span><span className={r.lockSub}>Nada é reservado antes disso</span></span>
-          <span role="cell" className={r.lockCell}><span className={r.reqConfirm}>Confirmação</span><span>Uma resposta curta aceitando o barco compartilhado</span></span>
-          <span role="cell" className={r.lockCell}><span className={r.reqAuth}><Icon name="lock" size={12} /> Autorização expressa</span><span>Por escrito, aceitando os {eur(optB.priceEur)}, {eur(optB.priceEur - budgetCapEur)} acima da preferência</span></span>
-        </div>
-        <div className={`${r.cmpRow} ${r.cmpMsg}`} role="row">
-          <span className={r.cmpCond} role="rowheader"><span className={r.withIcon}><Icon name="spark" size={14} /> Na mensagem</span><span className={r.msgSub}>Sugestão da Aurelia: ordem, não escolha</span></span>
-          <span role="cell" className={r.msgCell}><span className={r.orderNum}>2º</span> Apresentar depois</span>
-          <span role="cell" className={r.msgCell}><span className={r.orderNum}>1º</span> Apresentar primeiro</span>
-        </div>
-      </div>
-
-      {note ? (
-        <div className={`${s.fact} ${s.enter} ${r.factB}`}>
-          <div className={s.factTop}>
-            <span className={`t-label ${r.withIcon}`}><span className={r.avatar}>SM</span>Adicionado por você · usado neste caso</span>
-            <button className={s.textBtn} onClick={() => update({ note: false, profile: false, tone: 'mention' })}>Remover</button>
-          </div>
-          <div className={s.factLine}><span className={s.b}>{anniversaryFact.label}</span> · {anniversaryFact.value}</div>
-          <div className={s.meta}>Fonte: sua nota · “{noteText}”</div>
-          <div className={s.changes}>
-            <div>
-              <span className="t-label">Muda</span>
-              <ul className={r.changeList}>
-                <li><Icon name="pencil" size={12} />O motivo da sugestão</li>
-                <li><Icon name="pencil" size={12} />O rascunho, se você quiser mencionar a data</li>
-                {profile && <li><Icon name="pencil" size={12} />As próximas estadias passam a saber</li>}
-              </ul>
-            </div>
-            <div>
-              <span className="t-label">Não muda</span>
-              <ul className={`${r.changeList} ${r.keepList}`}>{recommendation.doesNotChange.map((d) => <li key={d}><Icon name="lock" size={12} />{d}</li>)}</ul>
-            </div>
-          </div>
-          <div className={s.save}>
-            {profile ? (
-              <span className={r.withIcon}><Icon name="check" size={14} className={s.forest} /> Salvo no perfil dos Hartley, com você como fonte · <button className={s.textBtn} onClick={() => update({ profile: false })}>Desfazer</button></span>
-            ) : (
-              <>
-                <button className={s.btnSmall} onClick={() => update({ profile: true })}>Salvar no perfil dos Hartley</button>
-                <span className={s.meta}>Opcional. Fica para as próximas estadias e para toda a equipe.</span>
-              </>
-            )}
-          </div>
-        </div>
-      ) : (
-        <form className={`${s.teach} ${r.teachB} ${pendingNote ? r.teachPending : ''}`} onSubmit={(ev) => { ev.preventDefault(); onSubmitNote(); }}>
-          <label htmlFor="know" className={r.withIcon}><span className={r.avatar}>SM</span>Adicione o que você sabe</label>
-          <input id="know" className={s.input} value={text} onChange={(ev) => setText(ev.target.value)}
-            placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" />
-          <button className={`${s.btn} ${text.trim() ? r.btnReady : ''}`} type="submit" disabled={!text.trim()}>Usar neste caso</button>
-          {unrecognized
-            ? <span className={`${s.teachHint} ${s.teachUnrecognized}`} role="status">Nesta demonstração, a Aurelia só reconhece o aniversário dos Hartley. O texto continua no campo.</span>
-            : <span className={s.teachHint}>Opcional. A Aurelia só sabe o que está no pedido e no perfil. Salvar no perfil é uma decisão à parte.</span>}
-        </form>
-      )}
-
-      <div className={`${s.reason} ${r.reasonB}`}>
-        <div className={s.reasonHead}>
-          <span className={`t-label ${s.forest} ${r.withIcon}`}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>Sugestão da Aurelia · como apresentar</span>
-          {note && <span className={s.updated}>Atualizada com a sua nota</span>}
-        </div>
-        <p className={s.reasonText}>
-          Apresentar as duas, começando pela B, porque pediram algo privativo e íntimo
-          {note ? <mark className={s.added}>, e domingo é o aniversário de 10 anos de casamento</mark> : null}.
-        </p>
-        <div className={s.based}>
-          <span className={r.basedRow}>Com base em {rec.basedOn.map((b) => <span key={b} className={r.sourceChip}>{b === 'Nota da Sofia' && <Icon name="user" size={12} />}{b}</span>)}<span className={r.basedHint}>Você aceita ou muda isso no próximo passo, vendo a mensagem.</span></span>
-        </div>
-      </div>
-
-      <div className={`${s.actions} ${r.actionsB}`}>
-        {pendingNote ? (
-          <Alert id="pending-note" actions={<>
-            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={onSubmitNote}>Usar a nota</button>
-            <button className={s.textBtn} onClick={onDiscardNote}>Descartar a nota</button>
-          </>}>
-            <b>Sua nota ainda não foi usada.</b> Se seguir agora, a mensagem é escrita sem ela. O texto continua guardado no campo acima até você decidir.
-          </Alert>
-        ) : <span className={s.consequence}>A seguir você revisa a mensagem. Nada é enviado até você enviar.</span>}
-        <Link to={PATHS.message} className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`}>Revisar mensagem <Icon name="chevron" size={14} /></Link>
-      </div>
-    </article>
+function DeadlineBadges() {
+  const urgent = minutesLeft(hartley.actBy) < URGENT_MIN;
+  return (
+    <>
+      <Badge tone={urgent ? 'solid' : 'neutral'} icon="clock">Enviar até {hhmm(hartley.actBy)} · {relDue(hartley.actBy)}</Badge>
+      <Badge icon="lock">Pré-reserva da B vence {dayTime(hartley.expires!.at)}</Badge>
+    </>
   );
 }
 
@@ -482,20 +362,240 @@ function Underlined({ text, marks }: { text: string; marks: string[] }) {
   return <>{text.split(re).map((part, i) => marks.includes(part) ? <u key={i}>{part}</u> : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 
-/* ─── Moment 2 · Intervene: the message ───────────────────────────────────── */
+function RequestPopover({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger className={className}>{children}</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className={cx(s.pop, s.popWide)} side="bottom" align="start" sideOffset={6}>
+          <span className={s.popTitle}><Icon name="mail" size={14} /> Pedido original · James Hartley, seg 16:02</span>
+          <blockquote className={s.quote}><Underlined text={guestRequest} marks={relied} /></blockquote>
+          <span className={s.muted}>Sublinhado: o que a Aurelia usou. Em inglês, como recebido.</span>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+// Properties, limits and history: the same side panel on every view of the case.
+function CasePanel() {
+  const { s: sess } = useSession();
+  const sent = sess.send.status === 'sent';
+  const queued = sess.send.status === 'queued';
+  const activity: [string, 'aurelia' | 'sofia' | 'guest', ReactNode][] = [];
+  if (sent) activity.push(['ter 09:24', 'sofia', <><b>Sofia</b> <span className={s.muted}>enviou a mensagem</span></>]);
+  if (queued) activity.push(['ter 09:24', 'sofia', <><b>Sofia</b> <span className={s.muted}>pôs a mensagem na fila de envio</span></>]);
+  if (sess.note) activity.push(['ter 09:18', 'sofia', <><b>Sofia</b> <span className={s.muted}>adicionou o aniversário{sess.profile ? ', salvo no perfil' : ''}</span></>]);
+  activity.push(
+    ['seg 23:30', 'aurelia', <><b>Aurelia</b> <span className={s.muted}>reservou o jantar, sáb 20:30</span></>],
+    ['seg 22:18', 'aurelia', <><b>Aurelia</b> <span className={s.muted}>confirmou o transfer, sex 14:20</span></>],
+    ['seg 17:40', 'aurelia', <><b>Aurelia</b> <span className={s.muted}>pediu o tratamento ao spa</span></>],
+    ['seg 16:02', 'guest', <><b>James Hartley</b> <span className={s.muted}>enviou o pedido</span></>],
+  );
+  const g = guestById('hartley');
+  const d = (iso: string) => { const x = new Date(iso + 'T12:00'); return `${WEEKDAYS[x.getDay()]}, ${x.getDate()} jun`; };
+  return (
+    <aside className={s.panel} aria-label="Detalhes do caso">
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Estadia</h2>
+        <dl className={s.props}>
+          <dt>Chegada</dt><dd>{d(g.arrival)}</dd>
+          <dt>Saída</dt><dd>{d(g.departure)} <span className={s.valMeta}>4 noites</span></dd>
+          <dt>Quarto</dt><dd className={s.muted}>A atribuir</dd>
+          <dt>Histórico</dt><dd>2ª estadia <span className={s.valMeta}>jun 2024 · 5 noites</span></dd>
+          <dt>Contato</dt><dd>E-mail <span className={s.valMeta}>em inglês</span></dd>
+        </dl>
+      </section>
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Serviços</h2>
+        <ul className={s.services}>
+          <li><Icon name="check" size={14} className={s.forest} /><span>Transfer</span><span>sex 14:20</span></li>
+          <li><Icon name="check" size={14} className={s.forest} /><span>Jantar</span><span>sáb 20:30</span></li>
+          <li><Icon name="hourglass" size={14} className={s.forest} /><span>Spa</span><span>Aguardando fornecedor</span></li>
+          <li>{sent ? <Icon name="hourglass" size={14} className={s.forest} /> : <span className={s.dotWrap}><span className={s.dot} /></span>}<span>Barco</span><span className={sent ? '' : s.ink}>{sent ? 'Aguardando os Hartley' : 'Este caso'}</span></li>
+        </ul>
+      </section>
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Perfil</h2>
+        <dl className={s.props}>
+          <dt>Prefere</dt><dd>Tranquilo e íntimo <RequestPopover className={s.srcChip}>pedido</RequestPopover></dd>
+          <dt>Barco até</dt><dd>{eur(budgetCapEur)} <span className={s.valMeta}>preferência, não limite</span></dd>
+          {sess.note && <><dt>Aniversário</dt><dd>
+            <span>{anniversaryFact.value} <span className={cx(s.srcChip, s.srcMe)}>Sofia</span></span>
+            {sess.profile ? <span className={cx(s.valMeta, s.forest)}><Icon name="check" size={12} /> Salvo no perfil</span> : <span className={s.valMeta}>Só neste caso</span>}
+          </dd></>}
+        </dl>
+      </section>
+      <section className={cx(s.panelBlock, s.limitsBlock)}>
+        <h2 className={s.panelTitle}>A Aurelia nunca, neste caso</h2>
+        <ul className={s.limits}>{limits.map((l) => <li key={l}><Icon name="lock" size={12} />{l}</li>)}</ul>
+      </section>
+      <section className={s.panelBlock}>
+        <h2 className={s.panelTitle}>Atividade</h2>
+        <ol className={s.feed}>
+          {activity.map(([at, who, what]) => (
+            <li key={at + who}><Avatar who={who === 'guest' ? 'James Hartley' : who} size={18} /><span className={s.feedText}><span>{what}</span><span className={s.feedAt}>{at}</span></span></li>
+          ))}
+        </ol>
+      </section>
+    </aside>
+  );
+}
+
+function Cond({ ok, children }: { ok: boolean; children: ReactNode }) {
+  return (
+    <span className={cx(s.cond, ok ? s.condOk : s.condBad)}>
+      <Icon name={ok ? 'check' : 'x'} size={14} />
+      <span><span className={s.srOnly}>{ok ? 'Atende: ' : 'Não atende: '}</span>{children}</span>
+    </span>
+  );
+}
+
+function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }: {
+  unrecognized: boolean; onSubmitNote: () => void; onDiscardNote: () => void; setText: (v: string) => void;
+}) {
+  const { s: sess, update } = useSession();
+  const { note, profile } = sess;
+  const text = sess.noteInput;
+  const noteText = sess.noteText || NOTE_TEXT;
+  const [optA, optB] = boatOptions;
+  const pendingNote = !note && text.trim().length > 0;
+  // Removing the note never rewrites a decision she already took: the approach (mention or surprise) stays as she
+  // left it, and the removal itself can be undone in place, like saving to the profile.
+  const [removed, setRemoved] = useState<{ noteText: string; profile: boolean } | null>(null);
+  const remove = () => { setRemoved({ noteText, profile }); update({ note: false, profile: false }); };
+  const undoRemove = () => { if (removed) update({ note: true, noteText: removed.noteText, profile: removed.profile }); setRemoved(null); };
+
+  return (
+    <div className={s.caseLayout}>
+      <div className={s.caseMain}>
+        <RecordHeader badges={<><Badge tone="copper"><span className={s.dot} /> Precisa de você</Badge><DeadlineBadges /></>} />
+
+        <div className={s.caseBody}>
+          <div className={s.situation}>
+            <span className={s.situationIcon}><Icon name="x" size={14} /></span>
+            <span><b>Barco privativo esgotado no domingo.</b> <span className={s.muted}>Cada alternativa quebra uma condição do pedido.</span></span>
+            <RequestPopover className={s.chip}><Icon name="doc" size={12} /> Pedido original</RequestPopover>
+          </div>
+
+          <Section title="Alternativas" aside={<span className={s.iconLabel}><Icon name="user" size={12} /> O hóspede escolhe. Você decide como apresentar.</span>}>
+            <div className={s.compare} role="table" aria-label="Alternativas comparadas com as condições do pedido">
+              <div className={s.cmpHead} role="row">
+                <span role="columnheader" className={s.cmpCorner}>Condição do pedido</span>
+                {[optA, optB].map((o) => (
+                  <span key={o.id} role="columnheader" className={s.cmpOpt}>
+                    <span className={s.cmpTop}><span className={s.optKey}>{o.id}</span>{o.isPrivate ? 'Privativo' : 'Compartilhado'}{o.id === 'B' && <span className={s.aiTag}>1º na mensagem</span>}</span>
+                    <span className={s.price}>{eur(o.priceEur)}</span>
+                  </span>
+                ))}
+              </div>
+              <div className={s.cmpRow} role="row">
+                <span role="rowheader" className={s.cmpCond}>Privativo</span>
+                <span role="cell"><Cond ok={false}>Até 12 pessoas</Cond></span>
+                <span role="cell"><Cond ok>Só os dois</Cond></span>
+              </div>
+              <div className={s.cmpRow} role="row">
+                <span role="rowheader" className={s.cmpCond}>Até {eur(budgetCapEur)} <span className={s.muted}>preferência</span></span>
+                <span role="cell"><Cond ok>Dentro</Cond></span>
+                <span role="cell"><Cond ok={false}>{eur(optB.priceEur - budgetCapEur)} acima</Cond></span>
+              </div>
+              <div className={s.cmpRow} role="row">
+                <span role="rowheader" className={s.cmpCond}>Disponível</span>
+                <span role="cell"><Cond ok>Sim</Cond></span>
+                <span role="cell"><span className={cx(s.cond, s.condOk)}><Icon name="clock" size={14} /><span>Pré-reservado sem custo até {dayTime(optB.holdUntil!)}</span></span></span>
+              </div>
+              <div className={cx(s.cmpRow, s.cmpLock)} role="row">
+                <span role="rowheader" className={s.cmpCond}><Icon name="lock" size={14} /> Para reservar<span className={s.cmpCondSub}>nada é reservado antes</span></span>
+                <span role="cell" className={s.reqCell}><Badge>Confirmação do hóspede</Badge><span className={s.muted}>Uma resposta curta aceitando o compartilhado</span></span>
+                <span role="cell" className={s.reqCell}><Badge tone="solid" icon="lock">Autorização por escrito</Badge><span className={s.muted}>Aceitando os {eur(optB.priceEur)}, {eur(optB.priceEur - budgetCapEur)} acima</span></span>
+              </div>
+            </div>
+          </Section>
+
+          <div className={s.duo}>
+            <section className={s.aiCard} aria-label="Sugestão da Aurelia">
+              <header className={s.cardHead}>
+                <Avatar who="aurelia" size={18} /><span className={s.cardKicker}>Sugestão da Aurelia · como apresentar</span>
+                {note && <Badge tone="forest">Atualizada com a sua nota</Badge>}
+              </header>
+              <p className={s.aiSay}>Apresentar as duas, começando pela B</p>
+              <div className={s.because}>
+                <span className={s.muted}>Porque</span>
+                <RequestPopover className={s.reasonChip}><Icon name="doc" size={12} /> pediram algo privativo e íntimo</RequestPopover>
+                {note && <span className={cx(s.reasonChip, s.reasonMe)}><Icon name="user" size={12} /> 10 anos de casamento no domingo</span>}
+              </div>
+              <span className={s.cardFoot}>Você confirma ou troca na mensagem.</span>
+            </section>
+
+            {note ? (
+              <section className={s.meCard} aria-label="Sua contribuição">
+                <header className={s.cardHead}>
+                  <Avatar who="sofia" size={18} /><span className={s.cardKicker}>Adicionado por você · usado neste caso</span>
+                  <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={remove}>Remover</button>
+                </header>
+                <p className={s.meSay}>{anniversaryFact.label} · {anniversaryFact.value}</p>
+                <span className={s.muted}>“{noteText}”</span>
+                <div className={s.changes}>
+                  <div><span className={s.label}>Muda</span>
+                    <ul><li><Icon name="pencil" size={12} />O motivo da sugestão</li><li><Icon name="pencil" size={12} />O rascunho, se você mencionar</li></ul></div>
+                  <div><span className={s.label}>Não muda</span>
+                    <ul>{recommendation.doesNotChange.map((d) => <li key={d}><Icon name="lock" size={12} />{d}</li>)}</ul></div>
+                </div>
+                <div className={s.saveRow}>
+                  {profile
+                    ? <span className={s.iconLabel}><Icon name="check" size={14} className={s.forest} /> Salvo no perfil dos Hartley, com você como fonte · <button className={s.link} onClick={() => update({ profile: false })}>Desfazer</button></span>
+                    : <><button className={cx(s.btn, s.btnSm)} onClick={() => update({ profile: true })}>Salvar no perfil dos Hartley</button><span className={s.muted}>Opcional · fica para as próximas estadias</span></>}
+                </div>
+              </section>
+            ) : (
+              <form className={cx(s.meCard, s.teach, pendingNote && s.teachPending)} onSubmit={(ev) => { ev.preventDefault(); setRemoved(null); onSubmitNote(); }}>
+                <header className={s.cardHead}><Avatar who="sofia" size={18} /><label htmlFor="know" className={s.cardKicker}>Adicione o que você sabe</label></header>
+                <textarea id="know" className={s.input} rows={2} value={text} onChange={(ev) => setText(ev.target.value)}
+                  onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); onSubmitNote(); } }}
+                  placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" />
+                <div className={s.teachFoot}>
+                  {unrecognized
+                    ? <span className={s.ink} role="status">Nesta demonstração, a Aurelia só reconhece o aniversário dos Hartley. O texto continua no campo.</span>
+                    : removed && !text.trim()
+                      ? <span className={s.ink} role="status">Nota removida{sess.tone === 'surprise' ? '; a surpresa continua escolhida' : ''}. <button type="button" className={s.link} onClick={undoRemove}>Desfazer</button></span>
+                      : <span className={s.muted}>A Aurelia só sabe o pedido e o perfil.</span>}
+                  <button className={cx(s.btn, s.btnSm, text.trim() && s.btnReady)} type="submit" disabled={!text.trim()}>Usar neste caso</button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+
+        <div className={s.actionBar}>
+          {pendingNote ? (
+            <Alert id="pending-note" compact actions={<>
+              <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onSubmitNote}>Usar a nota</button>
+              <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={onDiscardNote}>Descartar a nota</button>
+            </>}>
+              <b>Nota ainda não usada.</b> A mensagem será escrita sem ela.
+            </Alert>
+          ) : <span className={s.iconLabel}><Icon name="lock" size={12} /> Nada sai sem você enviar</span>}
+          <Link to={PATHS.message} className={cx(s.btn, s.btnPrimary)}>Revisar mensagem <Icon name="chevron" size={14} /></Link>
+        </div>
+      </div>
+      <CasePanel />
+    </div>
+  );
+}
+
+/* ─── The message editor ──────────────────────────────────────────────────── */
 const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
 const isEdited = (e?: Edit) => !!e && e.text !== e.base;
 const isStale = (e: Edit | undefined, p: DraftParagraph) => isEdited(e) && e!.base !== flat(p) && !e!.kept;
 
-function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, surpriseConflict }: {
-  p: DraftParagraph; n: number; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void; onKeep: () => void; surpriseConflict: boolean;
+function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
+  p: DraftParagraph; n: number; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void; onKeep: () => void; conflict: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const current = flat(p);
   const edited = isEdited(edit);
   const value = edited ? edit!.text : current;
-  // Sofia's words win, but if Aurelia's text changed underneath (new approach), say so and let her decide.
   const stale = isStale(edit, p);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -505,39 +605,61 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, surpriseConflict }: {
   }, [editing, value]);
 
   return (
-    <div className={`${s.paraWrap} ${r.paraR} ${r.paraB} ${edited ? r.paraEdited : ''} ${surpriseConflict && stale ? r.paraConflict : ''}`} id={`para-${p.id}`}>
+    <div className={cx(s.para, edited && s.paraEdited, conflict && s.paraConflict, stale && !conflict && s.paraStale)} id={`para-${p.id}`}>
+      {edited && <span className={s.paraGutter} aria-hidden><Avatar who="sofia" size={16} /></span>}
       {editing ? (
-        <textarea ref={ref} className={s.para} value={value} autoFocus aria-label={`Editar o ${ORDINAL[n]} parágrafo`}
+        <textarea ref={ref} className={s.paraInput} value={value} autoFocus aria-label={`Editar o ${ORDINAL[n]} parágrafo`}
           onChange={(ev) => onEdit(ev.target.value)} onBlur={() => setEditing(false)}
           onKeyDown={(ev) => { if (ev.key === 'Escape') (ev.target as HTMLTextAreaElement).blur(); }} />
       ) : (
         <div className={s.paraText} role="button" tabIndex={0} aria-label={`Editar o ${ORDINAL[n]} parágrafo`}
-          onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); setEditing(true); } }}>
+          onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
           {edited ? edit!.text : p.parts.map((x, j) => x.added ? <mark key={j} className={s.added}>{x.text}</mark> : <Fragment key={j}>{x.text}</Fragment>)}
-          <span className={r.editCue} aria-hidden><Icon name="pencil" size={14} /></span>
+          <span className={s.editCue} aria-hidden><Icon name="pencil" size={12} /></span>
         </div>
       )}
-      {edited && !editing && (stale
-        ? <span className={`${s.paraNote} ${r.paraNoteAlert}`}><Icon name="alert" size={12} /> {surpriseConflict ? 'Sua edição foi feita quando a mensagem citava o aniversário' : 'Sua edição é anterior à nova abordagem'} · <button className={s.textBtn} onClick={onRevert}>Usar o texto da Aurelia</button> · <button className={s.textBtn} onClick={onKeep}>Manter minha edição</button></span>
-        : <span className={s.paraNote}><Icon name="user" size={12} className={r.inlineIcon} />{edit!.kept ? 'Editado e mantido por você' : 'Editado por você'} · <button className={s.textBtn} onClick={onRevert}>Voltar ao texto da Aurelia</button></span>)}
+      {edited && !editing && (conflict ? (
+        <Alert compact actions={<>
+          <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onRevert}>Usar o texto da Aurelia</button>
+          <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={onKeep}>Manter minha edição</button>
+        </>}>
+          <b>Este parágrafo pode revelar a surpresa.</b> Você o editou quando a mensagem citava o aniversário.
+        </Alert>
+      ) : stale ? (
+        <Alert compact actions={<>
+          <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onRevert}>Usar o texto da Aurelia</button>
+          <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={onKeep}>Manter minha edição</button>
+        </>}>
+          <b>Sua edição é anterior à nova abordagem.</b> A Aurelia não reescreve o que você escreveu.
+        </Alert>
+      ) : (
+        <span className={s.paraNote}>{edit!.kept ? 'Editado e mantido por você' : 'Editado por você'} · <button className={s.link} onClick={onRevert}>Voltar ao texto da Aurelia</button></span>
+      ))}
     </div>
   );
 }
 
-function Choice<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: [T, string, boolean, string][]; onChange: (v: T) => void;
+// Compact radio list: each alternative keeps its meaning (what it is, what it costs, what it causes) visible.
+function Options<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T;
+  options: { v: T; aria: string; title: ReactNode; aside?: string; suggested?: boolean; effect: string }[];
+  onChange: (v: T) => void;
 }) {
   return (
-    <div className={r.choiceStack} role="radiogroup" aria-label={label}>
-      <span className={`t-label ${r.choiceLabel}`}>{label}</span>
-      <div className={r.choiceList}>
-        {options.map(([v, text, suggested, effect]) => (
-          <button key={v} type="button" role="radio" aria-checked={value === v}
-            className={`${r.choiceOpt} ${value === v ? r.choiceOn : ''}`} onClick={() => onChange(v)}>
-            <span className={r.radio} aria-hidden />
-            <span className={r.choiceText}>
-              <span className={r.choiceTop}><span className={r.choiceMain}>{text}</span>{suggested && <span className={r.recTagSmall}><Icon name="spark" size={12} /> sugestão</span>}</span>
-              <span className={r.choiceEffect}>{effect}</span>
+    <div className={s.field}>
+      <span className={s.fieldLabel}>{label}</span>
+      <div className={s.options} role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.v} type="button" role="radio" aria-checked={value === o.v} aria-label={o.aria} aria-describedby={`opt-${o.v}`}
+            className={cx(s.option, value === o.v && s.optionOn)} onClick={() => onChange(o.v)}>
+            <span className={s.radio} aria-hidden />
+            <span className={s.optionText}>
+              <span className={s.optionTop}>
+                <span className={s.optionTitle}>{o.title}</span>
+                {o.suggested && <span className={s.aiTag}>Sugestão</span>}
+                {o.aside && <span className={s.optionAside}>{o.aside}</span>}
+              </span>
+              <span className={s.optionEffect} id={`opt-${o.v}`}>{o.effect}</span>
             </span>
           </button>
         ))}
@@ -554,10 +676,7 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   const setEdits = (e: Record<string, Edit>) => update({ edits: e });
   const paragraphs = buildDraft({ note, tone, lead });
   const reduce = useReducedMotion();
-  const barRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
   const [blocked, setBlocked] = useState(false);
-  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !isEdited(edits[p.id]));
   const surprise = note && tone === 'surprise';
   const stale = paragraphs.filter((p) => isStale(edits[p.id], p));
   // Known divergence: Sofia chose the surprise, but kept or left a paragraph she wrote from the version that
@@ -567,247 +686,225 @@ function DraftView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   const keptConflicts = conflicts.filter((p) => edits[p.id].kept);
   const otherStale = stale.filter((p) => !openConflicts.includes(p));
   const nEdited = paragraphs.filter((p) => isEdited(edits[p.id])).length;
-  const unresolved = openConflicts.length + otherStale.length + (pendingNote ? 1 : 0);
   const posOf = (p: DraftParagraph) => ORDINAL[paragraphs.indexOf(p)];
-
-  // The bar's height is published as a CSS variable (scroll padding), and the approach panel is capped so its
-  // bottom always ends above the bar, stuck or not, alerts or not. Its own content scrolls if it must.
-  useLayoutEffect(() => {
-    const bar = barRef.current, panel = panelRef.current;
-    if (!bar) return;
-    const fit = () => {
-      document.documentElement.style.setProperty('--send-bar-h', `${bar.offsetHeight}px`);
-      if (!panel) return;
-      panel.style.maxHeight = `${Math.max(160, bar.getBoundingClientRect().top - Math.max(panel.getBoundingClientRect().top, 16) - 16)}px`;
-      const f = document.activeElement as HTMLElement | null;
-      if (f && panel.contains(f)) {
-        const pr = panel.getBoundingClientRect(), fr = f.getBoundingClientRect();
-        if (fr.bottom > pr.bottom) panel.scrollTop += fr.bottom - pr.bottom + 12;
-      }
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(bar);
-    window.addEventListener('scroll', fit, { passive: true });
-    window.addEventListener('resize', fit);
-    return () => { ro.disconnect(); window.removeEventListener('scroll', fit); window.removeEventListener('resize', fit); document.documentElement.style.removeProperty('--send-bar-h'); };
-  }, []);
+  // Every open divergence, in reading order, with where it lives. Sending waits for all of them.
+  const pendings = [
+    ...(pendingNote ? [{ what: 'nota ainda não usada', target: 'pending-note-draft' }] : []),
+    ...paragraphs.filter((p) => openConflicts.includes(p) || otherStale.includes(p)).map((p) => ({
+      what: openConflicts.includes(p) ? `o ${posOf(p)} parágrafo pode ainda citar o aniversário` : `o ${posOf(p)} parágrafo é anterior à nova abordagem`,
+      target: `para-${p.id}`,
+    })),
+  ];
+  const unresolved = pendings.length;
+  const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !isEdited(edits[p.id]));
   const showBlocked = blocked && unresolved > 0;
 
-  const goTo = (p: DraftParagraph) => {
-    const el = document.getElementById(`para-${p.id}`);
+  const goTo = (id: string) => {
+    const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    el?.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true });
+    (el?.querySelector<HTMLElement>('[role="alert"]') ?? el?.querySelector<HTMLElement>('[role="button"]') ?? el)?.focus({ preventScroll: true });
   };
   const revert = (id: string) => { const n = { ...edits }; delete n[id]; setEdits(n); };
   const keepEdit = (p: DraftParagraph) => setEdits({ ...edits, [p.id]: { ...edits[p.id], base: flat(p), kept: true } });
-  const keepAll = (ps: DraftParagraph[]) => { const n = { ...edits }; ps.forEach((p) => { n[p.id] = { ...n[p.id], base: flat(p), kept: true }; }); setEdits(n); };
   const trySend = () => {
-    if (unresolved > 0) { setBlocked(true); barRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus(); return; }
+    if (unresolved > 0) { setBlocked(true); return; }
     onSend();
   };
 
-  const leadOpts: [Lead, string, boolean, string][] = [
-    ['B', 'B · privativo, €1.400', true, 'Acima da preferência; pede autorização por escrito'],
-    ['A', 'A · compartilhado, €700', false, 'Dentro da preferência; uma resposta curta confirma'],
-  ];
-  const toneOpts: [Tone, string, boolean, string][] = [
-    ['mention', 'Mencionar', true, 'A mensagem dá os parabéns e cita o domingo'],
-    ['surprise', 'Guardar como surpresa', false, 'O texto da Aurelia não cita a data; nota interna para a recepção'],
-  ];
-
   return (
-    <article className={`${s.case} ${r.caseB} ${r.draftCase}`}>
-      <div className={s.caseTop}>
-        <span className={`t-label ${s.copper}`}>● Precisa de você · revisar e enviar</span>
-        <Deadline />
-      </div>
-      <h1 className={s.title}>Mensagem para os Hartley</h1>
-      <div className={s.meta}>Rascunho da Aurelia · em inglês, o idioma dos hóspedes · só você envia</div>
-
-      <div className={r.draftGrid}>
-        <aside ref={panelRef} className={r.approachPanel}>
-          <span className={r.panelTitle}>Sua abordagem</span>
-          <span className={r.panelSub}>Cada escolha reescreve a mensagem.</span>
-          <Choice<Lead> label="Começar por" value={lead} onChange={(v) => update({ lead: v })} options={leadOpts} />
-          {note && <Choice<Tone> label="Aniversário" value={tone} onChange={(v) => update({ tone: v })} options={toneOpts} />}
-        </aside>
-        <div className={r.preview}>
-          <span className={`t-label ${r.withIcon}`}><Icon name="mail" size={12} /> O que James Hartley vai receber</span>
-          <div className={`${s.mail} ${r.paper}`}>
-            <div className={s.mailHead}>
-              <span className={s.muted}>Para</span><span>{draft.to} · e-mail</span>
-              <span className={s.muted}>Assunto</span><span>{draft.subject}</span>
-            </div>
-            <div className={s.mailBody}>
-              <div className={s.mailHint}>
-                <Icon name="pencil" size={12} className={r.inlineIcon} />Clique em qualquer parágrafo para editar.
-                {aureliaChanged && <> <mark className={s.added}>Destacado</mark>: escrito pela Aurelia a partir da sua nota. O destaque não vai no e-mail.</>}
+    <div className={cx(s.caseLayout, s.solo)}>
+      <div className={s.caseMain}>
+        <RecordHeader badges={<><Badge tone="copper"><span className={s.dot} /> Revisar e enviar</Badge><DeadlineBadges /></>} />
+        <div className={s.editorGrid}>
+          <div className={s.editorCol}>
+            {pendingNote && (
+              <Alert id="pending-note-draft" actions={<>
+                <button className={cx(s.btn, s.btnSm, s.btnAlert)} onClick={onUseNote}>Usar a nota</button>
+                <button className={cx(s.btn, s.btnSm, s.btnQuiet)} onClick={onDiscardNote}>Descartar a nota</button>
+              </>}>
+                <b>Nota ainda não usada.</b> A mensagem foi escrita sem ela: “{pendingNote.length > 48 ? pendingNote.slice(0, 48) + '…' : pendingNote}”
+              </Alert>
+            )}
+            <div className={s.composer}>
+              <dl className={s.mailFields}>
+                <dt>Para</dt><dd><Avatar who="James Hartley" size={18} /> James Hartley <span className={s.muted}>· e-mail</span></dd>
+                <dt>De</dt><dd><Avatar who="sofia" size={18} /> Sofia Marchetti <span className={s.draftBy}><Avatar who="aurelia" size={14} /> rascunho da Aurelia</span></dd>
+                <dt>Assunto</dt><dd>{draft.subject}</dd>
+              </dl>
+              <div className={s.mailBody}>
+                {paragraphs.map((p, i) => (
+                  <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}>
+                    <Paragraph p={p} n={i} edit={edits[p.id]} conflict={openConflicts.includes(p)}
+                      onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p), fromMention: (edits[p.id]?.fromMention ?? false) || p.parts.some((x) => x.added), kept: false } })}
+                      onRevert={() => revert(p.id)} onKeep={() => keepEdit(p)} />
+                  </motion.div>
+                ))}
               </div>
-              {paragraphs.map((p, i) => (
-                <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.32, ease: [0.2, 0.7, 0.2, 1] }}>
-                  <Paragraph p={p} n={i} edit={edits[p.id]} surpriseConflict={openConflicts.includes(p)}
-                    onEdit={(v) => setEdits({ ...edits, [p.id]: { text: v, base: flat(p), fromMention: (edits[p.id]?.fromMention ?? false) || p.parts.some((x) => x.added), kept: false } })}
-                    onRevert={() => revert(p.id)} onKeep={() => keepEdit(p)} />
-                </motion.div>
-              ))}
+              <div className={s.composerFoot}>
+                {aureliaChanged && <span className={s.iconLabel}><mark className={s.added}>Destaque</mark> veio da sua nota · a marcação não vai no e-mail</span>}
+                <span className={s.iconLabel}><Icon name="doc" size={12} /> Em inglês, o idioma dos hóspedes</span>
+              </div>
             </div>
-          </div>
-          {surprise && (
-            <div className={`${s.internal} ${r.internal}`}>
-              <span className={`t-label ${r.withIcon}`}><Icon name="eyeOff" size={12} /> Só para a equipe · não vai para o hóspede</span>
-              <div>{draft.surpriseNote}</div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div ref={barRef} className={r.sendBar}>
-        {pendingNote && (
-          <Alert actions={<>
-            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={onUseNote}>Voltar e usar a nota</button>
-            <button className={s.textBtn} onClick={onDiscardNote}>Descartar a nota</button>
-          </>}>
-            <b>Sua nota não foi usada.</b> A mensagem foi escrita sem “{pendingNote.length > 48 ? pendingNote.slice(0, 48) + '…' : pendingNote}”
-          </Alert>
-        )}
-        {openConflicts.map((p) => (
-          <Alert key={p.id} actions={<>
-            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={() => goTo(p)}>Revisar o trecho</button>
-            <button className={s.textBtn} onClick={() => revert(p.id)}>Usar o texto da Aurelia</button>
-            <button className={s.textBtn} onClick={() => keepEdit(p)}>Manter minha edição</button>
-          </>}>
-            <b>Você escolheu a surpresa, mas o {posOf(p)} parágrafo é uma edição sua da versão que citava o aniversário.</b> Se ainda citar, os Hartley leem antes de domingo e a surpresa acaba.
-          </Alert>
-        ))}
-        {otherStale.length > 0 && (
-          <Alert actions={<>
-            <button className={`${s.btnSmall} ${r.alertPrimary}`} onClick={() => goTo(otherStale[0])}>Revisar o trecho</button>
-            <button className={s.textBtn} onClick={() => keepAll(otherStale)}>Manter minha edição</button>
-          </>}>
-            <b>{otherStale.length === 1 ? `O ${posOf(otherStale[0])} parágrafo é uma edição sua anterior à nova abordagem.` : `${otherStale.length} edições suas são anteriores à nova abordagem.`}</b> A Aurelia não reescreve o que você escreveu.
-          </Alert>
-        )}
-        <div className={r.sendRow}>
-          <Link to={PATHS.case} className={s.btnGhost}>← Voltar ao caso</Link>
-          <div className={r.sendWhat}>
-            <span className={r.sendTo}><Icon name="mail" size={14} /><span>Para <b>James Hartley</b>, por e-mail</span></span>
-            {keptConflicts.length > 0 ? (
-              // Intent and content stated apart: what Sofia chose, and what the message actually carries. Nothing claims the surprise holds.
-              <>
-                <span className={r.sendApproach}>Sua escolha: começar pela {lead} e guardar o aniversário como surpresa</span>
-                <span className={`${r.sendApproach} ${r.sendCaveat}`}>No texto: o {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, mantido da versão que citava o aniversário. A Aurelia não confere o que ele diz.</span>
-              </>
-            ) : (
-              <span className={r.sendApproach}>
-                Abordagem: começa pela {lead}{note && (surprise ? ' · aniversário guardado como surpresa' : ' · cita o aniversário')}
-                {nEdited > 0 && <> · {nEdited === 1 ? '1 parágrafo seu' : `${nEdited} parágrafos seus`}</>}
-              </span>
+            {surprise && (
+              <div className={s.internal}>
+                <span className={s.iconLabel}><Icon name="eyeOff" size={12} /> Só para a equipe · não vai para o hóspede</span>
+                <div>{draft.surpriseNote}</div>
+              </div>
             )}
           </div>
-          <span className={r.sendWindow}>Sai {SEND_WINDOW_S} s depois; dá para cancelar até lá</span>
-          <button className={`${s.btn} ${s.btnPrimary} ${r.withIcon}`} onClick={trySend} aria-describedby={showBlocked ? 'send-blocked' : undefined}><Icon name="send" size={14} /> Enviar para James Hartley</button>
+
+          <aside className={s.approach} aria-label="Sua abordagem">
+            <span className={s.approachHead}><h2 className={s.panelTitle}>Sua abordagem</h2><span>Cada escolha reescreve a mensagem.</span></span>
+            <Options<Lead> label="Começar por" value={lead} onChange={(v) => update({ lead: v })} options={[
+              { v: 'B', aria: 'B · privativo, €1.400', title: <><span className={s.optKey}>B</span> Privativo</>, aside: eur(1400), suggested: true, effect: 'Acima da preferência; pede autorização por escrito' },
+              { v: 'A', aria: 'A · compartilhado, €700', title: <><span className={s.optKey}>A</span> Compartilhado</>, aside: eur(700), effect: 'Dentro da preferência; uma resposta curta confirma' },
+            ]} />
+            {note && <Options<Tone> label="Aniversário" value={tone} onChange={(v) => update({ tone: v })} options={[
+              { v: 'mention', aria: 'Mencionar', title: 'Mencionar', suggested: true, effect: 'A mensagem dá os parabéns e cita o domingo' },
+              { v: 'surprise', aria: 'Guardar como surpresa', title: 'Guardar como surpresa', effect: 'Sem citar a data; nota interna para a recepção' },
+            ]} />}
+            <h2 className={s.panelTitle}>Ao enviar</h2>
+            <dl className={s.props}>
+              <dt>Quem envia</dt><dd><Avatar who="sofia" size={16} /> Você</dd>
+              <dt>Saída</dt><dd>{SEND_WINDOW_S} s depois · cancelável</dd>
+              <dt>Depois</dt><dd><Avatar who="aurelia" size={16} /> Aurelia acompanha</dd>
+            </dl>
+          </aside>
         </div>
-        {showBlocked && <span id="send-blocked" className={r.blocked} role="status"><Icon name="alert" size={12} /> Resolva {unresolved === 1 ? 'o aviso acima' : 'os avisos acima'} antes de enviar. Nada foi enviado.</span>}
+
+        <div className={s.sendBar}>
+          <Link to={PATHS.case} className={cx(s.btn, s.btnQuiet)}><Icon name="chevron" size={14} className={s.flip} /> Caso</Link>
+          <div className={s.sendWhat}>
+            {/* Intent and content stated apart. The summary never promises a result the text may not carry. */}
+            <span className={s.sendIntent}>Sua escolha: começar pela {lead}{note && (surprise ? ' e guardar o aniversário como surpresa' : ' e citar o aniversário')}</span>
+            {pendings.length > 0 ? (
+              <span className={cx(s.issues, showBlocked && s.issuesHot)} id="send-blocked" role="status">
+                <Icon name="alert" size={12} />
+                <span>{showBlocked && <b>Nada foi enviado. </b>}Pendente: {pendings[0].what}{pendings.length > 1 && ` e mais ${pendings.length - 1}`}.</span>
+                <button className={s.link} onClick={() => goTo(pendings[0].target)}>Ir para o aviso</button>
+              </span>
+            ) : keptConflicts.length > 0 ? (
+              <span className={s.copper}>No texto: o {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, da versão com o aniversário. A Aurelia não o revisou.</span>
+            ) : (
+              <span className={s.muted}>No texto: {nEdited === 0 ? 'como a Aurelia escreveu' : nEdited === 1 ? '1 parágrafo seu, o resto da Aurelia' : `${nEdited} parágrafos seus, o resto da Aurelia`}</span>
+            )}
+          </div>
+          <button className={cx(s.btn, s.btnPrimary, unresolved > 0 && s.btnHeld)} onClick={trySend} aria-describedby={unresolved > 0 ? 'send-blocked' : undefined}>
+            <Icon name={unresolved > 0 ? 'alert' : 'send'} size={14} /> Enviar para James Hartley
+          </button>
+        </div>
       </div>
-    </article>
+    </div>
   );
 }
 
-/* ─── Moment 3 · Continue ─────────────────────────────────────────────────── */
+/* ─── Follow-up: delegated work, supervised ──────────────────────────────── */
 function PlanView({ onCancel }: { onCancel: () => void }) {
   const { s: sess, update, sendLeft } = useSession();
-  const { note, profile, owned: mine } = sess;
-  const setMine = (v: boolean) => update({ owned: v });
+  const { owned: mine } = sess;
   const queued = sess.send.status === 'queued';
+  const [open, setOpen] = useState<string | null>(null);
+
   return (
-    <article className={`${s.case} ${r.caseB}`}>
-      <div className={`${r.sent} ${queued ? r.sentQueued : ''}`} role="status">
-        {queued ? (
-          <>
-            <span className={r.withIcon}><Icon name="hourglass" size={14} /> <b>Aguardando envio</b> · a mensagem para James Hartley sai em {sendLeft} s</span>
-            <button className={`${s.textBtn} ${r.withIcon}`} onClick={onCancel}><Icon name="undo" size={14} /> Cancelar envio</button>
-            <span className={r.handoff}>Ao sair, o caso passa para a Aurelia</span>
-          </>
-        ) : (
-          <>
-            <span className={r.withIcon}><Icon name="check" size={14} /> <b>Enviada para James Hartley</b> · ter 09:24 · e-mail</span>
-            <span className={r.handoff}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>Agora com a Aurelia · você volta quando ela chamar</span>
-          </>
-        )}
-      </div>
-      <div className={s.caseTop}>
-        {queued
-          ? <span className={`t-label ${r.withIcon}`}><Icon name="hourglass" size={12} /> Aguardando envio · ainda com você até sair</span>
-          : <span className={`t-label ${s.forest} ${r.withIcon}`}><Icon name="hourglass" size={12} /> A Aurelia está cuidando · aguardando os Hartley</span>}
-      </div>
-      <h1 className={s.title}>Barco ao pôr do sol no domingo</h1>
-      <div className={s.guestLine}><span className={s.guest}>James &amp; Claire Hartley</span></div>
+    <div className={s.caseLayout}>
+      <div className={s.caseMain}>
+        <RecordHeader
+          badges={queued
+            ? <><Badge tone="copper" icon="hourglass">Aguardando envio · ainda com você</Badge><DeadlineBadges /></>
+            : <><Badge tone="forest">Com a Aurelia</Badge><Badge icon="hourglass">Aguardando os Hartley</Badge><Badge icon="lock">Pré-reserva da B vence {dayTime(hartley.expires!.at)}</Badge></>}
+          actions={!queued && <button className={cx(s.btn, mine && s.btnOn)} aria-pressed={mine} onClick={() => update({ owned: !mine })}>{mine ? 'Devolver para a Aurelia' : 'Assumir este caso'}</button>} />
 
-      {mine && (
-        <div className={s.banner}>
-          <span>Você assumiu os Hartley. A Aurelia para de agir neste caso e só prepara rascunhos até você devolver.</span>
-          <button className={s.textBtn} onClick={() => setMine(false)}>Devolver para a Aurelia</button>
+        <div className={s.caseBody}>
+          <div className={cx(s.event, queued && s.eventQueued)} role="status">
+            {queued ? (
+              <>
+                <Icon name="hourglass" size={14} /><span><b>Aguardando envio</b> · a mensagem para James Hartley sai em {sendLeft} s</span>
+                <span className={s.muted}>Ao sair, o caso passa para a Aurelia</span>
+                <button className={cx(s.btn, s.btnSm)} onClick={onCancel}><Icon name="undo" size={14} /> Cancelar envio</button>
+              </>
+            ) : (
+              <>
+                <Icon name="check" size={14} /><span><b>Enviada para James Hartley</b> · ter 09:24 · e-mail</span>
+                <span className={s.muted}>Você volta quando a Aurelia chamar</span>
+              </>
+            )}
+          </div>
+
+          {mine && (
+            <div className={s.ownBanner}>
+              <Avatar who="sofia" size={18} /><span><b>Você assumiu os Hartley.</b> A Aurelia para de agir neste caso e só prepara rascunhos.</span>
+              <button className={cx(s.btn, s.btnSm)} onClick={() => update({ owned: false })}>Devolver para a Aurelia</button>
+            </div>
+          )}
+
+          <div className={cx(s.planStack, mine && s.dim)}>
+            <Section title="Em andamento" count={workstreams.length} aside={<span className={s.iconLabel}><Avatar who="aurelia" size={16} /> {mine ? 'Pausado enquanto o caso é seu' : queued ? 'Começa quando a mensagem sair' : 'A Aurelia executa'}</span>}>
+              <div className={s.workTable} role="table" aria-label="O que a Aurelia está acompanhando">
+                <div className={cx(s.workRow, s.workHead)} role="row">
+                  <span role="columnheader">Frente</span><span role="columnheader">Estado</span><span role="columnheader">Próximo passo</span><span role="columnheader">Volta para você</span><span aria-hidden />
+                </div>
+                {workstreams.map((w) => {
+                  const p = plan.find((x) => x.id === w.id)!;
+                  const isOpen = open === w.id;
+                  return (
+                    <div key={w.id} className={s.workItem} role="rowgroup">
+                      <div className={cx(s.workRow, s.workBtn)} role="row">
+                        <span role="cell" className={s.ink}>
+                          <button type="button" className={s.rowHit} aria-expanded={isOpen} aria-controls={`work-${w.id}`} onClick={() => setOpen(isOpen ? null : w.id)}>
+                            <Icon name="chevron" size={12} className={isOpen ? s.rot : ''} /> {w.title}
+                          </button>
+                        </span>
+                        <span role="cell" className={s.stackCell}>
+                          <Badge icon={w.expires ? 'lock' : 'hourglass'}>{w.id === 'reply' && queued ? `Sai em ${sendLeft} s` : w.status}</Badge>
+                          {w.expires && <span className={s.cellMeta}>{w.expires}</span>}
+                        </span>
+                        <span role="cell" className={s.stackCell}><span>{w.next}</span><span className={s.cellMeta}>{w.nextAt}</span></span>
+                        <span role="cell" className={s.stackCell}>
+                          <span className={s.backAt}>{w.back.type === 'decide' ? <span className={s.dot} /> : <Icon name="send" size={12} />}{w.back.at}
+                            <span className={s.srOnly}>{w.back.type === 'decide' ? ', para decidir' : ', só revisar e enviar'}</span></span>
+                          {w.back.why && <span className={s.cellMeta}>{w.back.why}</span>}
+                        </span>
+                        <span role="cell" className={s.muted} aria-hidden>{isOpen ? 'Ocultar' : 'Detalhes'}</span>
+                      </div>
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <motion.div role="row" id={`work-${w.id}`} className={s.branchRow} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}>
+                            <dl role="cell" aria-colspan={5} className={s.branches}>
+                              {p.branches.map((b) => <Fragment key={b.when}><dt>{b.when}</dt><dd>{b.then}</dd></Fragment>)}
+                            </dl>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </div>
+            </Section>
+
+            <Section title="Quando volta para você" count={returns.length} aside={<span className={s.muted}>Fora destas situações, nada chega até você.</span>}>
+              <ul className={s.returns}>
+                {returns.map((c) => (
+                  <li key={c.trigger} className={cx(s.ret, c.type === 'decide' && s.retDecide)}>
+                    <span className={s.retType}>{c.type === 'decide' ? <Badge tone="copper"><span className={s.dot} /> Decidir</Badge> : <Badge icon="send">Revisar e enviar</Badge>}</span>
+                    <span className={s.retText}><span className={s.ink}>{c.trigger}</span><span className={s.muted}>{c.then}</span></span>
+                    <span className={s.retAt}>{c.at}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+
+            <Section title="Concluído">
+              <ul className={s.done}>
+                <li><Icon name="check" size={14} className={s.forest} /> Transfer <span className={s.muted}>sex 14:20</span></li>
+                <li><Icon name="check" size={14} className={s.forest} /> Jantar <span className={s.muted}>sáb 20:30</span></li>
+                {!queued && <li><Icon name="check" size={14} className={s.forest} /> Mensagem <span className={s.muted}>ter 09:24</span></li>}
+              </ul>
+            </Section>
+          </div>
         </div>
-      )}
-
-      <div className={`${r.planB} ${mine ? s.dim : ''}`}>
-        <div className={r.planCols}>
-          <section className={r.planCol}>
-            <span className={`t-label ${r.withIcon}`}><Icon name="hourglass" size={12} /> Pendente</span>
-            <ul className={r.pendList}>
-              {pending.map((p, i) => <li key={p.what}><span className={s.b}>{p.what}</span><span className={s.meta}>{i === 0 && queued ? `A mensagem sai em ${sendLeft} s, por e-mail` : p.detail}</span></li>)}
-            </ul>
-          </section>
-          <section className={`${r.planCol} ${r.planAi}`}>
-            <span className={`t-label ${s.forest} ${r.withIcon}`}><span className={r.aureliaMark}><Icon name="spark" size={12} /></span>{queued ? 'Quando a mensagem sair, a Aurelia' : 'A Aurelia está fazendo'}</span>
-            <ul className={r.pendList}>
-              <li>{queued ? 'Acompanha a resposta dos Hartley' : 'Acompanhando a resposta dos Hartley'}</li>
-              <li>{queued ? 'Segue cobrando o spa a cada 3 h' : 'Cobrando o spa a cada 3 h'}</li>
-              <li>{queued ? 'Pede, qua 10:00, extensão da pré-reserva até sex 12:00' : 'Pedindo, qua 10:00, extensão da pré-reserva até sex 12:00'}</li>
-            </ul>
-          </section>
-        </div>
-        <div className={r.cbHead}>
-          <span className="t-label">Quando você volta a agir</span>
-          <span className={s.meta}>Todas as {callbacks.length} situações em que a Aurelia devolve o caso para você</span>
-        </div>
-        <ul className={r.cbList}>
-          {callbacks.map((c) => (
-            <li key={c.when} className={c.decide ? r.cbDecide : r.cbSend}>
-              <span className={c.decide ? r.pillDecide : r.pillSend}>{c.decide ? <><span className={r.dot} /> Para decidir</> : <><Icon name="send" size={12} /> Só revisar e enviar</>}</span>
-              <span><span className={s.b}>{c.when}.</span> {c.then}</span>
-            </li>
-          ))}
-        </ul>
       </div>
-
-      <details className={s.detail}>
-        <summary>Ver o plano detalhado da Aurelia</summary>
-        <div className={s.planList}>
-          {plan.map((p) => (
-            <section key={p.id} className={s.planItem}>
-              <div className={s.planHead}><span className={s.b}>{p.title}</span><span className={s.meta}>{p.waitingOn}</span></div>
-              <dl className={s.branches}>
-                {p.branches.map((b) => <Fragment key={b.when}><dt>{b.when}</dt><dd>{b.then}</dd></Fragment>)}
-              </dl>
-            </section>
-          ))}
-        </div>
-      </details>
-
-      <div className={s.footRows}>
-        <div className={r.withIcon}><Icon name="check" size={14} className={s.forest} /> Já confirmados, nada a fazer · Transfer sex 14:20 · Jantar sáb 20:30</div>
-        {note && (profile
-          ? <div className={r.withIcon}><Icon name="check" size={14} className={s.forest} /> Salvo no perfil · Aniversário de 10 anos no domingo, informado por você</div>
-          : <div className={r.withIcon}><span className={s.muted}>–</span> Aniversário usado só neste caso, não salvo no perfil</div>)}
-      </div>
-
-      <div className={s.actions}>
-        <span className={s.consequence}>Pausa a Aurelia só nos Hartley. O resto do seu turno não muda.</span>
-        <button className={s.btn} onClick={() => setMine(!mine)}>{mine ? 'Devolver para a Aurelia' : 'Assumir este caso'}</button>
-      </div>
-    </article>
+      <CasePanel />
+    </div>
   );
 }
 
@@ -835,7 +932,7 @@ export default function Workspace({ view }: { view: View }) {
     update((p) => ({ lastPath: pathname + hash, clock: Math.max(p.clock, reached) }));
   }, [pathname, hash, reached, scene, update]);
   useEffect(() => { document.title = TITLES[view]; }, [view]);
-  useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [view, hash]);
+  useEffect(() => { if (!hash) document.getElementById('work')?.scrollTo(0, 0); }, [view, hash]);
 
   // A message already in the send queue, or already sent, is never open for sending again.
   if (view === 'message' && status !== 'draft' && !scene) return <Navigate to={PATHS.case} replace />;
@@ -850,25 +947,27 @@ export default function Workspace({ view }: { view: View }) {
   const discardNote = () => { update({ noteInput: '' }); setUnrecognized(false); };
   const onSend = () => { if (queueSend()) navigate(PATHS.case, { replace: true }); };
   const onCancel = () => { if (cancelSend()) navigate(PATHS.message); };
-  const useNoteFromDraft = () => { navigate(PATHS.case); setTimeout(() => document.getElementById('pending-note')?.focus(), 400); };
+  // From the message, "Usar a nota" applies it right there; only a note the demo can't read sends her back to the case.
+  const useNoteFromDraft = () => {
+    if (isAnniversaryNote(sess.noteInput.trim())) { submitNote(); return; }
+    navigate(PATHS.case); setTimeout(() => document.getElementById('pending-note')?.focus(), 400);
+  };
 
   const showPlan = view === 'case' && status !== 'draft';
   return (
-    <div className={s.page}>
-      <div className={`${s.app} ${view === 'shift' ? r.appB : ''}`}>
-        <AppNav view={view} />
-        {view === 'shift' ? <div className={s.enter} key="shift"><Discover /></div> : (
-          <div className={s.work}>
-            <Rail />
-            <div key={showPlan ? 'plan' : view} className={s.enter}>
-              {view === 'case' && !showPlan && <CaseView text={sess.noteInput}
-                setText={(v) => { update({ noteInput: v }); setUnrecognized(false); }} noteText={sess.noteText || NOTE_TEXT}
-                unrecognized={unrecognized} onSubmitNote={submitNote} onDiscardNote={discardNote} />}
-              {showPlan && <PlanView onCancel={onCancel} />}
-              {view === 'message' && <DraftView onSend={onSend} pendingNote={pendingNote} onUseNote={useNoteFromDraft} onDiscardNote={discardNote} />}
-            </div>
+    <div className={s.app}>
+      <Sidebar view={view} />
+      <div className={s.frame}>
+        <Topbar view={view} />
+        <main className={s.work} id="work">
+          <div key={showPlan ? 'plan' : view} className={s.enter}>
+            {view === 'shift' && <Shift />}
+            {view === 'case' && !showPlan && <CaseView unrecognized={unrecognized} onSubmitNote={submitNote} onDiscardNote={discardNote}
+              setText={(v) => { update({ noteInput: v }); setUnrecognized(false); }} />}
+            {showPlan && <PlanView onCancel={onCancel} />}
+            {view === 'message' && <DraftView onSend={onSend} pendingNote={pendingNote} onUseNote={useNoteFromDraft} onDiscardNote={discardNote} />}
           </div>
-        )}
+        </main>
       </div>
       {scene && <SceneGate id={scene} />}
     </div>
@@ -904,7 +1003,7 @@ function SceneGate({ id }: { id: SceneId }) {
             </div>
           </Dialog.Description>
           <div className={s.gateActions}>
-            <button className={`${s.btn} ${s.btnPrimary}`} onClick={keep} autoFocus>Continuar de onde parei</button>
+            <button className={cx(s.btn, s.btnPrimary)} onClick={keep} autoFocus>Continuar de onde parei</button>
             <button className={s.btn} onClick={open}>Descartar e abrir este momento</button>
           </div>
         </Dialog.Content>
@@ -924,4 +1023,3 @@ export function LegacyPrototype() {
   else if (step === 'case') to = note ? `${PATHS.shift}?cena=caso-nota` : PATHS.case;
   return <Navigate to={to} replace />;
 }
-

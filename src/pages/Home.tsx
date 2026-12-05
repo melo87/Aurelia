@@ -36,7 +36,7 @@ export default function Home() {
       <section className={s.howto}>
         <h2 className={s.h2}>Como ler este trabalho</h2>
         <ol className={s.steps}>
-          <li><Link to="/explore">Explorar</Link><span>Três conceitos que mudam a unidade de trabalho, não o estilo, e quando cada um seria a melhor escolha.</span></li>
+          <li><Link to="/explore">Explorar</Link><span>Três conceitos que mudam a unidade de trabalho, e quando cada um seria a melhor escolha.</span></li>
           <li><Link to="/decide">Decidir</Link><span>Por que a fila de decisões, onde ela perde, o que me faria trocar e o que a Aurelia faz sozinha.</span></li>
           <li><Link to="/fundamentos">Fundamentação</Link><span>As decisões de interação de cada momento, uma linha cada, com links para abrir aquele momento na Aurelia.</span></li>
           <li><Link to="/aurelia">A Aurelia</Link><span>O produto, sem roteiro: o turno da Sofia numa terça de manhã. Navegue como ela; o selo Demonstração diz o que está aberto.</span></li>

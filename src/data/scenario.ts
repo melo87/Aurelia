@@ -81,29 +81,31 @@ export interface Exception {
   guestId: string;
   title: string;
   reason: string; // one line: why it reached the concierge
+  kind: string;   // the nature of the problem, as a label
+  short: string;  // the facts, compressed to scan in a row
   safety?: boolean; // guest safety: always today, always first
   actBy: string; // ISO local time
   expires?: { label: string; at: string };
 }
 
 export const exceptions: Exception[] = [
-  { id: 'x-nakamura-allergy', guestId: 'nakamura', safety: true, actBy: '2027-06-08T16:00',
+  { id: 'x-nakamura-allergy', kind: 'Segurança', short: 'Alergia grave a castanhas · protocolo do restaurante não confirmado', guestId: 'nakamura', safety: true, actBy: '2027-06-08T16:00',
     title: 'Mesa do chef hoje à noite',
     reason: 'Alergia grave a castanhas no perfil; o restaurante ainda não confirmou o protocolo de alérgenos.' },
-  { id: 'x-okafor-checkout', guestId: 'okafor', actBy: '2027-06-08T11:00',
+  { id: 'x-okafor-checkout', kind: 'Conflito de quarto', short: 'Pediram saída às 15:00 · chegada antecipada às 13:00', guestId: 'okafor', actBy: '2027-06-08T11:00',
     title: 'Late checkout',
     reason: 'Pediram checkout às 15:00; o quarto tem uma chegada antecipada às 13:00.' },
-  { id: 'x-hartley-boat', guestId: 'hartley', actBy: '2027-06-08T18:00',
+  { id: 'x-hartley-boat', kind: 'Serviço indisponível', short: 'Privativo esgotado · A compartilhada, B acima da preferência', guestId: 'hartley', actBy: '2027-06-08T18:00',
     expires: { label: 'pré-reserva', at: '2027-06-10T18:00' },
     title: 'Barco ao pôr do sol no domingo',
     reason: 'O barco privativo esgotou e cada alternativa quebra uma das condições deles. A mensagem precisa sair hoje para darem resposta antes de a pré-reserva vencer.' },
-  { id: 'x-becker-room', guestId: 'becker', actBy: '2027-06-09T12:00',
+  { id: 'x-becker-room', kind: 'Reclamação', short: '2ª queixa de barulho · quarto silencioso livre amanhã, tarifa maior', guestId: 'becker', actBy: '2027-06-09T12:00',
     title: 'Troca de quarto',
     reason: 'Segunda reclamação de barulho; um quarto mais silencioso fica livre amanhã, com tarifa maior.' },
-  { id: 'x-duarte-heli', guestId: 'duarte', actBy: '2027-06-09T14:00',
+  { id: 'x-duarte-heli', kind: 'Clima', short: 'Vento previsto qui de manhã · de carro, sair 2 h antes', guestId: 'duarte', actBy: '2027-06-09T14:00',
     title: 'Helicóptero para Nápoles',
     reason: 'Previsão de vento na quinta de manhã; ir de carro significa sair 2 h antes.' },
-  { id: 'x-lindqvist-table', guestId: 'lindqvist', actBy: '2027-06-10T12:00',
+  { id: 'x-lindqvist-table', kind: 'Lista de espera', short: 'Lotado · dois lugares parecidos têm mesa', guestId: 'lindqvist', actBy: '2027-06-10T12:00',
     title: 'Mesa no Da Adolfo na sexta',
     reason: 'Lotado; em lista de espera. Dois lugares parecidos têm mesa.' },
 ];
@@ -228,7 +230,7 @@ export const hartleyProfile = {
   channel: 'E-mail',
   facts: [
     { label: 'Prefere', value: 'Experiências tranquilas e íntimas', source: 'Pedido do hóspede' },
-    { label: 'Orçamento do barco', value: 'Até €1.000', source: 'Pedido do hóspede' },
+    { label: 'Preferência para o barco', value: 'Até €1.000', source: 'Pedido do hóspede' },
   ] as ProfileFact[],
 };
 
@@ -281,7 +283,7 @@ export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; le
     P('status', { text: 'Your airport transfer and Saturday dinner are arranged, and we will be in touch about your spa treatment.' }),
     P('intro', { text: 'The private sunset cruise you asked about is not available on Sunday. We would be glad to offer one of these instead:' }),
     ...(lead === 'B' ? [optB, optA] : [optA, optB]),
-    P('close', { text: 'Simply let us know which you would prefer.' }),
+    P('close', { text: 'Please let us know which you would prefer.' }),
     P('signature', { text: 'Warm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' }),
   ];
 }
@@ -329,8 +331,8 @@ export const plan: PlanItem[] = [
   ] },
   { id: 'spa', title: 'Tratamento no spa', waitingOn: 'Aguardando Thermae Spa', branches: [
     { when: 'Agora', then: 'Cobrando a cada 3 h o tratamento que eles pediram.' },
-    { when: 'O spa confirma', then: 'A Aurelia registra e a confirmação aparece em “A Aurelia está cuidando”. Nada para você fazer.' },
-    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e chama você com as alternativas que verificou. Trocar o tratamento ou o lugar muda a experiência, então só com a sua decisão.' },
+    { when: 'O spa confirma', then: 'A Aurelia registra e a confirmação aparece em “Com a Aurelia”. Nada para você fazer.' },
+    { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e chama você com as alternativas que verificou. Trocar tratamento ou lugar só com a sua decisão.' },
   ] },
   { id: 'hold', title: 'Pré-reserva da opção B', waitingOn: 'Aguardando o operador', branches: [
     { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00. Se o operador aceitar, é só margem: a mensagem e os prazos acima não mudam.' },
@@ -338,4 +340,34 @@ export const plan: PlanItem[] = [
     { when: 'A autorização chega depois de a pré-reserva vencer', then: 'A autorização não garante mais a vaga. A Aurelia revalida disponibilidade e valor antes de reservar; se a B não estiver mais disponível nas condições autorizadas, volta para você.' },
     { when: 'Sempre', then: 'A Aurelia nunca confirma nem paga a B sem a autorização por escrito do hóspede.' },
   ] },
+];
+
+// ─── Follow-up as structured work (Moment 3) ────────────────────────────────
+/** What Aurelia is carrying after the send: one line per workstream. Detail = the plan item with the same id. */
+export const workstreams: {
+  id: string; title: string; status: string; expires?: string; next: string; nextAt: string;
+  back: { at: string; type: 'send' | 'decide'; why?: string };
+}[] = [
+  { id: 'reply', title: 'Resposta dos Hartley', status: 'Aguardando hóspede', next: 'Acompanhar a resposta', nextAt: 'contínuo',
+    back: { at: 'Quando responderem', type: 'send', why: 'ou qua 18:00, se não responderem' } },
+  { id: 'spa', title: 'Tratamento no spa', status: 'Aguardando fornecedor', next: 'Cobrar o spa', nextAt: 'a cada 3 h',
+    back: { at: 'qua 12:00', type: 'decide', why: 'se o spa não confirmar' } },
+  { id: 'hold', title: 'Pré-reserva da opção B', status: 'Pré-reservado', expires: 'vence qui 18:00', next: 'Pedir extensão até sex 12:00', nextAt: 'qua 10:00',
+    back: { at: 'Só se a B ficar indisponível', type: 'decide' } },
+];
+
+/** The four conditions that bring the case back to Sofia. Always visible. */
+export const returns: { trigger: string; at: string; type: 'send' | 'decide'; then: string }[] = [
+  { trigger: 'Os Hartley escolhem', at: 'quando responderem', type: 'send', then: 'A Aurelia revalida, reserva e prepara a confirmação. Se escolherem a B sem autorizar o valor, prepara o pedido de autorização.' },
+  { trigger: 'Sem resposta', at: 'qua 18:00', type: 'send', then: 'A Aurelia prepara um lembrete curto.' },
+  { trigger: 'O spa não confirma', at: 'qua 12:00', type: 'decide', then: 'A Aurelia traz alternativas verificadas. Trocar tratamento ou lugar é decisão sua.' },
+  { trigger: 'Recusam as duas, a opção não está mais disponível ou não respondem', at: 'qui 12:00', type: 'decide', then: 'O caso volta para a sua fila, com alternativas já verificadas.' },
+];
+
+/** What Aurelia never does on this case, whatever happens. */
+export const limits = [
+  'Enviar qualquer coisa ao hóspede sem você',
+  'Reservar a B sem autorização por escrito',
+  'Trocar o spa ou o tratamento sozinha',
+  'Usar verba do hotel (desconto ou cortesia)',
 ];

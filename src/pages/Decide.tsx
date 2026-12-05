@@ -7,10 +7,10 @@ const rows: [string, string, string, string, string][] = [
   ['O que precisa de mim hoje?', 'Simplicidade e interação', 'Respondido ao abrir: as decisões do dia, em ordem', 'Alertas ordenados, mas misturados ao calendário de 40 estadias', 'Respondido em prosa, na ordem certa; mais lento de escanear'],
   ['Comparar opções e regras', 'Julgamento e trade-offs', 'Opções lado a lado, com a mesma estrutura e a regra que cada uma aciona', 'As opções ficam dentro de um dia do roteiro; pouco espaço para comparar', 'Regras em frases; fácil perder qual opção exige o quê'],
   ['Orientar a IA', 'Colaboração humano-IA', 'Controles definidos: o fato, a abordagem, o tom, a edição. Previsível, menos livre', 'Editando o perfil; o efeito aparece nos dias da estadia', 'O melhor: uma frase faz tudo (“começa pela B, menciona o aniversário”)'],
-  ['Contexto da estadia inteira', '', 'Fraco: uma linha por serviço', 'O melhor', 'Médio'],
+  ['Contexto da estadia inteira', '', 'Parcial: painel com estadia, serviços e histórico, sem a visão por dia', 'O melhor', 'Médio'],
   ['Pedidos ligados entre dias', '', 'Fraco: a fila fatia o hóspede em itens separados', 'O melhor: um fato atualiza vários dias', 'Bom, se a Aurelia fizer a ligação'],
   ['Casos sem opções prontas', '', 'Fraco: pressupõe alternativas já preparadas', 'Médio', 'O melhor: pede ida e volta'],
-  ['Depois do envio', '', 'O item sai; ficam o pendente, o que a Aurelia faz e quando volta para você', 'Plano espalhado pelos dias', 'Resposta na conversa; some na rolagem'],
+  ['Depois do envio', '', 'O item sai; ficam as frentes que a Aurelia acompanha e as 4 situações em que volta para você', 'Plano espalhado pelos dias', 'Resposta na conversa; some na rolagem'],
   ['Risco visual', 'Craft visual', 'Pode parecer uma caixa de entrada de SaaS', 'Grades de calendário ficam carregadas', 'Chat puxa para um produto de IA genérico'],
 ];
 
@@ -48,16 +48,16 @@ export default function Decide() {
           <h2 className={s.h3}>Por que A</h2>
           <ul className={s.list}>
             <li>Neste cenário, escolhi a decisão como unidade principal de trabalho. O briefing descreve supervisão por exceção: a Aurelia opera, a concierge acompanha cerca de 40 hóspedes e intervém quando precisa. É uma hipótese de produto, não uma regra: com outro volume ou outro tipo de pedido, a escolha muda (ao lado).</li>
-            <li>O recurso escasso é a atenção, não a informação. A primeira tela precisa responder “o que precisa de mim hoje?” sem leitura.</li>
+            <li>O recurso escasso é a atenção da Sofia. A primeira tela precisa responder “o que precisa de mim hoje?” sem leitura.</li>
             <li>O contexto que muda este caso, o aniversário, não está em sistema nenhum: está na memória da Sofia. Nenhum dos três conceitos o mostraria. A fila põe o lugar de dizê-lo dentro da decisão, onde o efeito aparece na hora.</li>
           </ul>
         </div>
         <div>
           <h2 className={s.h3}>Do que abro mão</h2>
           <ul className={s.list}>
-            <li><b>Contexto da estadia</b> (o forte do B): a decisão mostra uma linha por serviço e o pedido original. Ajuda, mas não substitui ver os dias.</li>
+            <li><b>Contexto da estadia</b> (o forte do B): a ficha do caso mostra estadia, serviços, perfil e histórico num painel. Ajuda, mas não substitui ver os dias.</li>
             <li><b>Orientar com naturalidade</b> (o forte do C): controles e campos são mais lentos que uma frase, em troca de previsibilidade.</li>
-            <li><b>Hóspedes sem problema somem</b>: “A Aurelia está cuidando” mantém o resto do hotel a um clique, não à vista.</li>
+            <li><b>Hóspedes sem problema somem</b>: “Com a Aurelia” mantém o resto do hotel a um clique, não à vista.</li>
           </ul>
         </div>
         <div>

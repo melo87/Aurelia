@@ -1,6 +1,6 @@
-// Functional icons for the refinement directions (A/B comparison). 16px, 1.5 stroke, linear.
+// Functional icons. Sizes 12 (12 px text), 14 (13 px text), 16 (alerts, nav); stroke 1.25 / 1.5 px, not scaled.
 // Each icon carries meaning, never decoration: state, constraint, actor or consequence.
-type Name = 'clock' | 'lock' | 'check' | 'x' | 'send' | 'pencil' | 'spark' | 'shield' | 'chevron' | 'eyeOff' | 'user' | 'mail' | 'hourglass' | 'undo' | 'alert';
+type Name = 'clock' | 'lock' | 'check' | 'x' | 'send' | 'pencil' | 'spark' | 'shield' | 'chevron' | 'eyeOff' | 'user' | 'mail' | 'hourglass' | 'undo' | 'alert' | 'inbox' | 'dots' | 'doc' | 'bed' | 'flag' | 'side';
 
 const P: Record<Name, string> = {
   clock: 'M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM8 4.5V8l2.5 1.5',
@@ -18,14 +18,21 @@ const P: Record<Name, string> = {
   hourglass: 'M4 1.5h8M4 14.5h8M4.5 1.5c0 3 3.5 4 3.5 6.5S4.5 11.5 4.5 14.5M11.5 1.5c0 3-3.5 4-3.5 6.5s3.5 3.5 3.5 6.5',
   undo: 'M5 3.5 2 6.5l3 3M2 6.5h7.5a4 4 0 0 1 0 8H7',
   alert: 'M8 1.5l6.5 12h-13L8 1.5ZM8 6v3.5M8 11.5v.5',
+  inbox: 'M2 9.5 4 3h8l2 6.5V13H2V9.5ZM2 9.5h3.5l1 1.5h3l1-1.5H14',
+  dots: 'M4 8h.01M8 8h.01M12 8h.01',
+  doc: 'M4 1.5h5.5L12.5 4.5v10h-8.5zM9.5 1.5v3h3M6 8h4.5M6 10.5h4.5',
+  bed: 'M1.5 4v9M1.5 10.5h13V13M1.5 8h13v2.5M4.5 8V6.5h3.5V8',
+  flag: 'M3.5 14.5v-12M3.5 2.5h9l-2 3 2 3h-9',
+  side: 'M2 2.5h12v11H2zM6 2.5v11',
 };
 
 export function Icon({ name, size = 16, className, label }: { name: Name; size?: number; className?: string; label?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={size <= 12 ? 1.25 : 1.5}
       strokeLinecap="round" strokeLinejoin="round" className={className} role={label ? 'img' : undefined}
       aria-label={label} aria-hidden={label ? undefined : true} style={{ flex: 'none' }}>
-      <path d={P[name]} />
+      {/* Stroke in screen pixels, not scaled with the icon: 12 and 14/16 px icons share one line weight. */}
+      <path d={P[name]} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
