@@ -1,0 +1,91 @@
+/* Laboratório · proposta de tokens, escopada em .lab. Nada aqui muda o produto nem o case study:
+   as variáveis só valem dentro da página /laboratorio.
+
+   Base: tema oficial do shadcn/ui com base color "Stone" (valores do próprio shadcn, neutro quente).
+   Customizações mantidas, cada uma com motivo funcional ou de identidade:
+   - primary forest: marca e a ação que só a concierge faz (enviar).
+   - ai íris: tudo o que a Aurelia faz ou diz.
+   - warning e success: estados operacionais (prazo < 3 h, concluído).
+   - destructive mais escuro que o oficial: o badge de segurança precisa de 6:1 sobre a tinta clara.
+   - input com 3:1: a borda de um campo precisa ser percebida (WCAG 1.4.11).
+   Removido: os tokens *-muted viram mistura de 10% da cor, como o shadcn faz com bg-destructive/10. */
+.lab {
+  --radius: 0.625rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.147 0.004 49.25);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.147 0.004 49.25);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.147 0.004 49.25);
+  --secondary: oklch(0.97 0.001 106.424);
+  --secondary-foreground: oklch(0.216 0.006 56.043);
+  --muted: oklch(0.97 0.001 106.424);
+  --muted-foreground: oklch(0.553 0.013 58.071);
+  --accent: oklch(0.97 0.001 106.424);
+  --accent-foreground: oklch(0.216 0.006 56.043);
+  --border: oklch(0.923 0.003 48.717);
+  --input: oklch(0.67 0.012 56.259);
+  --ring: oklch(0.709 0.01 56.259);
+
+  --primary: oklch(0.335 0.054 168.5);
+  --primary-foreground: oklch(0.985 0.001 106.423);
+
+  --destructive: oklch(0.505 0.19 27.5);
+  --warning: oklch(0.52 0.12 66);
+  --warning-foreground: oklch(1 0 0);
+  --success: oklch(0.52 0.12 155);
+  --ai: oklch(0.47 0.17 287);
+  --ai-foreground: oklch(1 0 0);
+
+  /* derivados, não tokens novos */
+  --destructive-muted: color-mix(in srgb, var(--destructive) 8%, var(--background));
+  --warning-muted: color-mix(in srgb, var(--warning) 10%, var(--background));
+  --success-muted: color-mix(in srgb, var(--success) 10%, var(--background));
+  --ai-muted: color-mix(in srgb, var(--ai) 8%, var(--background));
+
+  /* Camada de anotação da defesa: nunca aparece no produto, então não pode parecer interface. */
+  --annotation: oklch(0.216 0.006 56.043);
+  --annotation-foreground: oklch(0.985 0.001 106.423);
+
+  --ease-out-lab: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.lab .lab-dim {
+  transition: opacity 320ms var(--ease-out-lab), filter 320ms var(--ease-out-lab);
+}
+.lab [data-dim="true"] {
+  opacity: 0.28;
+  filter: saturate(0.2);
+}
+.lab .lab-focus {
+  transition: box-shadow 320ms var(--ease-out-lab);
+}
+.lab [data-focus="true"] {
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--annotation);
+}
+.lab .lab-note {
+  transition: opacity 260ms var(--ease-out-lab), transform 260ms var(--ease-out-lab);
+}
+.lab .lab-note[data-show="false"] {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+.lab .lab-mark {
+  background-color: color-mix(in oklch, var(--ai) 12%, transparent);
+  box-shadow: inset 0 -1.5px 0 color-mix(in oklch, var(--ai) 55%, transparent);
+  border-radius: 2px;
+  animation: lab-mark-in 600ms var(--ease-out-lab);
+}
+@keyframes lab-mark-in {
+  from { background-color: color-mix(in oklch, var(--ai) 35%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab .lab-dim, .lab .lab-focus, .lab .lab-note { transition: none; }
+  .lab .lab-mark { animation: none; }
+}
