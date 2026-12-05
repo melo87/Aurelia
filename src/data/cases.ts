@@ -47,6 +47,7 @@ export interface CaseRecord {
   context?: Prop[];
   limits?: string[];       // limits of autonomy: what Aurelia does not do on this case
   request?: Request;
+  requestId?: string;      // the guest request this case came from; cases of the same request share it (one e-mail, many services)
   messages?: Message[];    // recorded communication, oldest first (live messages are added by the model)
   recommendation?: string; // Aurelia's recommendation, when a decision is open
   activity: Activity[];    // newest first
@@ -64,6 +65,10 @@ export const OKAFOR_DRAFTS: Record<OkaforOption, string> = {
   move: 'Dear Mr and Mrs Okafor,\n\nWe are pleased to offer you a late check-out at 15:00 today. A half-day rate of €190 applies; we will arrange it as soon as you reply to accept it.\n\nWarm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen',
   keep: 'Dear Mr and Mrs Okafor,\n\nThank you for your message. Check-out remains at 11:00 today, as your room is needed for an arriving guest. We will gladly keep your luggage, and you are welcome to the lounge until your transfer.\n\nWarm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen',
 };
+
+// James Hartley's e-mail of seg 16:02 asked for four services: transfer, Saturday dinner, spa and the boat. One request,
+// four cases. The text lives on the boat's case (where the exception is); the others point to it.
+export const HARTLEY_REQUEST = 'hartley-email-seg-1602';
 
 // ─── Exceptions: the six that need a human ──────────────────────────────────
 const X = (id: string) => exceptions.find((e) => e.id === id) as Exception;
@@ -116,7 +121,7 @@ const exceptionCases: CaseRecord[] = [
     ],
   }),
   fromException(X('x-hartley-boat'), {
-    id: 'hartley', workspace: 'hartley', service: 'Barco ao pôr do sol · dom', whenLabel: 'Passeio',
+    id: 'hartley', workspace: 'hartley', service: 'Barco ao pôr do sol · dom', whenLabel: 'Passeio', requestId: HARTLEY_REQUEST,
     request: { at: 'seg 16:02', from: 'James Hartley', channel: 'e-mail', lang: 'en', text: guestRequest },
     limits: hartleyLimits,
     context: [
@@ -177,7 +182,7 @@ const exceptionCases: CaseRecord[] = [
 const W = (guestId: string) => waitingOnSuppliers.find((w) => w.guestId === guestId)!;
 const supplierCases: CaseRecord[] = [
   { id: 'hartley-spa', guestId: 'hartley', title: 'Tratamento no spa', kind: 'Spa', summary: 'Pedido ao Thermae Spa · cobrando a cada 3 h',
-    base: 'waiting', waitingOn: 'Thermae Spa', nextStep: W('hartley').step, service: 'Spa · data a definir', whenLabel: 'Agendamento',
+    base: 'waiting', waitingOn: 'Thermae Spa', nextStep: W('hartley').step, service: 'Spa · data a definir', whenLabel: 'Agendamento', requestId: HARTLEY_REQUEST,
     keywords: ['spa', 'massagem', 'tratamento', 'bem-estar', 'Thermae'],
     depends: [{ label: 'Faz parte da estadia com o barco de domingo', caseId: 'hartley' }],
     activity: [{ at: W('hartley').since, who: 'aurelia', text: 'Pediu o tratamento ao Thermae Spa' }] },
@@ -255,12 +260,16 @@ const doneCases: CaseRecord[] = handledOvernight.map((l, i) => {
     experience: at ? { label: title, at } : undefined,
     keywords: KIND_WORDS[kind] ?? [],
     depends: l.guestId === 'hartley' ? [{ label: 'Faz parte da estadia com o barco de domingo', caseId: 'hartley' }] : undefined,
+    // The transfer and the Saturday dinner were asked in the same e-mail as the boat and the spa.
+    requestId: l.guestId === 'hartley' ? HARTLEY_REQUEST : undefined,
     activity: [{ at: l.at, who: 'aurelia', text: l.text }],
   };
 });
 
 export const cases: CaseRecord[] = [...exceptionCases, ...supplierCases, ...doneCases];
 export const caseById = (id: string) => cases.find((c) => c.id === id);
+// The original request of a case: its own, or the one of the request it came from. Absent when nothing was recorded.
+export const requestOf = (c: CaseRecord): Request | undefined => c.request ?? (c.requestId ? cases.find((x) => x.requestId === c.requestId && x.request)?.request : undefined);
 export const casesOfGuest = (guestId: string) => cases.filter((c) => c.guestId === guestId);
 export const roomOf = (c: CaseRecord) => guestById(c.guestId).room;
 
