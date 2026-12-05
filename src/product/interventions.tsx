@@ -216,27 +216,27 @@ const hh = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '
 
 // A conflict of times on one resource: who occupies it until when, the preparation it needs, and when the next one
 // arrives. Built for the room of the Okafor; any case with the same shape (a table, a car, a guide) can pass its own.
-export function TimeConflict({ resource, from = 10, to = 17, holder, until, prep, prepLabel, next, nextAt, nextMoved }: {
+export function TimeConflict({ resource, from = 10, to = 17, holder, until, prep, prepLabel, next, nextAt, nextMoved, proposed }: {
   resource: string; from?: number; to?: number; holder: string; until: number; prep: number; prepLabel: string;
-  next: string; nextAt: number; nextMoved?: string;
+  next: string; nextAt: number; nextMoved?: string; proposed?: boolean; // proposed: a scenario, not the confirmed situation
 }) {
   const x = (h: number) => `${((h - from) / (to - from)) * 100}%`;
   const ready = until + prep;
   const clash = !nextMoved && ready > nextAt;
   return (
-    <figure className="grid gap-2" aria-label={`${resource}: ${holder} até ${hh(until)}, pronto ${hh(ready)}, ${next} ${nextMoved ?? hh(nextAt)}${clash ? ': conflito' : ''}`}>
+    <figure className="grid gap-2" aria-label={`${proposed ? 'Cenário proposto, não confirmado. ' : ''}${resource}: ${holder} até ${hh(until)}, pronto ${hh(ready)}, ${next} ${nextMoved ?? hh(nextAt)}${clash ? ': conflito' : ''}`}>
       <div className="relative h-14 rounded-md border bg-muted/30">
         {Array.from({ length: to - from + 1 }, (_, i) => (
           <span key={i} aria-hidden className="absolute inset-y-0 border-l border-border/70" style={{ left: x(from + i) }}>
             <span className="tabular-nums absolute -bottom-5 -translate-x-1/2 text-xs text-muted-foreground">{from + i}h</span>
           </span>
         ))}
-        <span aria-hidden className="absolute top-2 flex h-4 items-center rounded-sm bg-foreground/80 px-1.5 text-xs leading-none text-background" style={{ left: 0, width: x(until) }}>{holder}</span>
+        <span aria-hidden className={cn('absolute top-2 flex h-4 items-center rounded-sm px-1.5 text-xs leading-none', proposed ? 'border border-dashed border-foreground/60 bg-background text-foreground' : 'bg-foreground/80 text-background')} style={{ left: 0, width: x(until) }}>{holder}</span>
         <span aria-hidden className={cn('absolute top-2 h-4 rounded-sm border border-dashed', clash ? 'border-warning bg-warning-muted' : 'border-foreground/40 bg-background')} style={{ left: x(until), width: `calc(${x(ready)} - ${x(until)})` }} />
         {!nextMoved && <span aria-hidden className="absolute top-7 -translate-x-1/2" style={{ left: x(nextAt) }}><span className={cn('block h-5 w-0.5', clash ? 'bg-warning' : 'bg-foreground')} /></span>}
       </div>
       <figcaption className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-foreground/80" />{holder} até {hh(until)}</span>
+        <span className="flex items-center gap-1.5"><span className={cn('h-2.5 w-4 rounded-sm', proposed ? 'border border-dashed border-foreground/60' : 'bg-foreground/80')} />{holder} até {hh(until)}{proposed && ' (proposto)'}</span>
         <span className="flex items-center gap-1.5"><span className={cn('h-2.5 w-4 rounded-sm border border-dashed', clash && 'border-warning bg-warning-muted')} />{prepLabel}</span>
         <span className={cn('flex items-center gap-1.5', clash && 'font-medium text-warning')}>
           <span className={cn('h-3 w-0.5', clash ? 'bg-warning' : 'bg-foreground')} />{nextMoved ? `${next} ${nextMoved}` : `${next} chega ${hh(nextAt)}${clash ? ` · pronto só às ${hh(ready)}` : ''}`}
@@ -253,18 +253,49 @@ export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void })
   const option = p?.option as OkaforOption | undefined;
   const locked = step !== 'open';
   const chosen = OPTIONS.find((o) => o.v === option);
+  // Three things never confused: choosing an alternative (a proposal), the reception confirming room 315 (operational)
+  // and the Okafor accepting €190 (financial). The confirmed situation changes only with the event that confirms it.
+  const reception = option === 'move' && ['ready', 'queued', 'sent', 'done'].includes(step);
+  const closed = step === 'done';
+  const proposal = chosen && !closed && option !== 'keep';
+  const guestPending = step === 'sent' ? null : false;
 
   return (
     <div className="grid gap-5">
-      <Block label="Problema identificado" aside={`Quarto 214, hoje${chosen ? ` · ${chosen.title.toLowerCase()}` : ' · como pedido'}`}>
-        <TimeConflict resource="Quarto 214" holder="Okafor" until={chosen ? chosen.checkout : 15} prep={1.5} prepLabel="Preparo, 90 min"
-          next="Chiara Bianchi" nextAt={14.5} nextMoved={option === 'move' ? 'vai para o 315' : undefined} />
+      <Block label="Problema identificado" aside={closed && chosen ? 'Quarto 214, hoje · confirmado' : 'Quarto 214, hoje · como pedido'}>
+        <TimeConflict resource="Quarto 214" holder={closed ? 'Okafor' : 'Okafor, pedido'} until={closed && chosen ? chosen.checkout : 15} prep={1.5} prepLabel="Preparo, 90 min"
+          next="Chiara Bianchi" nextAt={14.5} nextMoved={reception ? 'no 315 · confirmado pela recepção' : undefined} />
       </Block>
 
       <Block label="Alternativas" aside="Você escolhe; os Okafor aceitam">
         <Alternatives label="Como responder" options={OPTIONS} value={option} disabled={locked} onChange={(v) => progress('okafor', { option: v })} />
         {locked && step !== 'done' && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" aria-hidden />Escolha registrada: {step === 'reception' ? 'a recepção já foi acionada' : 'a mensagem já foi preparada a partir dela'}.</span>}
+        {!locked && option && <Button variant="link" size="sm" className="h-auto w-fit p-0 text-xs" onClick={() => progress('okafor', { option: undefined })}><Undo2 />Limpar escolha</Button>}
       </Block>
+
+      {proposal && (
+        <Block label="Cenário proposto" aside={<Badge variant="outline" className="border-dashed font-normal"><Hourglass />Proposta · não confirmada</Badge>}>
+          <div className="grid gap-4 rounded-lg border border-dashed p-3">
+            <TimeConflict proposed resource="Quarto 214" holder="Okafor" until={chosen.checkout} prep={1.5} prepLabel="Preparo, 90 min"
+              next="Chiara Bianchi" nextAt={14.5} nextMoved={option === 'move' ? (reception ? 'no 315 · confirmado pela recepção' : 'iria para o 315 · proposto') : undefined} />
+            <ul className="grid gap-2" aria-label="Condições da proposta">
+              {option === 'move' && (
+                <Check3 ok={reception ? true : step === 'reception' ? null : false}
+                  meta={reception ? 'Confirmado pela recepção · dado simulado' : step === 'reception' ? 'Pedido à recepção · pendente' : 'Pendente · ainda não pedido'}>
+                  Recepção confirma o 315 para a Chiara Bianchi
+                </Check3>
+              )}
+              <Check3 ok={guestPending}
+                meta={step === 'sent' ? 'Oferta enviada · aguardando o aceite' : option === 'move' ? 'Pendente · condição financeira, independente da recepção' : 'Pendente · depende da resposta dos Okafor'}>
+                {option === 'move' ? 'Okafor aceitam a meia diária de €190' : 'Okafor aceitam a saída às 12:30'}
+              </Check3>
+            </ul>
+          </div>
+        </Block>
+      )}
+      {chosen && !closed && option === 'keep' && (
+        <Block label="Cenário proposto"><p className="text-sm text-muted-foreground">Nenhuma mudança no quarto: a saída às 11:00 é a já confirmada e a Chiara Bianchi chega ao 214 às 14:30.</p></Block>
+      )}
 
       {step !== 'done' && (
         <Block label="Próxima ação">
@@ -283,8 +314,8 @@ export function OkaforIntervention({ onTab }: { onTab: (t: DetailTab) => void })
           {step === 'sent' && (
             <>
               <EmptyState kind="waiting" title="Aguardando os Okafor">A Aurelia acompanha a resposta.</EmptyState>
-              <Simulate onClick={() => progress('okafor', { step: 'done', event: { who: 'aurelia', text: option === 'move' ? 'Registrou o aceite e avisou a governança' : 'Avisou a governança: saída 12:30', result: 'Concluído' } })}
-                note="Dado simulado: a resposta dos Okafor é inventada para mostrar o fechamento do caso.">Simular resposta dos Okafor: aceitam</Simulate>
+              <Simulate onClick={() => progress('okafor', { step: 'done', event: { who: 'aurelia', text: option === 'move' ? 'Registrou o aceite da meia diária (€190) e avisou a governança' : 'Avisou a governança: saída 12:30', result: 'Concluído' } })}
+                note="Dado simulado: a resposta dos Okafor é inventada para mostrar o fechamento do caso.">{option === 'move' ? 'Simular resposta dos Okafor: aceitam os €190' : 'Simular resposta dos Okafor: aceitam'}</Simulate>
             </>
           )}
         </Block>

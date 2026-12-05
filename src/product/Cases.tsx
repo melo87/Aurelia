@@ -49,7 +49,7 @@ export function ViewSwitch({ view }: { view: Perspective }) {
 }
 
 export function CasesFrame({ view, children }: { view: Perspective; children: ReactNode }) {
-  const { today, next, all } = useCases();
+  const { today, next, all, now } = useCases();
   const { scope, inScope } = useScope();
   const n = all.filter(inScope).length;
   return (
@@ -61,15 +61,23 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
           <h1 className="text-2xl font-semibold tracking-tight">{scope.label}</h1>
           <ViewSwitch view={view} />
         </div>
+        {/* Two kinds of number, never mixed: the shift's indicators are global (every case, whatever the scope), and the
+            count of the selected scope is local. Each says which one it is. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <ShiftSynthesis />
-          <span className="font-medium text-foreground">{needsYou(today.length)}</span>
-          {next?.actBy && (
-            <span className={cn('flex items-center gap-1', isUrgent(next.actBy) && 'font-medium text-warning')}>
-              <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy)}
-            </span>
-          )}
-          <span>{scope.id === 'todos' ? `${guests.length} hóspedes no hotel ou chegando` : `${n} ${n === 1 ? 'caso' : 'casos'} neste escopo`}</span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Indicadores do turno, todos os casos">
+            <span>No turno:</span>
+            <span className="font-medium text-foreground">{needsYou(today.length)}</span>
+            {next?.actBy && (
+              <span className={cn('flex items-center gap-1', isUrgent(next.actBy, now) && 'font-medium text-warning')}>
+                <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy, now)}
+              </span>
+            )}
+          </span>
+          <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
+          <span data-scope-count={n}>{scope.id === 'todos'
+            ? `${n} casos no total · ${guests.length} hóspedes no hotel ou chegando`
+            : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
         </div>
       </header>
       <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">

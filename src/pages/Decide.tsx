@@ -1,8 +1,8 @@
 // Decidir: the deliberate choice as one slide (the argument, what it costs, where another concept would be the
-// default), then the Anatomia da Aurelia: what the three concepts became after the choice, and the way into
+// default), then the Anatomia da Aurelia: how the exploration defined the case-centred architecture, and the way into
 // the product. Each argument is made once.
 import { Link } from 'react-router';
-import { ArrowRight, CalendarRange, Columns3, Inbox, ScrollText, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarRange, Inbox, ScrollText, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -23,14 +23,6 @@ const COLUMNS: { id: Perspective; icon: LucideIcon; name: string; isDefault?: bo
   { id: 'inbox', icon: Inbox, name: 'A · Fila', isDefault: true },
   { id: 'timeline', icon: CalendarRange, name: 'B · Dossiê' },
   { id: 'briefing', icon: ScrollText, name: 'C · Briefing' },
-];
-
-// What each concept became. Read with the Anatomia, which draws the same thing.
-const BECAME: { from: string; icon: LucideIcon; to: string; role: string; ai?: boolean }[] = [
-  { from: 'A', icon: Inbox, to: 'Inbox', role: 'padrão' },
-  { from: 'B', icon: CalendarRange, to: 'Timeline', role: 'complementar' },
-  { from: 'Novo', icon: Columns3, to: 'Kanban', role: 'por estado' },
-  { from: 'C', icon: Sparkles, to: 'Síntese da Aurelia', role: 'em qualquer perspectiva', ai: true },
 ];
 
 export default function Decide() {
@@ -78,7 +70,7 @@ export default function Decide() {
               </Table>
             </div>
             <figcaption className="text-sm text-pretty text-muted-foreground">
-              Adequação por contexto, não pontuação: onde outro conceito é mais adequado, ele seria o padrão. Um quarto conceito, radar de prazos, ficou sem desenho. Hipótese não testada com concierges.
+              Adequação por contexto, não pontuação: onde outro conceito é mais adequado, ele seria o padrão. Hipótese não testada com concierges.
             </figcaption>
           </figure>
         </div>
@@ -87,16 +79,9 @@ export default function Decide() {
       {/* After the choice: the architecture, drawn once */}
       <section aria-labelledby="anatomia" className="grid gap-8">
         <div className="grid gap-4">
-          <Lead id="anatomia" kicker="Anatomia da Aurelia" title="Os três conceitos tornaram-se visualizações do mesmo caso" />
-          <ul aria-label="O que cada conceito virou" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {BECAME.map((b) => (
-              <li key={b.to} className="flex items-center gap-1.5">
-                <b.icon className={cn('size-4', b.ai ? 'text-ai' : 'text-primary')} aria-hidden />
-                <span className="font-medium">{b.to}</span>
-                <span className="text-muted-foreground">{b.from === 'Novo' ? 'novo, sem arrastar' : `de ${b.from}, ${b.role}`}</span>
-              </li>
-            ))}
-          </ul>
+          <Lead id="anatomia" kicker="Anatomia da Aurelia" title="A exploração definiu a arquitetura centrada em casos.">
+            A fila originou a Inbox, o dossiê contribuiu para a Timeline e o briefing tornou-se a Síntese transversal. O Kanban surgiu do modelo compartilhado de estados.
+          </Lead>
         </div>
         <Anatomy after={<Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>} />
       </section>

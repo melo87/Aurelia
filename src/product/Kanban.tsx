@@ -76,7 +76,7 @@ function Card({ c, selected, moved, onOpen }: { c: LiveCase; selected: boolean; 
   const g = guestById(c.guestId);
   const compact = c.state === 'done';
   const special = c.queuedLeft !== null || (c.state === 'needs-you' && c.status !== 'Precisa de você');
-  const note = c.state === 'waiting' && c.waitingOn ? `Aguarda ${c.waitingOn}${c.owner === 'sofia' ? ' · com você' : ''}` : c.state === 'with-aurelia' ? c.nextStep : null;
+  const note = c.state === 'waiting' && c.waitingOn ? `Aguarda ${c.waitingOn}${c.owner === 'sofia' ? ' · com você' : ''}${c.paused ? ' · Aurelia pausada' : ''}` : c.state === 'with-aurelia' ? c.nextStep : null;
   return (
     <li className={cn('relative grid min-w-0 gap-2 rounded-lg border bg-card p-3 shadow-xs transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-sm',
       selected && 'border-ring ring-[3px] ring-ring/20',
