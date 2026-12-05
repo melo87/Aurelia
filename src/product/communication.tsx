@@ -1,0 +1,137 @@
+// Communication of a case: one model for every case (data/cases.ts → Message), one set of pieces.
+// A case's messages are grouped into conversations, one per counterpart: the guest first, then suppliers and staff.
+// Each conversation ends in exactly one state: a composer (replying is available and authorised), waiting for a
+// reply, an approach still to define, or nothing recorded. Only the concierge sends to guests.
+import type { ReactNode } from 'react';
+import { ArrowRight, FlaskConical, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { guestById } from '../data/scenario';
+import type { Channel, Message } from '../data/cases';
+import { AureliaAvatar, Who } from './shared';
+import type { LiveCase } from './model';
+
+const CHANNEL: Record<Channel, { label: string; icon: typeof Mail }> = {
+  'e-mail': { label: 'E-mail', icon: Mail },
+  app: { label: 'App do hotel', icon: MessageSquare },
+  'formulário': { label: 'Formulário', icon: Inbox },
+  interno: { label: 'Interno', icon: Users },
+};
+const name = (who: string) => (who === 'sofia' ? 'Você' : who === 'aurelia' ? 'Aurelia' : who);
+
+/* ─── One message: who, to whom, when, by which channel, and in what state ─── */
+export function MessageItem({ m }: { m: Message }) {
+  const out = m.direction === 'out';
+  return (
+    <li className="grid grid-cols-[20px_1fr] gap-2.5">
+      <Who who={m.from} size="sm" />
+      <div className="grid min-w-0 gap-1">
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+          <b className="font-medium text-foreground">{name(m.from)}</b>
+          <span>para {m.to === 'Sofia Marchetti' ? 'você' : m.to}</span>
+          <span className="tabular-nums">· {m.at}</span>
+          {out && <Badge variant="outline" className="h-4 px-1 py-0 font-normal">{m.from === 'sofia' ? 'Enviada por você' : 'Enviada pela Aurelia'}</Badge>}
+          {m.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}
+        </span>
+        <div lang={m.lang} className={cn('rounded-md px-3 py-2 text-sm leading-relaxed whitespace-pre-line', out ? 'border bg-background' : 'bg-muted')}>
+          {m.subject && <p className="font-medium">{m.subject}</p>}
+          {m.text}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/* ─── The states a conversation can end in, besides a composer ─── */
+export function ConversationState({ kind, children }: { kind: 'waiting' | 'approach' | 'none'; children: ReactNode }) {
+  const Icon = kind === 'waiting' ? Hourglass : kind === 'approach' ? ArrowRight : Inbox;
+  return (
+    <p className={cn('flex items-start gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground', kind === 'none' ? 'border border-dashed' : 'bg-muted/50')}>
+      <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden /><span>{children}</span>
+    </p>
+  );
+}
+
+/* ─── A reply in preparation: the same frame for every case and channel ─── */
+export function Composer({ to, channel, state, children, footer, lang }: {
+  to: string; channel: Channel; state: 'draft' | 'sent'; children: ReactNode; footer?: ReactNode; lang?: string;
+}) {
+  const C = CHANNEL[channel];
+  return (
+    <div className="overflow-hidden rounded-lg border bg-card" aria-label={`Resposta para ${to}`}>
+      <div className="flex items-center gap-2 border-b px-4 py-2.5 text-sm">
+        <C.icon className="size-4 text-muted-foreground" aria-hidden />Para {to}<span className="text-muted-foreground">· {C.label.toLowerCase()}</span>
+        {state === 'draft' && <Badge variant="ai" className="ml-auto font-normal"><AureliaAvatar size="xs" className="-ml-1" />Rascunho da Aurelia</Badge>}
+      </div>
+      <div lang={lang} className="px-4 py-3 text-sm leading-relaxed whitespace-pre-line">{children}</div>
+      {lang === 'en' && <div className="flex items-center gap-1.5 border-t px-4 py-2 text-xs text-muted-foreground"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</div>}
+      {footer && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-muted/30 px-4 py-2.5">{footer}</div>}
+    </div>
+  );
+}
+
+function Conversation({ title, channel, guest, messages, end }: { title: string; channel?: Channel; guest?: boolean; messages: Message[]; end: ReactNode }) {
+  const C = channel ? CHANNEL[channel] : null;
+  return (
+    <section className="grid gap-3" aria-label={`Conversa com ${title}`}>
+      <h3 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        {C ? <C.icon className="size-3.5" aria-hidden /> : <MessageSquare className="size-3.5" aria-hidden />}
+        <span className="text-foreground">{title}</span>{guest ? '· hóspede' : '· fornecedor ou equipe'}{C && <span>· {C.label}</span>}
+      </h3>
+      {messages.length > 0 && <ol className="grid gap-3">{messages.map((m, i) => <MessageItem key={i} m={m} />)}</ol>}
+      {end}
+    </section>
+  );
+}
+
+// Who the conversation is with: the party that is neither Sofia nor Aurelia.
+const counterpart = (m: Message) => (m.direction === 'out' ? m.to : m.from);
+const waitingSince = (msgs: Message[]) => { const last = msgs.at(-1); return last?.direction === 'out' ? last.at : null; };
+
+export function CommunicationView({ c, composer, guestEnd, goIntervention }: {
+  c: LiveCase;
+  composer?: ReactNode;     // the case's own reply, when replying is available and authorised
+  guestEnd?: ReactNode;     // the case's own state of the guest conversation, when it has one (a block, a rule)
+  goIntervention?: () => void;
+}) {
+  const g = guestById(c.guestId);
+  const surname = g.name.split(' ').at(-1)!;
+  const isGuest = (who: string) => who === c.request?.from || who.includes(surname);
+  const all: Message[] = [
+    ...(c.request && c.request.channel !== 'formulário' ? [{ at: c.request.at, channel: c.request.channel, from: c.request.from, to: 'o hotel', direction: 'in' as const, text: c.request.text, lang: c.request.lang }] : []),
+    ...c.messages,
+  ];
+  const guestMsgs = all.filter((m) => isGuest(counterpart(m)));
+  const others = new Map<string, Message[]>();
+  all.filter((m) => !isGuest(counterpart(m))).forEach((m) => others.set(counterpart(m), [...(others.get(counterpart(m)) ?? []), m]));
+  // A supplier asked by Aurelia, with no message recorded here: the request is in the activity, the content is not.
+  const askedAt = c.state === 'waiting' && c.waitingOn && !isGuest(c.waitingOn) && !others.has(c.waitingOn)
+    ? c.log.find((a) => a.who === 'aurelia')?.at : undefined;
+
+  const guestSince = waitingSince(guestMsgs);
+  const guestEndNode = composer ?? guestEnd ?? (
+    guestSince && c.state === 'waiting'
+      ? <ConversationState kind="waiting">Aguardando resposta desde {guestSince}</ConversationState>
+      : c.state === 'needs-you' && !c.workspace
+        ? <ConversationState kind="approach">A resposta depende da decisão em {goIntervention ? <Button variant="link" className="h-auto p-0" onClick={goIntervention}>Intervenção</Button> : 'Intervenção'}. Envio não simulado nesta demonstração.</ConversationState>
+        : guestMsgs.length === 0 ? <ConversationState kind="none">Nenhuma mensagem registrada com o hóspede</ConversationState> : null
+  );
+
+  return (
+    <div className="grid gap-6">
+      <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} end={guestEndNode} />
+      {[...others].map(([who, msgs]) => {
+        const since = waitingSince(msgs);
+        return (
+          <Conversation key={who} title={who} channel={msgs[0].channel} messages={msgs}
+            end={since && c.state !== 'done' ? <ConversationState kind="waiting">Sem resposta desde {since}</ConversationState> : null} />
+        );
+      })}
+      {askedAt && (
+        <Conversation title={c.waitingOn!} messages={[]}
+          end={<ConversationState kind="waiting">A Aurelia fez o pedido em {askedAt}. Aguardando resposta; o conteúdo da troca não é simulado.</ConversationState>} />
+      )}
+    </div>
+  );
+}

@@ -116,7 +116,7 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
                           <Badge variant="secondary" className="size-5 rounded-sm p-0 font-semibold">{o.id}</Badge>{o.isPrivate ? 'Privativo' : 'Compartilhado'}
                           {o.id === 'B' && <Badge variant="ai" className="font-normal" title="Sugestão da Aurelia para a mensagem: apresentar a B primeiro. Quem escolhe o passeio é o hóspede."><AureliaAvatar size="xs" className="-ml-1" />Apresentar primeiro na mensagem</Badge>}
                         </span>
-                        <span className="tabular text-xl font-semibold tracking-tight text-foreground">{eur(o.priceEur)}</span>
+                        <span className="tabular-nums text-xl font-semibold tracking-tight text-foreground">{eur(o.priceEur)}</span>
                       </span>
                     </TableHead>
                   ))}
@@ -166,7 +166,7 @@ export function CaseView({ unrecognized, onSubmitNote, onDiscardNote, setText }:
                     <p className="text-sm text-muted-foreground">“{noteText}”</p>
                     <Popover>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-7 w-fit gap-1.5 px-2 text-xs font-normal"><Lock className="size-3" />O que não muda<Badge variant="secondary" className="tabular h-4 px-1">{recommendation.doesNotChange.length}</Badge></Button>
+                        <Button variant="outline" size="sm" className="h-7 w-fit gap-1.5 px-2 text-xs font-normal"><Lock className="size-3" />O que não muda<Badge variant="secondary" className="tabular-nums h-4 px-1">{recommendation.doesNotChange.length}</Badge></Button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-80 text-sm">
                         <ul className="grid gap-1.5">{recommendation.doesNotChange.map((d) => <li key={d} className="flex items-start gap-2"><Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />{d}</li>)}</ul>

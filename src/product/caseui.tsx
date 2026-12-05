@@ -2,7 +2,7 @@
 // so a case reads the same in a table row, a card, a timeline marker, a search result and the details panel.
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
-import { CheckCircle2, CircleDot, Clock, Hourglass, ShieldAlert, Sparkles } from 'lucide-react';
+import { CheckCircle2, CircleDot, Clock, Hourglass, Layers, ShieldAlert, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { guestById } from '../data/scenario';
@@ -23,13 +23,35 @@ export function StateBadge({ c, short }: { c: LiveCase; short?: boolean }) {
 
 export function KindBadge({ c }: { c: LiveCase }) {
   return c.safety
-    ? <Badge variant="destructive"><ShieldAlert />Segurança</Badge>
+    ? <SafetyBadge />
     : <Badge variant="outline" className="font-normal">{c.kind}</Badge>;
+}
+
+// Segurança: o único tipo com cor. Badge do shadcn com a tinta da cor de estado, como os demais estados.
+export function SafetyBadge() {
+  return <Badge variant="destructive" className="border-destructive/20 bg-destructive-muted text-destructive"><ShieldAlert />Segurança</Badge>;
 }
 
 // In dense lists the nature is a plain property; only safety, which changes the order, gets a badge.
 export function KindLabel({ c }: { c: LiveCase }) {
-  return c.safety ? <KindBadge c={c} /> : <span className="text-sm text-muted-foreground">{c.kind}</span>;
+  return c.safety ? <KindBadge c={c} /> : <span className="text-muted-foreground">{c.kind}</span>;
+}
+
+// Quem está com o caso e, quando não é o óbvio "precisa de você", em que estado: nome como valor, estado como
+// propriedade secundária, com o ícone e a cor do estado (DESIGN.md §2).
+export function OwnerState({ c, showState = true }: { c: LiveCase; showState?: boolean }) {
+  const queued = c.queuedLeft !== null;
+  const Icon = queued ? Hourglass : STATE_ICON[c.state];
+  const tone = c.state === 'needs-you' ? 'text-warning' : c.state === 'with-aurelia' ? 'text-ai' : c.state === 'done' ? 'text-success' : 'text-muted-foreground';
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {c.owner === 'sofia' ? <SofiaAvatar size="md" /> : <AureliaAvatar size="md" />}
+      <span className="grid min-w-0 leading-tight">
+        <span>{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>
+        {showState && <span className={cn("flex min-w-0 items-start gap-1 text-xs [&>svg]:mt-0.5", tone)}><Icon className="size-3 shrink-0" aria-hidden /><span>{c.status}</span></span>}
+      </span>
+    </span>
+  );
 }
 
 export function Owner({ c, label }: { c: LiveCase; label?: boolean }) {
@@ -44,32 +66,35 @@ export function Owner({ c, label }: { c: LiveCase; label?: boolean }) {
 }
 
 // The deadline to act, never confused with the date of the experience.
-export function Due({ c, align = 'end' }: { c: LiveCase; align?: 'start' | 'end' }) {
+// actOnly: numa coluna "Agir até", sem ação dela a célula fica com travessão; a data da experiência mora na
+// Timeline e nos Detalhes do caso, nunca na mesma coluna que o prazo.
+export function Due({ c, align = 'end', actOnly }: { c: LiveCase; align?: 'start' | 'end'; actOnly?: boolean }) {
   const box = cn('grid leading-tight', align === 'end' ? 'justify-items-end text-right' : 'justify-items-start');
   if (c.state === 'needs-you' && c.actBy) {
     const urgent = isUrgent(c.actBy);
     const today = c.actBy.slice(0, 10) === '2027-06-08';
     return (
       <span className={box}>
-        <span className="tabular font-medium">{today ? hhmm(c.actBy) : dayTime(c.actBy)}</span>
+        <span className="tabular-nums font-medium">{today ? hhmm(c.actBy) : dayTime(c.actBy)}</span>
         <span className={cn('flex items-center gap-1 text-xs', urgent ? 'font-medium text-warning' : 'text-muted-foreground')}>
           {urgent && <Clock className="size-3" aria-hidden />}{urgent && <span className="sr-only">Urgente: </span>}{relDue(c.actBy)}
         </span>
       </span>
     );
   }
-  if (c.experience) return <span className={box}><span className="tabular text-muted-foreground">{dayTime(c.experience.at)}</span><span className="text-xs text-muted-foreground">experiência</span></span>;
+  if (actOnly) return <span className="text-muted-foreground/60" title="Nenhuma ação sua">—<span className="sr-only">Nenhuma ação sua</span></span>;
+  if (c.experience) return <span className={box}><span className="tabular-nums text-muted-foreground">{dayTime(c.experience.at)}</span><span className="text-xs text-muted-foreground">experiência</span></span>;
   return <span className="text-xs text-muted-foreground">sem data</span>;
 }
 
-export function GuestLine({ guestId, size = 'md', room = true }: { guestId: string; size?: 'sm' | 'md'; room?: boolean }) {
+export function GuestLine({ guestId, size = 'lg', room = true, wrap }: { guestId: string; size?: 'sm' | 'md' | 'lg'; room?: boolean; wrap?: boolean }) {
   const g = guestById(guestId);
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <span className="flex min-w-0 items-center gap-2.5">
       <GuestAvatar name={g.name} size={size} />
       <span className="grid min-w-0 leading-tight">
-        <span className="truncate text-sm text-foreground">{g.name}</span>
-        {room && <span className="flex items-center gap-1.5 text-xs text-muted-foreground">{placeOf(guestId)}{g.vip && <Badge variant="outline" className="py-0">VIP</Badge>}</span>}
+        <span className={cn('text-foreground', !wrap && 'truncate')} title={g.name}>{g.name}</span>
+        {room && <span className="flex items-center gap-1.5 text-xs text-muted-foreground">{placeOf(guestId)}{g.vip && <><span aria-hidden>·</span>VIP</>}</span>}
       </span>
     </span>
   );
@@ -99,3 +124,21 @@ export function useCaseSheet() {
 
 // A case title that opens the details: the one control of a row or card, its hit area covering the container.
 export const hitArea = 'text-left font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:rounded-[inherit] focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50';
+
+// Escopo: qual conjunto de casos ela acompanha (sidebar). A visualização (Inbox, Timeline, Kanban) é como ela vê
+// esse conjunto. É só um filtro sobre o mesmo modelo, guardado no endereço (?escopo=), nunca uma página à parte.
+export type ScopeId = 'todos' | 'precisa' | 'aurelia' | 'aguardando' | 'concluidos';
+export const SCOPES: { id: ScopeId; label: string; icon: typeof CircleDot; state: CaseState | null; tone: string }[] = [
+  { id: 'todos', label: 'Todos os casos', icon: Layers, state: null, tone: 'text-muted-foreground' },
+  { id: 'precisa', label: 'Precisa de você', icon: CircleDot, state: 'needs-you', tone: 'text-warning' },
+  { id: 'aurelia', label: 'Com a Aurelia', icon: Sparkles, state: 'with-aurelia', tone: 'text-ai' },
+  { id: 'aguardando', label: 'Aguardando', icon: Hourglass, state: 'waiting', tone: 'text-muted-foreground' },
+  { id: 'concluidos', label: 'Concluídos', icon: CheckCircle2, state: 'done', tone: 'text-success' },
+];
+export const scopeHref = (path: string, id: ScopeId) => (id === 'todos' ? path : `${path}?escopo=${id}`);
+export function useScope() {
+  const [params] = useSearchParams();
+  const scope = SCOPES.find((x) => x.id === params.get('escopo')) ?? SCOPES[0];
+  const inScope = useCallback((c: LiveCase) => !scope.state || c.state === scope.state, [scope]);
+  return { scope, inScope };
+}

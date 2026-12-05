@@ -1,8 +1,9 @@
 // The shared pattern for a case's details. One model, one set of components, two compositions:
 // · CaseSheet — a contextual panel over whichever view she came from (Inbox, Timeline, Kanban, search).
 // · CasePage / Hartley's workspace — the same pieces with room to work, when an intervention needs more space.
-// Always visible: nature, state, owner, the deadline to act and the experience date, and Aurelia's reading of the
-// case. On demand, in tabs: Contexto, Atividades, Intervenção, Comunicação.
+// Always visible, in fixed positions: type and state, title, guest and stay, then four properties (deadline to act,
+// the requested date under its own name, owner, external dependency) and Aurelia's reading in parts.
+// On demand, in tabs: Contexto (shared groups), Atividades (actor, event, time, result), Intervenção, Comunicação.
 import { useEffect, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, FlaskConical, Link2, Lock, Maximize2, X } from 'lucide-react';
@@ -12,51 +13,80 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import { anniversaryFact, budgetCapEur, guestById, limits as hartleyLimits } from '../data/scenario';
+import { guestById } from '../data/scenario';
+import type { Prop as PropData, PropGroup } from '../data/cases';
 import { PATHS, PERSPECTIVES, useSession } from '../session';
-import { AureliaAvatar, GuestAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, eur, isUrgent, relDue } from './shared';
+import { AureliaAvatar, GuestAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
 import { KindBadge, STATE_ICON, StateBadge, useCaseSheet, type DetailTab } from './caseui';
-import { HartleyBrief, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention } from './interventions';
+import { Block, EmptyState, HartleyBrief, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention, Outcome } from './interventions';
+import { CommunicationView } from './communication';
 
 export const pathOf = (c: { id: string }) => (c.id === 'hartley' ? PATHS.case : `/aurelia/casos/${c.id}`);
 const dayMonth = (d: string) => { const x = new Date(d + 'T12:00'); return `${WEEKDAYS[x.getDay()]} ${x.getDate()} jun`; };
 
 /* ─── What stays visible ────────────────────────────────────────────────────── */
-function Fact({ label, children, tone }: { label: string; children: ReactNode; tone?: 'warning' }) {
+function Fact({ label, children, tone, empty }: { label: string; children: ReactNode; tone?: 'warning'; empty?: boolean }) {
   return (
-    <div className="grid min-w-0 gap-0.5">
+    <div className="grid min-w-0 content-start gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn('text-sm leading-snug', tone === 'warning' && 'font-medium text-warning')}>{children}</dd>
+      <dd className={cn('text-sm leading-snug', empty ? 'text-muted-foreground' : 'font-medium', tone === 'warning' && 'text-warning')}>{children}</dd>
     </div>
   );
 }
 
+// The external party or event the case depends on. Never the owner: who holds the case is its own property.
+function dependencyOf(c: LiveCase): string | null {
+  if (c.state === 'waiting' && c.waitingOn) return `Resposta de ${c.waitingOn}`;
+  if (c.expires && c.state !== 'done') return `${c.expires.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires.label} vence ${dayTime(c.expires.at)}`;
+  return c.depends?.find((d) => !d.caseId)?.label ?? null;
+}
+
+// Four properties, always in the same place and order, in every case and state. An empty one says so with a dash.
+// A closed case keeps the positions and says what they mean once it is closed: when, and who closed it.
 export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) {
-  const open = c.state === 'needs-you' && c.actBy;
-  const hold = c.expires && c.state !== 'done';
+  const act = c.state === 'needs-you' && c.actBy;
+  const dep = dependencyOf(c);
   return (
-    <dl className={cn('grid gap-4 rounded-lg border px-4 py-3', hold ? 'grid-cols-4' : 'grid-cols-3', className)}>
-      {open
-        ? <Fact label="Agir até" tone={isUrgent(c.actBy!) ? 'warning' : undefined}><span className="grid"><span className="tabular">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!)}</span></span></Fact>
-        : <Fact label={c.state === 'done' ? 'Concluído' : 'Volta para você'}>{c.state === 'done' ? (c.log[0]?.at ?? '—') : (c.returnsWhen ?? '—')}</Fact>}
-      <Fact label="Experiência">{c.experience ? <span className="tabular">{dayTime(c.experience.at)}</span> : 'Sem data'}</Fact>
-      <Fact label={c.waitingOn && c.state === 'waiting' ? 'Aguarda' : c.state === 'done' ? 'Fechado por' : 'Responsável'}>
-        {c.waitingOn && c.state === 'waiting'
-          ? <span>{c.waitingOn}{c.owner === 'sofia' && <span className="text-muted-foreground"> · com você</span>}</span>
-          : <span className="flex items-center gap-1.5">{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>}
-      </Fact>
-      {hold && <Fact label={c.expires!.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires!.label}><span className="flex items-center gap-1"><Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /><span className="tabular">vence {dayTime(c.expires!.at)}</span></span></Fact>}
+    <dl className={cn('grid grid-cols-4 gap-4 rounded-lg border px-4 py-3', className)}>
+      {c.state === 'done'
+        ? <Fact label="Concluído em"><span className="tabular-nums">{c.log[0]?.at ?? '—'}</span></Fact>
+        : act
+        ? <Fact label="Agir até" tone={isUrgent(c.actBy!) ? 'warning' : undefined}><span className="grid"><span className="tabular-nums">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!)}</span></span></Fact>
+        : <Fact label="Agir até" empty>—<span className="block text-xs">Nenhuma ação sua</span></Fact>}
+      {c.experience
+        ? <Fact label={c.whenLabel ?? 'Data solicitada'}><span className="tabular-nums">{dayTime(c.experience.at)}</span></Fact>
+        : <Fact label={c.whenLabel ?? 'Data solicitada'} empty>—</Fact>}
+      <Fact label={c.state === 'done' ? 'Fechado por' : 'Responsável'}><span className="flex items-center gap-1.5">{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span></Fact>
+      {dep
+        ? <Fact label="Dependência"><span className="flex items-start gap-1">{c.expires && c.state !== 'done' && c.state !== 'waiting' && <Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}{dep}</span></Fact>
+        : <Fact label="Dependência" empty>—</Fact>}
     </dl>
   );
 }
 
-// Aurelia's reading of the case, computed from its data and the session. It adds; it never replaces the facts.
+// Aurelia's reading of the case, in parts. A short case gets one sentence; an open decision separates the diagnosis
+// from the recommendation, then what Aurelia does next and when a person must step in.
 export function Synthesis({ c }: { c: LiveCase }) {
+  const { situation, recommendation, next, human } = c.brief;
+  const rows = [
+    next && ['Próximo passo da Aurelia', next],
+    human && [c.state === 'needs-you' ? 'Decisão humana' : 'Volta para você', human],
+  ].filter(Boolean) as [string, string][];
   return (
-    <p className="flex items-start gap-2 rounded-lg bg-ai-muted/60 px-3 py-2.5 text-sm leading-snug" aria-label="Síntese da Aurelia">
-      <AureliaAvatar size="sm" className="mt-px" /><span>{c.synthesis}</span>
-    </p>
+    <section className="grid gap-2 rounded-lg border border-ai/15 bg-ai-muted px-3 py-2.5 text-sm leading-snug" aria-label="Síntese da Aurelia">
+      <p className="flex items-start gap-2"><AureliaAvatar size="sm" className="mt-px" /><span><span className="sr-only">Situação: </span>{situation}</span></p>
+      {(recommendation || rows.length > 0) && (
+        <dl className="grid gap-1.5 pl-7">
+          {recommendation && (
+            <div className="grid gap-0.5 rounded-md border border-ai/15 bg-background/70 px-2.5 py-1.5">
+              <dt className="text-xs font-medium text-ai">Recomendação</dt><dd>{recommendation}</dd>
+            </div>
+          )}
+          {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[148px_1fr] gap-2"><dt className="text-xs leading-5 text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      )}
+    </section>
   );
 }
 
@@ -64,11 +94,12 @@ export function CaseTitle({ c, as: H = 'h2', className, title }: { c: LiveCase; 
   const g = guestById(c.guestId);
   return (
     <div className={cn('grid gap-2', className)}>
-      <span className="flex flex-wrap items-center gap-2"><KindBadge c={c} /><StateBadge c={c} />{c.owner === 'sofia' && c.state !== 'needs-you' && c.state !== 'done' && <Badge variant="outline" className="font-normal"><SofiaAvatar size="xs" className="-ml-1" />Com você</Badge>}</span>
+      <span className="flex flex-wrap items-center gap-2"><KindBadge c={c} /><StateBadge c={c} /></span>
       <H className={cn('font-semibold tracking-tight', H === 'h1' ? 'text-2xl' : 'text-xl')}>{title ?? c.title}</H>
       <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <GuestAvatar name={g.name} size="sm" /><span className="font-medium text-foreground">{g.name}</span>
-        <span aria-hidden>·</span><span>{g.room ? `Quarto ${g.room}` : `Chega ${dayMonth(g.arrival)}`}</span>
+        {g.room && <><span aria-hidden>·</span><span>Quarto {g.room}</span></>}
+        <span aria-hidden>·</span><span className="tabular-nums">{dayMonth(g.arrival)} → {dayMonth(g.departure)}</span>
         {g.vip && <Badge variant="outline">VIP</Badge>}
       </span>
     </div>
@@ -76,48 +107,82 @@ export function CaseTitle({ c, as: H = 'h2', className, title }: { c: LiveCase; 
 }
 
 /* ─── On demand ─────────────────────────────────────────────────────────────── */
-function Prop({ label, children, simulated }: { label: string; children: ReactNode; simulated?: boolean }) {
+const NATURE = { preferencia: 'preferência', hipotese: 'previsão' } as const;
+function Prop({ p }: { p: PropData }) {
   return (
-    <div className="grid grid-cols-[96px_1fr] items-baseline gap-3 py-1.5 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0">{children}{simulated && <Badge variant="outline" className="ml-1.5 h-4 gap-1 px-1 py-0 align-middle font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}</dd>
+    <div className="grid grid-cols-[112px_1fr] items-baseline gap-3 py-1.5 text-sm">
+      <dt className="text-muted-foreground">{p.label}</dt>
+      <dd className="grid min-w-0 gap-0.5">
+        <span className="flex flex-wrap items-center gap-1.5">{p.value}
+          {p.nature && p.nature !== 'fato' && <Badge variant="outline" className="h-4 px-1 py-0 font-normal">{NATURE[p.nature]}</Badge>}
+          {p.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}
+        </span>
+        {p.source && <span className="text-xs text-muted-foreground">Fonte: {p.source}</span>}
+      </dd>
     </div>
   );
 }
 
+const GROUPS: { id: PropGroup; label: string }[] = [
+  { id: 'hospede', label: 'Contexto do hóspede' }, { id: 'servico', label: 'Informações do serviço' }, { id: 'politica', label: 'Restrições e políticas' },
+];
+
+// Context in shared groups, in the same order in every case. A group appears only when the case has something for it.
 export function ContextSection({ c }: { c: LiveCase }) {
-  const { s } = useSession();
   const { all } = useCases();
   const { open } = useCaseSheet();
   const g = guestById(c.guestId);
   const nights = Math.round((new Date(g.departure).getTime() - new Date(g.arrival).getTime()) / 864e5);
   const related = all.filter((x) => x.guestId === c.guestId && x.id !== c.id);
-  const limits = c.id === 'hartley' ? hartleyLimits : c.limits;
-  const isH = c.id === 'hartley';
+  const deps = c.depends?.filter((d) => !d.caseId || !related.some((r) => r.id === d.caseId)) ?? [];
+  const props = c.context ?? [];
+  const limits = c.limits ?? [];
   return (
-    <div className="grid gap-4">
-      <dl className="grid divide-y">
-        {c.service && <Prop label="Serviço">{c.service}</Prop>}
-        {isH && <>
-          <Prop label="Prefere">Tranquilo e íntimo <span className="text-muted-foreground">· pedido</span></Prop>
-          <Prop label="Barco até">{eur(budgetCapEur)} <span className="text-muted-foreground">· preferência, não limite</span></Prop>
-          {s.note && <Prop label="Aniversário"><span className="inline-flex flex-wrap items-center gap-1.5">{anniversaryFact.value}<Badge variant="outline" className="h-5 gap-1 px-1.5 font-normal"><SofiaAvatar size="xs" className="-ml-0.5" />Você</Badge><span className="text-xs text-muted-foreground">{s.profile ? 'salvo no perfil' : 'só neste caso'}</span></span></Prop>}
-          <Prop label="Histórico">2ª estadia <span className="text-muted-foreground">· jun 2024 · e-mail, em inglês</span></Prop>
-        </>}
-        {c.context?.map((p) => <Prop key={p.label} label={p.label} simulated={p.simulated}>{p.value}{p.source && <span className="text-muted-foreground"> · {p.source}</span>}</Prop>)}
-        <Prop label="Estadia">{dayMonth(g.arrival)} → {dayMonth(g.departure)} <span className="text-muted-foreground">· {nights} noites · {g.room ? `quarto ${g.room}` : 'quarto a atribuir'}</span></Prop>
-        {c.expires && c.state === 'done' && <Prop label="Fornecedor"><span className="flex items-center gap-1.5"><Lock className="size-3.5 text-muted-foreground" aria-hidden />{c.expires.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires.label} vence {dayTime(c.expires.at)}</span></Prop>}
-      </dl>
-
-      {(c.depends?.length || related.length > 0) && (
-        <section className="grid gap-1.5" aria-label="Ligações">
-          <h3 className="text-xs font-medium text-muted-foreground">Ligações</h3>
+    <div className="grid gap-5">
+      {c.request && (
+        <Block label="Solicitação original" aside={`${c.request.from} · ${c.request.channel} · ${c.request.at}`}>
+          <blockquote lang={c.request.lang} className="border-l-2 pl-3 text-sm leading-relaxed">{c.request.text}</blockquote>
+        </Block>
+      )}
+      {GROUPS.map(({ id, label }) => {
+        const items = props.filter((p) => p.group === id);
+        if (id !== 'hospede' && !items.length && !(id === 'politica' && limits.length) && !(id === 'servico' && c.service)) return null;
+        return (
+          <Block key={id} label={label}>
+            <dl className="grid divide-y">
+              {id === 'hospede' && <Prop p={{ label: 'Estadia', value: `${dayMonth(g.arrival)} → ${dayMonth(g.departure)} · ${nights} noites · ${g.room ? `quarto ${g.room}` : 'quarto a atribuir'}${g.vip ? ' · VIP' : ''}`, group: 'hospede' }} />}
+              {id === 'servico' && c.service && <Prop p={{ label: 'Serviço', value: c.service, group: 'servico' }} />}
+              {items.map((p) => <Prop key={p.label} p={p} />)}
+            </dl>
+            {id === 'politica' && limits.length > 0 && (
+              <Accordion type="single" collapsible className="rounded-lg border px-3">
+                <AccordionItem value="limits" className="border-b-0">
+                  <AccordionTrigger className="py-2.5 text-sm hover:no-underline">
+                    <span className="flex items-center gap-2"><Lock className="size-3.5 text-muted-foreground" aria-hidden />Limites de autonomia da Aurelia<Badge variant="secondary" className="tabular-nums h-5 px-1.5">{limits.length}</Badge></span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <ul className="grid gap-1.5">{limits.map((l) => <li key={l} className="flex items-start gap-2 text-sm"><Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />{l}</li>)}</ul>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            )}
+          </Block>
+        );
+      })}
+      {deps.length > 0 && (
+        <Block label="Dependências">
           <ul className="grid gap-1">
-            {c.depends?.filter((d) => !d.caseId || !related.some((r) => r.id === d.caseId)).map((d) => (
+            {deps.map((d) => (
               <li key={d.label} className="flex items-center gap-2 text-sm"><Link2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                 {d.caseId ? <Button variant="link" className="h-auto p-0" onClick={() => open(d.caseId!)}>{d.label}</Button> : d.label}
               </li>
             ))}
+          </ul>
+        </Block>
+      )}
+      {related.length > 0 && (
+        <Block label="Casos relacionados" aside="Mesmo hóspede">
+          <ul className="grid gap-1">
             {related.map((r) => {
               const I = STATE_ICON[r.state];
               return (
@@ -130,59 +195,46 @@ export function ContextSection({ c }: { c: LiveCase }) {
               );
             })}
           </ul>
-        </section>
-      )}
-
-      {limits && limits.length > 0 && (
-        <Accordion type="single" collapsible className="rounded-lg border px-3">
-          <AccordionItem value="limits" className="border-b-0">
-            <AccordionTrigger className="py-2.5 text-sm hover:no-underline">
-              <span className="flex items-center gap-2"><Lock className="size-3.5 text-muted-foreground" aria-hidden />A Aurelia nunca, neste caso<Badge variant="secondary" className="tabular h-5 px-1.5">{limits.length}</Badge></span>
-            </AccordionTrigger>
-            <AccordionContent>
-              <ul className="grid gap-1.5">{limits.map((l) => <li key={l} className="flex items-start gap-2 text-sm"><Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />{l}</li>)}</ul>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+        </Block>
       )}
     </div>
   );
 }
 
+// History: actor, event, time and, when it matters, what it led to. Aurelia, the concierge and outside parties are
+// told apart by avatar and by role; simulated replies are marked.
 export function ActivitySection({ c }: { c: LiveCase }) {
+  const g = guestById(c.guestId);
+  const surname = g.name.split(' ').at(-1)!;
+  const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
+  if (!c.log.length) return <EmptyState kind="none" title="Nenhuma atividade registrada" />;
   return (
     <ol className="relative grid gap-3 before:absolute before:top-2 before:bottom-2 before:left-[9px] before:w-px before:bg-border" aria-label="Atividade do caso">
       {c.log.map((a, i) => (
-        <li key={i} className="relative grid grid-cols-[20px_1fr] gap-2.5 text-sm">
+        <li key={i} className="relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm">
           <span className="relative z-10 rounded-full bg-background"><Who who={a.who} size="sm" /></span>
-          <span className="grid leading-snug">
-            <span><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b> · {a.text}</span>
-            <span className="tabular text-xs text-muted-foreground">{a.at}</span>
+          <span className="grid min-w-0 leading-snug">
+            <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
+              {a.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}</span>
+            <span>{a.text}</span>
+            {a.result && <span className="text-xs text-muted-foreground">→ {a.result}</span>}
           </span>
+          <span className="tabular-nums text-xs leading-5 text-muted-foreground">{a.at}</span>
         </li>
       ))}
     </ol>
   );
 }
 
+// A case without a built intervention keeps the same structure: what the decision requires, or why nothing is needed.
 function NotBuilt({ c }: { c: LiveCase }) {
+  if (c.state === 'done') return <Block label="Resultado"><Outcome title="Concluído pela Aurelia">{c.summary}</Outcome></Block>;
+  if (c.state === 'waiting') return <EmptyState kind="waiting" title={`Aguardando ${c.waitingOn}`}>Nenhuma ação sua até haver resposta.</EmptyState>;
+  if (c.state === 'with-aurelia') return <EmptyState kind="no-action" title="Nenhuma ação sua agora">A Aurelia executa dentro do que o hóspede pediu.</EmptyState>;
   return (
-    <div className="grid gap-3">
-      {c.state === 'needs-you' && c.needs && (
-        <section className="grid gap-1.5 rounded-lg border p-4">
-          <h3 className="text-sm font-semibold">O que esta decisão exige</h3>
-          <p className="text-sm text-muted-foreground">{c.needs}</p>
-        </section>
-      )}
-      {c.state !== 'needs-you' && c.nextStep && (
-        <dl className="grid divide-y rounded-lg border px-4 py-1">
-          <Prop label="Próximo passo">{c.nextStep}</Prop>
-          {c.returnsWhen && <Prop label="Volta para você">{c.returnsWhen}</Prop>}
-        </dl>
-      )}
-      {c.state === 'done'
-        ? <p className="text-sm text-muted-foreground">Nada a fazer: a Aurelia fechou este pedido dentro do que o hóspede pediu</p>
-        : <p className="flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground"><Lock className="size-3.5 shrink-0" aria-hidden />Intervenção não desenvolvida nesta demonstração. Hartley, Nakamura e Okafor têm.</p>}
+    <div className="grid gap-5">
+      {c.needs && <Block label="Decisão necessária"><p className="text-sm">{c.needs}</p></Block>}
+      <EmptyState kind="not-simulated" title="Intervenção não simulada nesta demonstração">Hartley, Nakamura e Okafor têm o fluxo completo; este caso segue as mesmas regras de autorização.</EmptyState>
     </div>
   );
 }
@@ -195,10 +247,10 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
 }
 
 export function CommunicationSection({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) => void }) {
-  if (c.workspace === 'hartley') return <HartleyComms />;
-  if (c.workspace === 'nakamura') return <NakamuraComms />;
-  if (c.workspace === 'okafor') return <OkaforComms onTab={onTab} />;
-  return <p className="text-sm text-muted-foreground">Nenhuma mensagem registrada neste caso</p>;
+  if (c.workspace === 'hartley') return <HartleyComms c={c} />;
+  if (c.workspace === 'nakamura') return <NakamuraComms c={c} />;
+  if (c.workspace === 'okafor') return <OkaforComms c={c} onTab={onTab} />;
+  return <CommunicationView c={c} goIntervention={() => onTab('intervencao')} />;
 }
 
 const TABS: { v: DetailTab; label: string }[] = [
@@ -215,7 +267,7 @@ function DetailTabs({ c, tab, onTab, only, className }: { c: LiveCase; tab: Deta
       <TabsList variant="line" className="w-full justify-start border-b">
         {list.map((t) => (
           <TabsTrigger key={t.v} value={t.v} className="flex-none">
-            {t.label}{t.v === 'atividades' && <span className="tabular text-xs text-muted-foreground">{c.log.length}</span>}
+            {t.label}{t.v === 'atividades' && <span className="tabular-nums text-xs text-muted-foreground">{c.log.length}</span>}
           </TabsTrigger>
         ))}
       </TabsList>
@@ -259,7 +311,7 @@ export function CaseSheet() {
       <SheetContent side="right" showCloseButton={false} aria-describedby={undefined}
         // A peek, not a modal: the view stays visible and usable, and another row opens in the same panel.
         onInteractOutside={(e) => e.preventDefault()}
-        className="top-2 right-2 bottom-2 h-auto gap-0 rounded-xl border shadow-xl sm:max-w-[560px] w-[560px]">
+        className="top-2 right-2 bottom-2 h-auto gap-0 rounded-xl border shadow-lg sm:max-w-[560px] w-[560px]">
         {c && (
           <>
             <div className="flex items-start gap-3 px-6 pt-5 pb-4">

@@ -11,6 +11,7 @@ import Workspace, { CaseRoute, LegacyPrototype } from './product/Workspace';
 import { BriefingRedirect } from './product/redirects';
 import Sistema from './pages/Sistema';
 import Anatomia from './pages/Anatomia';
+import Laboratorio from './pages/Laboratorio';
 
 // Two environments. The case study (/, /explore, /decide, /fundamentos) explains and defends the work.
 // The product (/aurelia…) only works. They meet through "Abrir a Aurelia" and the moment links in Fundamentação.
@@ -34,6 +35,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/prototype" element={<LegacyPrototype />} />
           <Route path="/sistema" element={<Sistema />} />
           <Route path="/anatomia" element={<Anatomia />} />
+          {/* Laboratório de padrões para a revisão: fora da navegação, tokens escopados, não muda nada. */}
+          <Route path="/laboratorio" element={<Laboratorio />} />
         </Routes>
       </BrowserRouter>
     </SessionProvider>

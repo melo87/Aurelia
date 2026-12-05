@@ -1,9 +1,9 @@
-// The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar only navigates: "Casos" opens the view
-// she chose last (Inbox, Timeline or Kanban) and Recentes keeps the cases she opened, with their state. The shift is
+// The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar chooses the scope (which cases); the views
+// (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Clock, FlaskConical, FolderOpen, Presentation, ShieldAlert } from 'lucide-react';
+import { BookOpen, Clock, FlaskConical, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
   SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
@@ -24,10 +24,9 @@ import { guestById } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
-import { STATE_ICON } from './caseui';
+import { SCOPES, STATE_ICON, scopeHref, useScope } from './caseui';
 import { CaseSheet, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
-import { needsYou } from './Cases';
 
 // The case-study page she left from (SiteFrame records it), or the overview.
 const backToStudy = () => { try { return sessionStorage.getItem('aurelia.study') || '/'; } catch { return '/'; } };
@@ -52,7 +51,8 @@ export function AppShell({ view, caseId, children }: { view: View; caseId?: stri
 
 function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
   const { s } = useSession();
-  const { today, byId } = useCases();
+  const { all, inState, byId } = useCases();
+  const { scope } = useScope();
   const home = PERSPECTIVES[s.perspective].path;
   const inList = isPerspective(view);
   const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
@@ -76,14 +76,23 @@ function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
       </SidebarHeader>
 
       <SidebarContent>
+        {/* Escopos: qual conjunto de trabalho acompanhar. Abrem na visualização escolhida por último; as contagens
+            vêm do mesmo modelo que as views leem, então mudam com o que acontece na sessão. */}
         <SidebarGroup>
+          <SidebarGroupLabel>Casos</SidebarGroupLabel>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={inList} tooltip={`Casos · ${PERSPECTIVES[s.perspective].label}`}>
-                <Link to={home} aria-current={inList ? 'page' : undefined}><FolderOpen /><span>Casos</span></Link>
-              </SidebarMenuButton>
-              <SidebarMenuBadge className={cn('tabular', today.length > 0 && 'bg-warning-muted text-warning')} aria-label={needsYou(today.length)}>{today.length}</SidebarMenuBadge>
-            </SidebarMenuItem>
+            {SCOPES.map((x) => {
+              const n = x.state ? inState(x.state).length : all.length;
+              const active = inList && scope.id === x.id;
+              return (
+                <SidebarMenuItem key={x.id}>
+                  <SidebarMenuButton asChild isActive={active} tooltip={`${x.label} · ${n}`}>
+                    <Link to={scopeHref(home, x.id)} aria-current={active ? 'page' : undefined}><x.icon className={x.tone} /><span>{x.label}</span></Link>
+                  </SidebarMenuButton>
+                  <SidebarMenuBadge className={cn('tabular-nums', x.id === 'precisa' && n > 0 && 'bg-warning-muted text-warning')} aria-label={`${x.label}: ${n}`}>{n}</SidebarMenuBadge>
+                </SidebarMenuItem>
+              );
+            })}
           </SidebarMenu>
         </SidebarGroup>
 
@@ -119,8 +128,8 @@ function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
         {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="sm" tooltip="Voltar à apresentação" className="text-muted-foreground">
-              <Link to={backToStudy()}><Presentation /><span>Voltar à apresentação</span></Link>
+            <SidebarMenuButton asChild size="sm" tooltip="Racional do projeto" className="text-muted-foreground">
+              <Link to={backToStudy()}><BookOpen /><span>Racional do projeto</span></Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -171,7 +180,7 @@ function SiteHeader({ view, caseId }: { view: View; caseId?: string }) {
       <div className="ml-auto flex items-center gap-3">
         <SearchButton />
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-        <span className="tabular flex items-center gap-1.5 text-sm text-muted-foreground" title="Turno da manhã, 08:00–16:00"><Clock className="size-3.5" aria-hidden /> ter {CLOCK[s.clock]}</span>
+        <span className="tabular-nums flex items-center gap-1.5 text-sm text-muted-foreground" title="Turno da manhã, 08:00–16:00"><Clock className="size-3.5" aria-hidden /> ter {CLOCK[s.clock]}</span>
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
         <DemoControl />
       </div>

@@ -24,20 +24,25 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 import { useCases } from '../product/model';
 import { KeyFacts, Synthesis, CaseTitle } from '../product/CaseDetails';
-import { Due, KindBadge, Owner, StateBadge } from '../product/caseui';
+import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
+import { Note } from './case/Motion';
+import { EmptyState } from '../product/interventions';
+import { ConversationState } from '../product/communication';
+import { Term } from './case/Annotated';
 
 // Brand and state live in separate groups: forest is the brand and the primary action, never "done".
 const BRAND: [string, string, string][] = [
-  ['primary', 'Forest · marca, ação principal, seleção, foco', 'bg-primary'],
-  ['primary-foreground', 'Marfim · texto sobre forest', 'bg-primary-foreground'],
-  ['sidebar', 'Moldura marfim do app', 'bg-sidebar'],
+  ['primary', 'Forest · identidade e ação principal', 'bg-primary'],
+  ['primary-foreground', 'Texto sobre forest', 'bg-primary-foreground'],
+  ['annotation', 'Tinta das anotações de design (case study)', 'bg-annotation'],
 ];
+// Stone, the official shadcn base color, unchanged except for --input (3:1 contrast for form controls).
 const NEUTRAL: [string, string, string][] = [
-  ['foreground', 'Tinta · texto', 'bg-foreground'],
-  ['muted-foreground', 'Texto secundário · 6,4:1', 'bg-muted-foreground'],
-  ['muted', 'Superfície neutra, estado sem urgência', 'bg-muted'],
-  ['border', 'Divisores e contornos de cartão', 'bg-border'],
-  ['input', 'Contorno de controle · 3:1', 'bg-input'],
+  ['foreground', 'Stone 950 · texto', 'bg-foreground'],
+  ['muted-foreground', 'Stone 500 · texto secundário', 'bg-muted-foreground'],
+  ['muted', 'Stone 100 · superfícies, cabeçalhos, agrupamentos', 'bg-muted'],
+  ['border', 'Stone 200 · divisores e contornos', 'bg-border'],
+  ['input', 'Contorno de controle · ajustado a 3:1', 'bg-input'],
 ];
 const STATE: [string, string, string][] = [
   ['success', 'Feito ou confirmado · verde próprio, não o da marca', 'bg-success'],
@@ -90,7 +95,7 @@ export default function Sistema() {
             <Button variant="outline" asChild><Link to="/aurelia">Abrir a Aurelia</Link></Button>
           </header>
 
-          <Block title="Cor" note="Marca e estado são grupos separados. O verde-floresta é marca e ação principal, nunca sinônimo de sucesso. Cada cor de estado tem um sentido só, e nunca aparece sem ícone e palavra.">
+          <Block title="Cor" note="Neutros: base Stone do shadcn, sem alteração exceto o contorno de controles (3:1). Fora dela, só o forest (identidade e ação principal), a íris (Aurelia) e as cores de estado operacional. Superfícies de estado são a própria cor a 10%. Cor nunca aparece sem ícone e palavra.">
             <Swatches label="Marca" items={BRAND} />
             <Swatches label="Neutros" items={NEUTRAL} />
             <Swatches label="Estado" items={STATE} />
@@ -114,7 +119,7 @@ export default function Sistema() {
               <p className="text-sm font-semibold">Título de seção · 14/600</p>
               <p className="text-sm">Corpo e células de tabela · 14/400</p>
               <p className="text-xs text-muted-foreground">Meta, legendas e cabeçalhos de painel · 12/400–500</p>
-              <p className="tabular text-xl font-semibold">€1.400 · 18:00 · números tabulares</p>
+              <p className="tabular-nums text-xl font-semibold">€1.400 · 18:00 · números tabulares</p>
               <p className="text-4xl font-semibold tracking-tight">Título do case study · 36/600</p>
               <p className="text-lg text-muted-foreground">Abertura do case study · 18/400</p>
               <p className="flex items-center gap-2 font-semibold tracking-tight"><span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">A</span>Aurelia · marca</p>
@@ -160,7 +165,7 @@ export default function Sistema() {
               <span className="flex items-center gap-2 text-sm"><GuestAvatar name="James Hartley" size="md" />Hóspede</span>
             </Spec>
             <Spec label="Texto que veio da nota da Sofia, no rascunho da Aurelia">
-              <p className="text-[15px]">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-muted px-0.5">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
+              <p className="text-sm">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-muted px-0.5">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
             </Spec>
           </Block>
 
@@ -184,7 +189,7 @@ export default function Sistema() {
                 <FieldLabel key={v} htmlFor={`s-${v}`} className="cursor-pointer hover:bg-accent/50">
                   <Field orientation="horizontal" className="gap-3 !p-3">
                     <RadioGroupItem value={v} id={`s-${v}`} />
-                    <FieldContent className="gap-1"><FieldTitle className="w-full">{t}<span className="tabular ml-auto font-semibold">{p}</span></FieldTitle><FieldDescription className="text-xs">{d}</FieldDescription></FieldContent>
+                    <FieldContent className="gap-1"><FieldTitle className="w-full">{t}<span className="tabular-nums ml-auto font-semibold">{p}</span></FieldTitle><FieldDescription className="text-xs">{d}</FieldDescription></FieldContent>
                   </Field>
                 </FieldLabel>
               ))}
@@ -212,12 +217,12 @@ export default function Sistema() {
 
           <CasePatterns />
 
-          <Block title="Visualizações e linha do tempo" note="A troca de visualização é um ToggleGroup ao lado do título Casos, à esquerda, onde o painel de detalhes nunca a cobre; a seleção usa a cor da marca e leva junto o caso aberto. Na Timeline, o prazo para agir fica acima da estadia, a experiência sobre ela, e a antecedência entre os dois é tracejada.">
+          <Block title="Visualizações e linha do tempo" note="A troca de visualização é o ToggleGroup outline nativo, ao lado do título, à esquerda, onde o painel de detalhes nunca a cobre; leva junto o escopo e o caso aberto. Na Timeline, o prazo para agir fica acima da estadia, a experiência sobre ela, e a antecedência entre os dois é tracejada.">
             <Spec label="Troca de visualização">
               <ToggleGroup type="single" variant="outline" size="sm" defaultValue="inbox" aria-label="Visualização">
                 {[['inbox', List, 'Inbox'], ['timeline', CalendarRange, 'Timeline'], ['kanban', Columns3, 'Kanban']].map(([v, I, l]) => {
                   const Icon = I as typeof Inbox;
-                  return <ToggleGroupItem key={v as string} value={v as string} className="gap-1.5 px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"><Icon />{l as string}</ToggleGroupItem>;
+                  return <ToggleGroupItem key={v as string} value={v as string} className="gap-1.5 px-3"><Icon />{l as string}</ToggleGroupItem>;
                 })}
               </ToggleGroup>
             </Spec>
@@ -232,6 +237,17 @@ export default function Sistema() {
             <Accordion type="single" collapsible className="max-w-xl rounded-lg border px-4">
               <AccordionItem value="a"><AccordionTrigger>A Aurelia nunca, neste caso</AccordionTrigger><AccordionContent className="text-muted-foreground">Accordion: o que é estável e consultável (limites, histórico) fica recolhido; o que decide fica aberto.</AccordionContent></AccordionItem>
             </Accordion>
+          </Block>
+
+          <Block title="Navegação lateral" note="A lateral escolhe o conjunto de trabalho; a visualização escolhe como vê-lo. Os escopos são filtros sobre o mesmo modelo de casos, com contagens da sessão. Sidebar nativo do shadcn.">
+            <ScopeList />
+          </Block>
+
+          <Block title="Camada de explicação (case study)" note="Anotações de design usam a tinta --annotation e texto em parágrafo; a interface aparece em recortes reais. Uma região por vez, perto do elemento. Termos técnicos em inglês só como legenda de um argumento em português.">
+            <Spec label="Anotação e termo">
+              <Note kicker="Prazo para agir">Ter 18:00. A pré-reserva vence qui 18:00.</Note>
+              <Term>Exception-based management</Term>
+            </Spec>
           </Block>
 
           <Block title="Padrões de composição" note="Composições recorrentes. Usam só os componentes acima.">
@@ -265,12 +281,28 @@ export default function Sistema() {
   );
 }
 
+function ScopeList() {
+  const { all } = useCases();
+  return (
+    <div className="grid w-64 gap-0.5 rounded-xl border bg-sidebar p-2 text-sm">
+      <span className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Casos</span>
+      {SCOPES.map((sc, i) => (
+        <span key={sc.id} className={`flex h-8 items-center gap-2 rounded-md px-2 ${i === 0 ? 'bg-sidebar-accent font-medium' : ''}`}>
+          <sc.icon className={`size-4 ${sc.tone}`} aria-hidden />{sc.label}
+          <span className="ml-auto tabular-nums text-xs text-muted-foreground">{sc.state ? all.filter((c) => c.state === sc.state).length : all.length}</span>
+        </span>
+      ))}
+      <span className="mt-2 flex h-8 items-center gap-2 border-t px-2 pt-2 text-muted-foreground">Racional do projeto</span>
+    </div>
+  );
+}
+
 /* Patterns of the case workspace, rendered with the live cases of the session: the same components the views use. */
 function CasePatterns() {
   const { byId } = useCases();
   const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
   return (
-    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso: Sheet não modal à direita (a visualização continua à vista e utilizável), com propriedades críticas fixas e quatro abas. Abrir em página leva ao mesmo conteúdo com mais espaço.">
+    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso: Sheet não modal à direita, com quatro propriedades em posições fixas (Agir até, data solicitada com o nome do caso, Responsável, Dependência), a síntese da Aurelia em partes e quatro abas com estrutura comum.">
       <div className="grid grid-cols-[560px_1fr] gap-6">
         <div className="grid content-start gap-0 self-start rounded-xl border shadow-xl" aria-label="Detalhes do caso (amostra)">
           <div className="flex items-start gap-3 px-6 pt-5 pb-4">
@@ -289,7 +321,21 @@ function CasePatterns() {
           <Spec label="Estado e responsável · derivados do que aconteceu no caso">
             {[n, o, h].map((c) => <span key={c.id} className="flex items-center gap-2"><KindBadge c={c} /><StateBadge c={c} short /><Owner c={c} /></span>)}
           </Spec>
-          <Spec label="Prazo para agir, nunca confundido com a data da experiência"><Due c={o} align="start" /><Due c={h} align="start" /></Spec>
+          <Spec label="Responsável e estado, na mesma célula"><OwnerState c={n} /><OwnerState c={h} /></Spec>
+          <Spec label="Agir até · prazo da concierge; traço quando não há ação dela"><Due c={o} align="start" /><Due c={h} align="start" /><Due c={byId('weiss-concerto') ?? h} align="start" actOnly /></Spec>
+          <Spec label="Segurança · único tipo de caso com cor"><SafetyBadge /></Spec>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Ausências · quatro estados distintos</span>
+            <EmptyState kind="none" title="Nenhuma informação registrada" />
+            <EmptyState kind="no-action" title="Nenhuma ação sua agora">A Aurelia executa dentro do que o hóspede pediu.</EmptyState>
+            <EmptyState kind="waiting" title="Aguardando Thermae Spa">Nenhuma ação sua até haver resposta.</EmptyState>
+            <EmptyState kind="not-simulated" title="Intervenção não simulada nesta demonstração" />
+          </div>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Fim de uma conversa · quando não há resposta a escrever</span>
+            <ConversationState kind="waiting">Aguardando resposta desde ter 09:24</ConversationState>
+            <ConversationState kind="approach">A resposta depende da decisão em Intervenção.</ConversationState>
+          </div>
           <Spec label="Dado simulado · sempre marcado">
             <Badge variant="outline" className="gap-1 border-dashed font-normal"><FlaskConical />dado simulado</Badge>
             <Button variant="outline" size="sm" className="border-dashed"><FlaskConical />Simular resposta do chef</Button>

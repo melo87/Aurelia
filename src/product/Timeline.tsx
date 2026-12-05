@@ -4,7 +4,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Check, Clock, Link2, Lock, ShieldAlert } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -12,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { NOW, guestById, guests, type Guest } from '../data/scenario';
 import type { CaseState } from '../data/cases';
 import { useCases, type LiveCase } from './model';
-import { STATE_ICON, useCaseSheet } from './caseui';
+import { STATE_ICON, useCaseSheet, useScope } from './caseui';
 import { GuestAvatar, WEEKDAYS, dayTime, hhmm, placeOf } from './shared';
 
 const START = new Date('2027-06-08T00:00').getTime();
@@ -39,13 +38,16 @@ const TONE: Record<CaseState | 'safety', string> = {
 const toneOf = (c: LiveCase) => (c.safety && c.state !== 'done' ? TONE.safety : TONE[c.state]);
 
 export function Timeline() {
-  const { all } = useCases();
+  const { all: every } = useCases();
+  const { scope, inScope } = useScope();
+  const all = every.filter(inScope);
   const { id: openId, open } = useCaseSheet();
   const [params, setParams] = useSearchParams();
   const filter = (FILTERS.some((f) => f.v === params.get('estadias')) ? params.get('estadias') : 'abertos') as Filter;
   const setFilter = (v: Filter) => { const p = new URLSearchParams(params); if (v === 'abertos') p.delete('estadias'); else p.set('estadias', v); setParams(p, { replace: true }); };
 
-  const openCases = all.filter((c) => c.state !== 'done');
+  // Num escopo, as linhas são as estadias dos casos dele (Concluídos inclusive); sem escopo, as dos casos abertos.
+  const openCases = scope.state ? all : all.filter((c) => c.state !== 'done');
   const byGuest = (id: string) => all.filter((c) => c.guestId === id);
   // Rows: one per stay. "Com casos abertos" keeps the Inbox order, and adds right under a case the stay it depends on.
   const rows: { g: Guest; linkedFrom?: LiveCase }[] = useMemo(() => {
@@ -71,21 +73,21 @@ export function Timeline() {
     <div className="px-8 pb-8">
       <Card className="min-w-0 gap-0 overflow-hidden py-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-          <ToggleGroup type="single" size="sm" value={filter} aria-label="Estadias" className="rounded-lg bg-muted p-0.5" onValueChange={(v) => v && setFilter(v as Filter)}>
+          <ToggleGroup type="single" variant="outline" size="sm" value={filter} aria-label="Estadias" onValueChange={(v) => v && setFilter(v as Filter)}>
             {FILTERS.map((f) => (
-              <ToggleGroupItem key={f.v} value={f.v} className="flex-none gap-1.5 px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-xs">{f.label}<span className="tabular text-xs text-muted-foreground">{counts[f.v]}</span></ToggleGroupItem>
+              <ToggleGroupItem key={f.v} value={f.v} className="flex-none gap-1.5 px-3">{f.v === 'abertos' && scope.state ? 'Com casos no escopo' : f.label}<span className="tabular-nums text-xs text-muted-foreground">{counts[f.v]}</span></ToggleGroupItem>
             ))}
           </ToggleGroup>
           <Legend />
         </div>
 
         <div role="grid" aria-label="Casos no tempo, por estadia" aria-rowcount={rows.length + 1} className="relative">
-          <div role="row" className="grid grid-cols-[240px_minmax(0,1fr)] border-b bg-muted/40">
+          <div role="row" className="grid grid-cols-[240px_minmax(0,1fr)] border-b bg-muted/50">
             <div role="columnheader" className="px-4 py-2 text-xs font-medium text-muted-foreground">Hóspede</div>
             <div className="relative grid" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0,1fr))` }}>
               {days.map((d, i) => (
                 <div role="columnheader" key={i} className={cn('border-l px-2 py-2 text-xs whitespace-nowrap', i === 0 ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
-                  <span className="tabular">{WEEKDAYS[d.getDay()]} {d.getDate()}</span>{i === 0 && <span className="sr-only"> (hoje)</span>}
+                  <span className="tabular-nums">{WEEKDAYS[d.getDay()]} {d.getDate()}</span>{i === 0 && <span className="sr-only"> (hoje)</span>}
                 </div>
               ))}
             </div>
@@ -96,7 +98,7 @@ export function Timeline() {
             ))}
             <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[240px] right-0">
               <div className="absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${NOW_PCT}%` }} />
-              <span className="tabular absolute top-0 -translate-x-1/2 rounded-b-sm bg-foreground px-1 text-xs leading-4 font-medium text-background" style={{ left: `${NOW_PCT}%` }}>{hhmm(NOW)}</span>
+              <span className="tabular-nums absolute top-0 -translate-x-1/2 rounded-b-sm bg-foreground px-1 text-xs leading-4 font-medium text-background" style={{ left: `${NOW_PCT}%` }}>{hhmm(NOW)}</span>
             </div>
           </div>
         </div>
@@ -141,7 +143,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen }: {
             : <span className="truncate text-sm font-medium">{g.name}</span>}
           {!dense && <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             {linkedFrom ? `Ligada aos ${guestById(linkedFrom.guestId).name.split(' ').slice(-1)[0]} · ${placeOf(g.id)}` : placeOf(g.id)}
-            {g.vip && !linkedFrom && <Badge variant="outline" className="py-0">VIP</Badge>}
+            {g.vip && !linkedFrom && <span>· VIP</span>}
             {open.length > 1 && <span>· {open.length} abertos</span>}
           </span>}
         </span>
@@ -178,10 +180,10 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen }: {
               {showDeadline && (
                 <>
                   <span aria-hidden className="absolute top-1 flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background" style={{ left: `${pct(c.actBy!)}%` }}><Clock className="size-2.5" /></span>
-                  <span className="tabular absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap" style={{ left: `calc(${pct(c.actBy!)}% + 10px)` }}>agir até {hhmm(c.actBy!)}</span>
+                  <span className="tabular-nums absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap" style={{ left: `calc(${pct(c.actBy!)}% + 10px)` }}>agir até {hhmm(c.actBy!)}</span>
                 </>
               )}
-              {!dense && c.queuedLeft !== null && <span className="tabular absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap text-warning" style={{ left: `${NOW_PCT}%` }}>sai em {c.queuedLeft} s</span>}
+              {!dense && c.queuedLeft !== null && <span className="tabular-nums absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap text-warning" style={{ left: `${NOW_PCT}%` }}>sai em {c.queuedLeft} s</span>}
               {!dense && c.expires && c.state === 'needs-you' && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -207,7 +209,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen }: {
         })}
         {/* the linked stay shows when it starts, the moment the dependency is about */}
         {linkedFrom && !dense && (
-          <span className="tabular absolute top-1 z-[1] flex items-center gap-1 rounded-sm bg-background px-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: `${pct(g.arrival + 'T14:30')}%` }}>
+          <span className="tabular-nums absolute top-1 z-[1] flex items-center gap-1 rounded-sm bg-background px-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: `${pct(g.arrival + 'T14:30')}%` }}>
             <Link2 className="size-3" aria-hidden />chega 14:30 · quarto {g.room}
           </span>
         )}

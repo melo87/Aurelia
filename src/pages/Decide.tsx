@@ -9,13 +9,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Anatomy } from '@/components/anatomy/Anatomy';
 import { cn } from '@/lib/utils';
 import { Lead, PageIntro, SiteFrame } from './Site';
+import { Term } from './case/Annotated';
 import { CONTEXTS, FitCell, type Perspective } from './perspectives';
 
-const WHY = [
-  ['A primeira tela responde “o que precisa de mim?”.', 'Com 40 hóspedes e umas seis exceções por turno, a fila mostra só isso, na ordem em que deixa de ter conserto.'],
-  ['O briefing descreve supervisão por exceção.', 'A Aurelia opera e a concierge intervém. Uma decisão como unidade de trabalho segue esse desenho.'],
+const WHY: [string, string, string][] = [
+  ['A primeira tela responde: o que exige minha ação agora?', 'Com 40 hóspedes e cerca de seis exceções por turno, a fila prioriza o que exige decisão, por risco e prazo. Trabalho em andamento e concluído continuam acessíveis.', 'Exception-based management'],
+  ['O briefing pede supervisão por exceção.', 'A Aurelia executa; a concierge intervém onde há julgamento ou comunicação com o hóspede. A decisão como unidade de trabalho segue esse modelo.', 'Human-in-the-loop'],
 ];
-const COST = 'A fila fatia a estadia em itens, e quem não tem exceção some de vista. Para ver a estadia inteira, a concierge troca de perspectiva, e as regras continuam as mesmas.';
+const COST = 'A fila fragmenta a estadia em itens, e hóspedes sem exceção saem da primeira tela. A Timeline recupera a visão da estadia, com as mesmas regras.';
 
 // Columns of the fit table: the concepts as explored, not the product's views.
 const COLUMNS: { id: Perspective; icon: LucideIcon; name: string; isDefault?: boolean }[] = [
@@ -37,19 +38,19 @@ export default function Decide() {
     <SiteFrame title="Decidir" next={{ to: '/fundamentos', label: 'Como cada momento foi desenhado' }}>
       {/* The decision, as one slide */}
       <section aria-labelledby="escolha" className="grid gap-10">
-        <PageIntro title={<span id="escolha">A fila de decisões é o padrão, porque a atenção da concierge é o recurso escasso</span>} />
+        <PageIntro title={<span id="escolha">Fila de decisões como padrão: a atenção da concierge é o recurso escasso</span>} />
         <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-12">
           <div className="grid gap-6">
             <ol className="grid gap-5">
-              {WHY.map(([t, b], i) => (
-                <li key={t} className="grid grid-cols-[28px_1fr] gap-x-3">
-                  <span className="tabular flex size-7 items-center justify-center rounded-full border text-sm font-medium text-muted-foreground">{i + 1}</span>
+              {WHY.map(([t, b, term]) => (
+                <li key={t} className="grid gap-2">
                   <p className="text-pretty"><span className="font-semibold">{t}</span> <span className="text-muted-foreground">{b}</span></p>
+                  <Term>{term}</Term>
                 </li>
               ))}
             </ol>
             <div className="grid gap-1.5 border-l-2 border-warning/60 pl-4">
-              <p className="text-sm font-medium">O que custa, e aceito</p>
+              <p className="text-sm font-medium">Custo aceito</p>
               <p className="text-sm text-pretty text-muted-foreground">{COST}</p>
             </div>
           </div>
@@ -77,7 +78,7 @@ export default function Decide() {
               </Table>
             </div>
             <figcaption className="text-sm text-pretty text-muted-foreground">
-              Adequação, não placar: onde outro conceito vale mais, ele seria o padrão. Fora dos três, um radar de prazos ficou como reserva, sem desenho. Hipótese, sem teste com concierges.
+              Adequação por contexto, não pontuação: onde outro conceito é mais adequado, ele seria o padrão. Um quarto conceito, radar de prazos, ficou sem desenho. Hipótese não testada com concierges.
             </figcaption>
           </figure>
         </div>
@@ -86,7 +87,7 @@ export default function Decide() {
       {/* After the choice: the architecture, drawn once */}
       <section aria-labelledby="anatomia" className="grid gap-8">
         <div className="grid gap-4">
-          <Lead id="anatomia" kicker="Anatomia da Aurelia" title="Depois da escolha, os três conceitos viraram formas de ver o mesmo caso" />
+          <Lead id="anatomia" kicker="Anatomia da Aurelia" title="Os três conceitos tornaram-se visualizações do mesmo caso" />
           <ul aria-label="O que cada conceito virou" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {BECAME.map((b) => (
               <li key={b.to} className="flex items-center gap-1.5">

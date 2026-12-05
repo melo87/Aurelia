@@ -2,9 +2,16 @@
 // never compute a state on their own: they all ask here. A change made anywhere is the same change everywhere.
 // States follow from the data and from what happened in the session; nothing here can be set by dragging a card.
 import { useMemo } from 'react';
-import { NOW, exceptions, minutesLeft } from '../data/scenario';
-import { cases, type Activity, type CaseRecord, type CaseState } from '../data/cases';
+import { NOW, anniversaryFact, draft as hartleyDraft, exceptions, minutesLeft } from '../data/scenario';
+import {
+  CHEF, CHEF_REPLY, CHEF_REQUEST, OKAFOR_DRAFTS, cases,
+  type Activity, type CaseRecord, type CaseState, type Message, type OkaforOption, type Prop,
+} from '../data/cases';
 import { useSession, type Progress, type Session } from '../session';
+
+// Aurelia's reading of a case, in the parts a decision needs: what is going on, what she recommends, what she does
+// next, and when a person has to step in. Only the parts that apply are filled; one sentence is often enough.
+export interface Brief { situation: string; recommendation?: string; next?: string; human?: string }
 
 export interface LiveCase extends CaseRecord {
   state: CaseState;
@@ -14,7 +21,9 @@ export interface LiveCase extends CaseRecord {
   today: boolean;          // needs-you, and safety or a deadline today
   log: Activity[];         // all activity, newest first
   returnsWhen?: string;    // when it comes back to Sofia, while someone else holds it
-  synthesis: string;       // Aurelia's reading of the case as it stands now
+  brief: Brief;
+  synthesis: string;       // the situation alone, for one-line uses
+  messages: Message[];     // recorded communication, oldest first
 }
 
 export const STATE_LABEL: Record<CaseState, string> = {
@@ -27,86 +36,109 @@ export const STATES: CaseState[] = ['needs-you', 'with-aurelia', 'waiting', 'don
 
 const reasonOf = (c: CaseRecord) => exceptions.find((e) => e.guestId === c.guestId && c.base === 'needs-you')?.reason;
 const sameDay = (iso?: string) => !!iso && iso.slice(0, 10) === NOW.slice(0, 10);
+const atOf = (p: Progress | undefined, who: string) => p?.log.find((l) => l.who === who)?.at ?? 'ter 09:10';
 
 /* ─── Hartley: the case developed end to end ─────────────────────────────── */
 function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
   const st = s.send.status;
   const log: Activity[] = [];
-  if (st === 'sent') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Enviou a mensagem aos Hartley' });
-  if (st === 'queued') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Pôs a mensagem na fila de envio' });
-  if (s.note) log.push({ at: 'ter 09:18', who: 'sofia', text: `Adicionou o aniversário${s.profile ? ', salvo no perfil' : ''}` });
+  if (st === 'sent') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Enviou a mensagem aos Hartley', result: 'Aguardando a resposta' });
+  if (st === 'queued') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Pôs a mensagem na fila de envio', result: `Sai em ${sendLeft} s` });
+  if (s.note) log.push({ at: 'ter 09:18', who: 'sofia', text: 'Adicionou o aniversário ao caso', result: s.profile ? 'Salvo no perfil' : 'Só neste caso' });
   log.push(
-    { at: 'seg 23:30', who: 'aurelia', text: 'Reservou o jantar, sáb 20:30' },
-    { at: 'seg 22:18', who: 'aurelia', text: 'Confirmou o transfer, sex 14:20' },
-    { at: 'seg 17:40', who: 'aurelia', text: 'Pediu o tratamento ao spa' },
-    { at: 'seg 16:02', who: 'James Hartley', text: 'Enviou o pedido' },
+    { at: 'seg 23:30', who: 'aurelia', text: 'Reservou o jantar de sábado, 20:30', result: 'Confirmado' },
+    { at: 'seg 22:18', who: 'aurelia', text: 'Confirmou o transfer de sexta, 14:20', result: 'Confirmado' },
+    { at: 'seg 17:40', who: 'aurelia', text: 'Pediu o tratamento ao spa', result: 'Aguardando o fornecedor' },
+    { at: 'seg 16:02', who: 'James Hartley', text: 'Enviou o pedido por e-mail' },
   );
+  const context: Prop[] | undefined = s.note
+    ? [{ label: 'Aniversário', value: anniversaryFact.value, source: s.profile ? 'Você · salvo no perfil' : 'Você · só neste caso', group: 'hospede' }, ...(cases.find((c) => c.id === 'hartley')!.context ?? [])]
+    : undefined;
+  const messages: Message[] = st === 'sent'
+    ? [{ at: 'ter 09:24', channel: 'e-mail', from: 'sofia', to: 'James Hartley', direction: 'out', lang: 'en', subject: hartleyDraft.subject, text: '' }]
+    : [];
   if (st === 'draft') {
-    return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log,
-      synthesis: s.note
-        ? 'Com a sua nota, a sugestão passa a abrir pela B citando o aniversário. A mensagem sai hoje, para responderem antes de a pré-reserva vencer.'
-        : 'O privativo esgotou e cada alternativa quebra uma condição do pedido. A mensagem sai hoje, para responderem antes de a pré-reserva vencer.' };
+    return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages,
+      brief: {
+        situation: 'O privativo esgotou. A compartilhada (€700) perde a privacidade; a privativa em outro operador (€1.400) passa da preferência.',
+        recommendation: s.note ? 'Abrir pela B citando o aniversário, com a A como alternativa.' : 'Apresentar as duas na mesma mensagem, com o que cada uma deixa de atender.',
+        human: 'Você define a abordagem e envia. Os Hartley escolhem; a B exige autorização por escrito.',
+      } };
   }
   if (st === 'queued') {
-    return { state: 'needs-you', owner: 'sofia', status: `Aguardando envio · ${sendLeft} s`, queuedLeft: sendLeft, log,
-      synthesis: `A mensagem sai em ${sendLeft} s. Até lá, ainda é sua e dá para cancelar.` };
+    return { state: 'needs-you', owner: 'sofia', status: `Aguardando envio · ${sendLeft} s`, queuedLeft: sendLeft, log, context, messages,
+      brief: { situation: `A mensagem sai em ${sendLeft} s. Até lá, ainda é sua e pode ser cancelada.` } };
   }
-  return { state: 'waiting', owner: s.owned ? 'sofia' : 'aurelia', status: 'Aguardando os Hartley', waitingOn: 'James Hartley', log,
+  return { state: 'waiting', owner: s.owned ? 'sofia' : 'aurelia', status: 'Aguardando os Hartley', waitingOn: 'James Hartley', log, context, messages,
     returnsWhen: 'Quando responderem; sem resposta, qua 18:00',
-    synthesis: s.owned
-      ? 'Mensagem enviada às 09:24. Você assumiu o caso: a Aurelia parou de agir e só prepara rascunhos.'
-      : 'Mensagem enviada às 09:24. A Aurelia acompanha a resposta, cobra o spa e pede a extensão da pré-reserva na qua 10:00.' };
+    brief: s.owned
+      ? { situation: 'Mensagem enviada às 09:24. Você assumiu o caso: a Aurelia só prepara rascunhos.', human: 'Quando responderem; sem resposta, qua 18:00.' }
+      : { situation: 'Mensagem enviada às 09:24.', next: 'Acompanhar a resposta, cobrar o spa e pedir a extensão da pré-reserva na qua 10:00.', human: 'Quando responderem; sem resposta, qua 18:00.' } };
 }
 
 /* ─── Nakamura: a safety exception, investigated and escalated ───────────── */
 export type NakamuraStep = 'open' | 'escalated' | 'replied' | 'confirmed';
 function nakamuraLive(p: Progress | undefined): Partial<LiveCase> {
   const step = (p?.step ?? 'open') as NakamuraStep;
+  const messages: Message[] = [];
+  if (step !== 'open') messages.push({ at: atOf(p, 'sofia'), channel: 'interno', from: 'sofia', to: CHEF, direction: 'out', text: CHEF_REQUEST });
+  if (step === 'replied' || step === 'confirmed') messages.push({ at: atOf(p, CHEF), channel: 'interno', from: CHEF, to: 'Sofia Marchetti', direction: 'in', text: CHEF_REPLY, simulated: true });
   // Safety never leaves Sofia: whatever the step, she is the one responsible.
-  if (step === 'escalated') return { state: 'waiting', owner: 'sofia', status: 'Aguardando o chef', waitingOn: 'Chef Marco Esposito',
+  if (step === 'escalated') return { state: 'waiting', owner: 'sofia', status: 'Aguardando o chef', waitingOn: CHEF, messages,
     returnsWhen: 'Quando o chef responder; sem resposta, às 15:00',
-    synthesis: 'Encaminhado ao chef. Sem o protocolo escrito, a mesa não é confirmada; se ele não responder até 15:00, volta para você.' };
-  if (step === 'replied') return { state: 'needs-you', owner: 'sofia', status: 'Protocolo recebido',
-    synthesis: 'O chef respondeu por escrito: preparo separado e os 3 tempos substituídos. Falta você confirmar a mesa com esse protocolo.' };
-  if (step === 'confirmed') return { state: 'done', owner: 'sofia', status: 'Concluído',
-    synthesis: 'Mesa confirmada com o protocolo do chef. A reserva segue marcada com o alerta de alergia grave.' };
-  return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você',
-    synthesis: 'A cozinha começa a preparar às 16:00 e o restaurante não mandou o protocolo. Sem ele por escrito, a mesa não pode ser confirmada.' };
+    brief: { situation: 'Encaminhado ao chef. Sem o protocolo escrito, a mesa não é confirmada.', human: 'Quando o chef responder; sem resposta, às 15:00.' } };
+  if (step === 'replied') return { state: 'needs-you', owner: 'sofia', status: 'Protocolo recebido', messages,
+    brief: { situation: 'O chef enviou o protocolo por escrito: preparo separado e os 3 tempos substituídos.', human: 'Confirmar a mesa com esse protocolo é decisão sua.' } };
+  if (step === 'confirmed') return { state: 'done', owner: 'sofia', status: 'Concluído', messages,
+    brief: { situation: 'Mesa confirmada com o protocolo do chef. A reserva segue marcada com o alerta de alergia grave.' } };
+  return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
+    brief: { situation: 'O restaurante não mandou o protocolo de alérgenos e a cozinha começa a preparar às 16:00.',
+      recommendation: 'Encaminhar o pedido direto ao chef, que decide o preparo.',
+      human: 'Só você confirma a mesa, e só com o protocolo por escrito.' } };
 }
 
 /* ─── Okafor: a conflict of times on one room ────────────────────────────── */
-export type OkaforOption = 'partial' | 'move' | 'keep';
+export type { OkaforOption };
 export type OkaforStep = 'open' | 'reception' | 'ready' | 'queued' | 'sent' | 'done';
 function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveCase> {
   const step = (p?.step ?? 'open') as OkaforStep;
-  if (step === 'reception') return { state: 'waiting', owner: 'aurelia', status: 'Aguardando a recepção', waitingOn: 'Recepção',
+  const option = p?.option as OkaforOption | undefined;
+  const messages: Message[] = [];
+  if (step !== 'open' && option === 'move') messages.push({ at: atOf(p, 'aurelia'), channel: 'interno', from: 'aurelia', to: 'Recepção', direction: 'out', text: 'Pedido: levar a Chiara Bianchi ao 315, mesma categoria, para liberar o 214 até as 16:30.' });
+  if (option === 'move' && ['ready', 'queued', 'sent', 'done'].includes(step)) messages.push({ at: atOf(p, 'Recepção'), channel: 'interno', from: 'Recepção', to: 'Aurelia', direction: 'in', text: 'Confirmado: a Chiara Bianchi fica no 315.', simulated: true });
+  if ((step === 'sent' || step === 'done') && option) messages.push({ at: p?.log.find((l) => l.who === 'sofia')?.at ?? 'ter 09:10', channel: 'app', from: 'sofia', to: 'Chidi & Ada Okafor', direction: 'out', lang: 'en', text: OKAFOR_DRAFTS[option] });
+  if (step === 'done' && option !== 'keep') messages.push({ at: atOf(p, 'aurelia'), channel: 'app', from: 'Chidi & Ada Okafor', to: 'Sofia Marchetti', direction: 'in', lang: 'en', text: 'That works for us, thank you.', simulated: true });
+  if (step === 'reception') return { state: 'waiting', owner: 'aurelia', status: 'Aguardando a recepção', waitingOn: 'Recepção', messages,
     returnsWhen: 'Quando a recepção responder sobre o 315',
-    synthesis: 'A Aurelia pediu à recepção para levar a Chiara Bianchi ao 315. Nada foi prometido aos Okafor.' };
-  if (step === 'ready') return { state: 'needs-you', owner: 'sofia', status: 'Recepção confirmou',
-    synthesis: 'A recepção levou a Chiara Bianchi ao 315. Falta enviar aos Okafor a oferta das 15:00, com a meia diária.' };
-  if (step === 'queued') return { state: 'needs-you', owner: 'sofia', status: `Aguardando envio · ${left} s`, queuedLeft: left,
-    synthesis: `A mensagem aos Okafor sai em ${left} s. Até lá, dá para cancelar.` };
-  if (step === 'sent') return { state: 'waiting', owner: 'aurelia', status: 'Aguardando os Okafor', waitingOn: 'Chidi & Ada Okafor',
+    brief: { situation: 'A Aurelia pediu à recepção o 315 para a Chiara Bianchi. Nada foi prometido aos Okafor.', human: 'Quando a recepção responder sobre o 315.' } };
+  if (step === 'ready') return { state: 'needs-you', owner: 'sofia', status: 'Recepção confirmou', messages,
+    brief: { situation: 'A recepção levou a Chiara Bianchi ao 315.', next: 'Enviar aos Okafor a oferta das 15:00, com a meia diária.', human: 'O envio é seu.' } };
+  if (step === 'queued') return { state: 'needs-you', owner: 'sofia', status: `Aguardando envio · ${left} s`, queuedLeft: left, messages,
+    brief: { situation: `A mensagem aos Okafor sai em ${left} s. Até lá, pode ser cancelada.` } };
+  if (step === 'sent') return { state: 'waiting', owner: 'aurelia', status: 'Aguardando os Okafor', waitingOn: 'Chidi & Ada Okafor', messages,
     returnsWhen: 'Se recusarem ou pedirem outra coisa',
-    synthesis: p?.option === 'move'
-      ? 'Oferta das 15:00 enviada. A meia diária só é cobrada com o aceite deles; a Aurelia acompanha a resposta.'
-      : 'Proposta das 12:30 enviada. Se aceitarem, a Aurelia avisa a governança; se recusarem, volta para você.' };
-  if (step === 'done') return { state: 'done', owner: 'sofia', status: 'Concluído',
-    synthesis: p?.option === 'keep' ? 'Saída às 11:00, com bagagem guardada e lounge até o transfer.'
-      : p?.option === 'move' ? 'Saída às 15:00 aceita, com a meia diária. A Chiara Bianchi fica no 315.'
-      : 'Saída às 12:30 aceita. A governança prepara o 214 até as 14:00, antes da Chiara Bianchi.' };
-  return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você',
-    synthesis: 'Pediram 15:00, mas a Chiara Bianchi chega ao 214 às 14:30 e o preparo leva 90 min. Saída às 12:30, sem custo, cabe no preparo, mas depende do aceite deles.' };
+    brief: option === 'move'
+      ? { situation: 'Oferta das 15:00 enviada.', next: 'Registrar o aceite; a meia diária só é cobrada com ele.', human: 'Se recusarem ou pedirem outra coisa.' }
+      : { situation: 'Proposta das 12:30 enviada.', next: 'Avisar a governança quando aceitarem.', human: 'Se recusarem ou pedirem outra coisa.' } };
+  if (step === 'done') return { state: 'done', owner: 'sofia', status: 'Concluído', messages,
+    brief: { situation: option === 'keep' ? 'Saída às 11:00, com bagagem guardada e lounge até o transfer.'
+      : option === 'move' ? 'Saída às 15:00 aceita, com a meia diária. A Chiara Bianchi fica no 315.'
+      : 'Saída às 12:30 aceita. A governança prepara o 214 até as 14:00, antes da Chiara Bianchi.' } };
+  return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
+    brief: { situation: 'Pediram saída às 15:00; a Chiara Bianchi chega ao 214 às 14:30 e o preparo leva 90 min.',
+      recommendation: 'Propor saída às 12:30, sem custo: cabe no preparo antes da próxima hóspede.',
+      human: 'Os Okafor precisam aceitar. Você escolhe a resposta e envia.' } };
 }
 
 /* ─── Every other case: its base state, as recorded ──────────────────────── */
 function baseLive(c: CaseRecord): Partial<LiveCase> {
-  if (c.base === 'needs-you') return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', synthesis: reasonOf(c) ?? c.summary };
+  if (c.base === 'needs-you') return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você',
+    brief: { situation: reasonOf(c) ?? c.summary, human: 'A decisão é sua.' } };
   if (c.base === 'waiting') return { state: 'waiting', owner: 'aurelia', status: `Aguardando ${c.waitingOn}`,
-    returnsWhen: 'Só se houver algo para decidir', synthesis: `Próximo passo da Aurelia: ${c.nextStep?.toLowerCase()}.` };
+    returnsWhen: 'Só se houver algo para decidir', brief: { situation: c.summary, next: c.summary.toLowerCase().includes(c.nextStep?.toLowerCase() ?? '') ? undefined : c.nextStep, human: 'Só se houver algo para decidir.' } };
   if (c.base === 'with-aurelia') return { state: 'with-aurelia', owner: 'aurelia', status: 'Em andamento',
-    returnsWhen: 'Só se houver algo para decidir', synthesis: `${c.nextStep}.` };
-  return { state: 'done', owner: 'aurelia', status: 'Concluído', synthesis: 'Feito pela Aurelia, dentro do que o hóspede pediu.' };
+    returnsWhen: 'Só se houver algo para decidir', brief: { situation: c.summary, next: c.nextStep, human: 'Só se houver algo para decidir.' } };
+  return { state: 'done', owner: 'aurelia', status: 'Concluído', brief: { situation: 'Feito pela Aurelia, dentro do que o hóspede pediu.' } };
 }
 
 // Safety first, then the last moment it can still be fixed; then what others hold, by date; then what closed.
@@ -130,8 +162,11 @@ export function useCases() {
       const extra = s.cases[c.id]?.log ?? [];
       const log = live.log ?? [...extra, ...c.activity];
       const state = live.state!;
+      const brief = live.brief!;
       return {
-        ...c, queuedLeft: null, ...live, log, state,
+        ...c, queuedLeft: null, ...live, log, state, brief, synthesis: brief.situation,
+        context: live.context ?? c.context,
+        messages: [...(c.messages ?? []), ...(live.messages ?? [])],
         today: state === 'needs-you' && (!!c.safety || sameDay(c.actBy)),
       } as LiveCase;
     }).sort(rank);
