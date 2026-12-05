@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720" font-family="Inter, ui-sans-serif, system-ui, sans-serif"><title>Conceito A · Fila de decisões (wireframe)</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="960" height="720" fill="#fafafa"/>
+<rect x="24" y="24" width="420" height="672" rx="10" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="48" y="62" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">Terça de manhã · 40 hóspedes</text>
+<text x="48" y="98" font-size="26" fill="#27272a" font-weight="600" text-anchor="start">3 precisam de você</text>
+<text x="48" y="124" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">Segurança primeiro, depois o prazo para agir</text>
+<rect x="44" y="148" width="380" height="84" rx="8" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="64" y="180" font-size="17" fill="#27272a" font-weight="600" text-anchor="start">1  Nakamura · 305</text>
+<text x="404" y="180" font-size="14" fill="#27272a" font-weight="600" text-anchor="end">em 6 h 50</text>
+<rect x="64" y="198" width="250" height="9" rx="4.5" fill="#e4e4e7"/>
+<text x="404" y="218" font-size="13" fill="#71717a" font-weight="400" text-anchor="end">Abrir →</text>
+<rect x="44" y="244" width="380" height="84" rx="8" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="64" y="276" font-size="17" fill="#27272a" font-weight="600" text-anchor="start">2  Okafor · 214</text>
+<text x="404" y="276" font-size="14" fill="#27272a" font-weight="600" text-anchor="end">em 1 h 50</text>
+<rect x="64" y="294" width="200" height="9" rx="4.5" fill="#e4e4e7"/>
+<text x="404" y="314" font-size="13" fill="#71717a" font-weight="400" text-anchor="end">Abrir →</text>
+<rect x="44" y="340" width="380" height="84" rx="8" fill="#ffffff" stroke="#18181b" stroke-width="2.5"/>
+<text x="64" y="372" font-size="17" fill="#27272a" font-weight="600" text-anchor="start">3  Hartley · chega sex</text>
+<text x="404" y="372" font-size="14" fill="#27272a" font-weight="600" text-anchor="end">em 8 h 50</text>
+<rect x="64" y="390" width="270" height="9" rx="4.5" fill="#e4e4e7"/>
+<text x="404" y="410" font-size="13" fill="#71717a" font-weight="400" text-anchor="end">Abrir →</text>
+<text x="48" y="470" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">mais 3, sem urgência ▸</text>
+<line x1="48" y1="494" x2="420" y2="494" stroke="#d4d4d8" stroke-width="1.5" stroke-linecap="round"/>
+<text x="48" y="526" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">✓ 31 resolvidas pela Aurelia durante a noite ▸</text>
+<text x="48" y="556" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">○ 4 aguardando fornecedores ▸</text>
+<text x="48" y="664" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">Teclado: J/K navega · Enter abre</text>
+<line x1="452" y1="360" x2="500" y2="360" stroke="#71717a" stroke-width="1.6" marker-end="url(#ar)" stroke-linecap="round"/>
+<rect x="508" y="24" width="428" height="672" rx="10" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="532" y="58" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">← Fila · faltam 2</text>
+<text x="532" y="92" font-size="22" fill="#27272a" font-weight="600" text-anchor="start">Hartley · barco de domingo</text>
+<text x="532" y="118" font-size="14" fill="#27272a" font-weight="500" text-anchor="start">Enviar até hoje 18:00 · pré-reserva vence qui</text>
+<rect x="532" y="136" width="380" height="56" rx="8" fill="#f4f4f5" stroke="#f4f4f5" stroke-width="1.5"/>
+<text x="548" y="160" font-size="15" fill="#27272a" font-weight="500" text-anchor="start">Por que você: privativo × até €1.000</text>
+<rect x="548" y="172" width="220" height="7" rx="3.5" fill="#e4e4e7"/>
+<rect x="532" y="208" width="186" height="90" rx="8" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="548" y="236" font-size="16" fill="#27272a" font-weight="600" text-anchor="start">A · Compartilhado</text>
+<text x="548" y="260" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">€700 · não privativo</text>
+<text x="548" y="282" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">Hóspede confirma</text>
+<rect x="726" y="208" width="186" height="90" rx="8" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="742" y="236" font-size="16" fill="#27272a" font-weight="600" text-anchor="start">B · Privativo</text>
+<text x="742" y="260" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">€1.400 · €400 acima</text>
+<text x="742" y="282" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">Hóspede autoriza</text>
+<rect x="532" y="314" width="380" height="44" rx="8" fill="#ffffff" stroke="#71717a" stroke-width="1.4" stroke-dasharray="5 5"/>
+<text x="548" y="342" font-size="15" fill="#27272a" font-weight="500" text-anchor="start">+ O que você sabe</text>
+<text x="532" y="394" font-size="15" fill="#27272a" font-weight="600" text-anchor="start">Rascunho para James Hartley</text>
+<rect x="532" y="406" width="380" height="170" rx="8" fill="#f4f4f5" stroke="#f4f4f5" stroke-width="1.5"/>
+<rect x="552" y="428" width="300" height="8" rx="4.0" fill="#e4e4e7"/>
+<rect x="552" y="450" width="340" height="8" rx="4.0" fill="#e4e4e7"/>
+<rect x="552" y="472" width="260" height="8" rx="4.0" fill="#e4e4e7"/>
+<rect x="552" y="494" width="320" height="8" rx="4.0" fill="#e4e4e7"/>
+<rect x="552" y="516" width="200" height="8" rx="4.0" fill="#e4e4e7"/>
+<rect x="552" y="538" width="280" height="8" rx="4.0" fill="#e4e4e7"/>
+<rect x="532" y="598" width="176" height="46" rx="8" fill="#18181b" stroke="#18181b" stroke-width="1.5"/>
+<text x="620" y="627" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Enviar para James</text>
+<text x="724" y="616" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">Pré-reserva até qui 18:00;</text>
+<text x="724" y="634" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">lembrete se não responderem</text>
+<text x="532" y="676" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">Depois do envio, o item sai da fila e o plano da Aurelia entra.</text>
+</svg>

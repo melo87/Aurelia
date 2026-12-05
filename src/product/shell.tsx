@@ -1,9 +1,9 @@
 // The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar only navigates: "Casos" opens the view
 // she chose last (Inbox, Timeline or Kanban) and Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Clock, FlaskConical, FolderOpen, ShieldAlert } from 'lucide-react';
+import { Clock, FlaskConical, FolderOpen, Presentation, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
   SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
@@ -29,13 +29,16 @@ import { CaseSheet, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 import { needsYou } from './Cases';
 
+// The case-study page she left from (SiteFrame records it), or the overview.
+const backToStudy = () => { try { return sessionStorage.getItem('aurelia.study') || '/'; } catch { return '/'; } };
+
 export type View = Perspective | 'case' | 'message' | 'page';
 export const isPerspective = (v: View): v is Perspective => v in PERSPECTIVES;
 
 export function AppShell({ view, caseId, children }: { view: View; caseId?: string; children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider className="h-svh overflow-hidden">
+      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '15rem' } as CSSProperties}>
         <AppSidebar view={view} caseId={caseId} />
         <SidebarInset className="min-h-0 overflow-hidden md:peer-data-[variant=inset]:my-2">
           <SiteHeader view={view} caseId={caseId} />
@@ -113,6 +116,15 @@ function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
       </SidebarContent>
 
       <SidebarFooter>
+        {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild size="sm" tooltip="Voltar à apresentação" className="text-muted-foreground">
+              <Link to={backToStudy()}><Presentation /><span>Voltar à apresentação</span></Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <Separator className="group-data-[collapsible=icon]:hidden" />
         <div className="flex items-center gap-2 rounded-md p-2 group-data-[collapsible=icon]:p-0">
           <SofiaAvatar size="lg" />
           <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">

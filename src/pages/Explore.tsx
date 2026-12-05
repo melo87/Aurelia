@@ -1,90 +1,77 @@
-import { Link } from 'react-router';
-import { ArrowRight, MinusCircle, PlusCircle, Target } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PageIntro, SectionTitle, SiteFrame } from './Site';
-import { CONTEXTS, FitCell, PERSPECTIVE_DOCS } from './perspectives';
+// Explorar: the three concepts as they were explored (docs/concepts.md in the harness), redrawn as neutral
+// low-fidelity wireframes (public/concepts/wireframe-*.svg). Side by side, so the difference reads before the
+// text; then the same four facts for each, row by row. Each wireframe opens at full size.
+import { CalendarRange, Inbox, Maximize2, ScrollText, type LucideIcon } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { PageIntro, SiteFrame } from './Site';
 
-function List({ icon: Icon, title, items }: { icon: typeof Target; title: string; items: string[] }) {
+type Concept = { id: string; letter: string; icon: LucideIcon; name: string; img: string; unit: string; principle: string; context: string; tradeoff: string };
+const CONCEPTS: Concept[] = [
+  {
+    id: 'a', letter: 'A', icon: Inbox, name: 'Fila de decisões', img: '/concepts/wireframe-a-fila-de-decisoes.svg', unit: 'Uma decisão',
+    principle: 'Só sobe o que pede julgamento, numa ordem escrita na tela: segurança, depois o prazo. Cada item diz por que chegou.',
+    context: 'Muitos hóspedes e decisões independentes: 40 hóspedes, umas seis exceções por turno.',
+    tradeoff: 'Fatia um hóspede em itens separados, e quem não tem exceção some de vista.',
+  },
+  {
+    id: 'b', letter: 'B', icon: CalendarRange, name: 'Dossiê do hóspede', img: '/concepts/wireframe-b-dossie-do-hospede.svg', unit: 'Uma estadia',
+    principle: 'Todos os hóspedes em todos os dias. A decisão fica no dia que ela afeta, ao lado do que se sabe do hóspede.',
+    context: 'Poucos hóspedes e pedidos ligados entre dias: 8 a 12 VIPs, um fim de semana de aniversário.',
+    tradeoff: 'Com 40 hóspedes, achar o que precisa dela exige varrer a grade. Um prazo antes da chegada passa despercebido.',
+  },
+  {
+    id: 'c', letter: 'C', icon: ScrollText, name: 'Briefing do turno', img: '/concepts/wireframe-c-briefing-do-turno.svg', unit: 'Uma conversa',
+    principle: 'A Aurelia escreve o turno como uma nota de passagem. A concierge responde com as próprias palavras.',
+    context: 'Passagem de turno, casos ambíguos, voz ou celular.',
+    tradeoff: 'A prosa esconde a estrutura para comparar opções, e um parágrafo fluente soa mais certo do que os fatos.',
+  },
+];
+
+const ROWS: [keyof Pick<Concept, 'principle' | 'context' | 'tradeoff'>, string][] = [
+  ['principle', 'Princípio de interação'], ['context', 'Contexto ideal'], ['tradeoff', 'Trade-off'],
+];
+
+function Wireframe({ c }: { c: Concept }) {
+  const alt = `Conceito ${c.letter}, ${c.name}: wireframe de baixa fidelidade.`;
   return (
-    <div className="grid content-start gap-2">
-      <h3 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Icon className="size-3.5" aria-hidden />{title}</h3>
-      <ul className="grid gap-1.5 text-sm">{items.map((t) => <li key={t}>{t}</li>)}</ul>
-    </div>
+    <Dialog>
+      <DialogTrigger className="group relative block overflow-hidden rounded-xl border bg-muted/40 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <img src={c.img} alt={alt} width={960} height={720} className="block h-auto w-full" />
+        <span className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-md border bg-background/95 px-2 py-1 text-xs text-muted-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <Maximize2 className="size-3.5" aria-hidden />Ampliar
+        </span>
+      </DialogTrigger>
+      <DialogContent className="max-w-[min(1120px,calc(100%-4rem))] gap-3 p-4 sm:max-w-[min(1120px,calc(100%-4rem))]">
+        <DialogTitle>Conceito {c.letter} · {c.name}</DialogTitle>
+        <DialogDescription className="sr-only">{alt}</DialogDescription>
+        <img src={c.img} alt={alt} width={960} height={720} className="block h-auto w-full rounded-lg border" />
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export default function Explore() {
   return (
     <SiteFrame title="Explorar" next={{ to: '/decide', label: 'Decidir o padrão' }}>
-      <PageIntro eyebrow="Explorar · três conceitos, três perspectivas" title="Três formas de olhar a mesma manhã">
-        <p>Cada conceito muda a unidade de trabalho e o ponto de entrada, não as regras. Em vez de descartar dois, eles convivem como perspectivas do mesmo workspace. A coexistência é uma hipótese de produto, não um resultado de pesquisa.</p>
+      <PageIntro title="Três conceitos, uma variável: a unidade de trabalho">
+        <p>As regras do cenário são as mesmas nos três. Muda como a Sofia encontra o trabalho.</p>
       </PageIntro>
 
-      {/* Structured comparison first: the shape of the three, side by side */}
-      <section aria-labelledby="lado-a-lado" className="grid gap-6">
-        <SectionTitle id="lado-a-lado" title="Lado a lado" />
-        <div className="grid grid-cols-3 gap-4">
-          {PERSPECTIVE_DOCS.map((p) => (
-            <Card key={p.id} className="gap-4 py-5">
-              <CardHeader className="px-5">
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">{p.concept}{p.isDefault && <Badge className="ml-auto">Padrão</Badge>}</span>
-                <CardTitle className="flex items-center gap-2 text-lg"><p.icon className="size-5 text-primary" aria-hidden />{p.name}</CardTitle>
-              </CardHeader>
-              <CardContent className="px-5">
-                <dl className="grid gap-3 text-sm">
-                  <div className="grid gap-0.5"><dt className="text-xs text-muted-foreground">Unidade de trabalho</dt><dd className="font-medium">{p.unit}</dd></div>
-                  <div className="grid gap-0.5"><dt className="text-xs text-muted-foreground">Primeira pergunta</dt><dd className="font-medium">{p.entry}</dd></div>
-                  <div className="grid gap-0.5"><dt className="text-xs text-muted-foreground">Organizada por</dt><dd className="font-medium">{p.orderedBy}</dd></div>
-                </dl>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {PERSPECTIVE_DOCS.map((p) => (
-        <section key={p.id} id={p.id} aria-labelledby={`h-${p.id}`} className="grid gap-6">
-          <div className="flex items-end justify-between gap-6">
-            <div className="grid gap-1.5">
-              <span className="flex items-center gap-2 text-sm text-muted-foreground"><p.icon className="size-4 text-primary" aria-hidden />{p.concept}</span>
-              <h2 id={`h-${p.id}`} className="text-2xl font-semibold tracking-tight">{p.name} <span className="font-normal text-muted-foreground">· {p.tagline}</span></h2>
-            </div>
-            <Button variant="outline" asChild><Link to={p.path}>Abrir {p.name} na Aurelia<ArrowRight /></Link></Button>
+      <section aria-label="Os três conceitos lado a lado" className="grid grid-cols-3 gap-x-6">
+        {CONCEPTS.map((c) => (
+          <div key={c.id} id={`conceito-${c.id}`} className="grid content-start gap-4">
+            <h2 className="flex items-center gap-2 font-semibold"><c.icon className="size-4 text-primary" aria-hidden />{c.letter} · {c.name}</h2>
+            <Wireframe c={c} />
+            <p className="grid gap-0.5"><span className="text-xs font-medium text-muted-foreground">Unidade de trabalho</span><span className="text-2xl font-semibold tracking-tight">{c.unit}</span></p>
           </div>
-          <figure className="overflow-hidden rounded-xl border bg-muted/40 shadow-sm">
-            <img src={p.shot} alt={`A perspectiva ${p.name} na Aurelia, com o turno da Sofia`} width={1440} height={900} loading="lazy" className="block w-full" />
-          </figure>
-          <div className="grid grid-cols-3 gap-8 rounded-xl border px-6 py-5">
-            <List icon={Target} title="Vale mais quando" items={p.bestFor} />
-            <List icon={PlusCircle} title="Favorece" items={p.favours} />
-            <List icon={MinusCircle} title="Custa em outros contextos" items={p.costs} />
-          </div>
-        </section>
-      ))}
+        ))}
 
-      <section aria-labelledby="contextos" className="grid gap-6">
-        <SectionTitle id="contextos" title="Qual perspectiva para qual momento">Adequação ao contexto, não um placar. Para decidir e escrever ao hóspede, as três levam ao mesmo caso.</SectionTitle>
-        <div className="overflow-hidden rounded-xl border">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="w-[34%] pl-5">Momento do trabalho</TableHead>
-                {PERSPECTIVE_DOCS.map((p) => <TableHead key={p.id}><span className="flex items-center gap-1.5"><p.icon className="size-4" aria-hidden />{p.name}</span></TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {CONTEXTS.map((c) => (
-                <TableRow key={c.context} className="hover:bg-transparent">
-                  <TableCell className="pl-5 font-medium">{c.context}</TableCell>
-                  {PERSPECTIVE_DOCS.map((p) => <TableCell key={p.id}><FitCell fit={c.fit[p.id]} /></TableCell>)}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        {ROWS.map(([k, label]) => (
+          <div key={k} className="col-span-3 mt-8 grid grid-cols-3 gap-x-6 border-t pt-4">
+            <h3 className="col-span-3 mb-2 text-xs font-medium text-muted-foreground">{label}</h3>
+            {CONCEPTS.map((c) => <p key={c.id} className="text-pretty">{c[k]}</p>)}
+          </div>
+        ))}
       </section>
     </SiteFrame>
   );

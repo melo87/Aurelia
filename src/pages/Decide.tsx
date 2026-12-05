@@ -1,153 +1,103 @@
-import { CalendarRange, Columns3, FlaskConical, Inbox, Repeat2, ShieldCheck, Sparkles } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+// Decidir: the deliberate choice as one slide (the argument, what it costs, where another concept would be the
+// default), then the Anatomia da Aurelia: what the three concepts became after the choice, and the way into
+// the product. Each argument is made once.
+import { Link } from 'react-router';
+import { ArrowRight, CalendarRange, Columns3, Inbox, ScrollText, Sparkles, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PageIntro, SectionTitle, SiteFrame } from './Site';
-import { PERSPECTIVE_DOCS } from './perspectives';
+import { Anatomy } from '@/components/anatomy/Anatomy';
+import { cn } from '@/lib/utils';
+import { Lead, PageIntro, SiteFrame } from './Site';
+import { CONTEXTS, FitCell, type Perspective } from './perspectives';
 
 const WHY = [
-  { t: 'A atenção é o recurso escasso', b: 'Com cerca de 40 hóspedes e seis exceções, a primeira tela precisa responder “o que precisa de mim?” sem leitura.' },
-  { t: 'O briefing descreve supervisão por exceção', b: 'A Aurelia opera; a concierge intervém. A decisão como unidade de trabalho segue esse desenho.' },
-  { t: 'O contexto decisivo mora na decisão', b: 'O aniversário não está em sistema nenhum. A Inbox leva a Sofia ao caso, onde dizê-lo muda a sugestão na hora.' },
+  ['A primeira tela responde “o que precisa de mim?”.', 'Com 40 hóspedes e umas seis exceções por turno, a fila mostra só isso, na ordem em que deixa de ter conserto.'],
+  ['O briefing descreve supervisão por exceção.', 'A Aurelia opera e a concierge intervém. Uma decisão como unidade de trabalho segue esse desenho.'],
+];
+const COST = 'A fila fatia a estadia em itens, e quem não tem exceção some de vista. Para ver a estadia inteira, a concierge troca de perspectiva, e as regras continuam as mesmas.';
+
+// Columns of the fit table: the concepts as explored, not the product's views.
+const COLUMNS: { id: Perspective; icon: LucideIcon; name: string; isDefault?: boolean }[] = [
+  { id: 'inbox', icon: Inbox, name: 'A · Fila', isDefault: true },
+  { id: 'timeline', icon: CalendarRange, name: 'B · Dossiê' },
+  { id: 'briefing', icon: ScrollText, name: 'C · Briefing' },
 ];
 
-// What each perspective trades, in one line each. Constructive on purpose: gains first, then cost.
-const TRADE: { id: string; gain: string; cost: string; when: string }[] = [
-  { id: 'inbox', gain: 'Ordem clara por risco e prazo; uma decisão por vez.', cost: 'A estadia inteira fica num painel, não na visão por dia.', when: 'Padrão: operação do dia.' },
-  { id: 'timeline', gain: 'Conflitos entre dias e a antecedência de cada prazo à vista.', cost: 'Para achar as decisões de hoje, é preciso varrer a grade.', when: 'Planejar a semana, preparar chegadas.' },
-  { id: 'briefing', gain: 'O porquê de cada item, na ordem certa, em frases.', cost: 'Mais lenta de escanear; não compara opções.', when: 'Começar o turno, retomar contexto.' },
-];
-
-// How the explorations became the product. Told as an evolution, not as a fourth concept: Kanban was not explored first.
-const EVOLUTION = [
-  { icon: Inbox, t: 'Inbox, escolhida', b: 'A fila de decisões ficou como padrão: responde o que precisa de mim, por risco e prazo.' },
-  { icon: CalendarRange, t: 'Timeline, complementar', b: 'O tempo das estadias continua como outra porta: dependências entre dias, prazo para agir separado da data da experiência.' },
-  { icon: Sparkles, t: 'Briefing, virou síntese', b: 'Como tela, repetia a Inbox em prosa. O que ela tinha de único, a síntese do turno e de cada caso, passou a estar em qualquer visualização.' },
-  { icon: Columns3, t: 'Kanban, evolução por estado', b: 'Com um modelo único de casos, o estado operacional virou uma visualização: quem tem o próximo passo. Sem arrastar, porque mover à mão pularia uma autorização.' },
-];
-
-const SWITCH = [
-  'Se cada concierge cuidasse de 8 a 12 VIPs com pedidos quase sempre ligados entre dias, a Timeline seria o padrão.',
-  'Se o momento principal fosse a passagem de turno, ou o trabalho fosse por voz ou no celular, a síntese da Aurelia seria a entrada, não um apoio.',
-  'Se a maioria das exceções fosse pré-reserva e janela de pagamento, um radar de prazos (não desenhado) ganharia espaço.',
-];
-
-const RISKS = [
-  ['A Inbox pode virar máquina de aprovar', 'Só sobe o que exige julgamento, cada item diz por que chegou, e o Enviar descreve o que sai. Reduz o risco, não o elimina.'],
-  ['A ordem depende do prazo que a Aurelia calcula', 'O prazo aparece com a origem (a pré-reserva vence qui 18:00). A janela de 48 h para responder é hipótese.'],
-  ['Três visualizações podem dividir a atenção', 'Uma só é padrão; as outras são escolha da concierge, lembradas por ela, e todas abrem os mesmos detalhes do caso.'],
-];
-
-const AUTONOMY: [string, string, string][] = [
-  ['Age', 'Contatar fornecedores, checar disponibilidade, cobrar a cada 3 h, reservar rotina dentro do pedido, pedir extensão de pré-reserva sem custo.', 'Reversível, sem compromisso além do pedido.'],
-  ['Age e avisa', 'Ordenar a fila; seguir cobrando o spa e avisar. Trocar tratamento ou lugar é decisão da concierge.', 'Ordem e atraso são informação.'],
-  ['Propõe', 'Como apresentar as opções, o tom, todo rascunho. Salvar um fato no perfil só quando a concierge pede.', 'Relacionamento. Só a concierge envia.'],
-  ['Hóspede decide', 'Reservar a A (compartilhado) ou a B (€1.400, acima da preferência de €1.000).', 'Muda o pedido ou o gasto.'],
-  ['Nunca', 'Descontos, upgrades ou extras para cobrir a diferença de €400.', 'Não há verba discricionária.'],
+// What each concept became. Read with the Anatomia, which draws the same thing.
+const BECAME: { from: string; icon: LucideIcon; to: string; role: string; ai?: boolean }[] = [
+  { from: 'A', icon: Inbox, to: 'Inbox', role: 'padrão' },
+  { from: 'B', icon: CalendarRange, to: 'Timeline', role: 'complementar' },
+  { from: 'Novo', icon: Columns3, to: 'Kanban', role: 'por estado' },
+  { from: 'C', icon: Sparkles, to: 'Síntese da Aurelia', role: 'em qualquer perspectiva', ai: true },
 ];
 
 export default function Decide() {
   return (
     <SiteFrame title="Decidir" next={{ to: '/fundamentos', label: 'Como cada momento foi desenhado' }}>
-      <PageIntro eyebrow="Decidir" title="A Inbox como padrão. As outras explorações viraram outras formas de ver o mesmo caso.">
-        <p>Para uma concierge com cerca de 40 hóspedes, a perspectiva padrão é a de decisões e exceções. Explorei três; o produto ficou com Inbox, Timeline e Kanban sobre um modelo único de casos, e a síntese da Aurelia em todas.</p>
-      </PageIntro>
-
-      <section aria-labelledby="por-que" className="grid gap-6">
-        <SectionTitle id="por-que" title={<span className="flex items-center gap-2"><Inbox className="size-6 text-primary" aria-hidden />Por que a Inbox é o padrão</span>} />
-        <div className="grid grid-cols-3 gap-4">
-          {WHY.map((w) => (
-            <Card key={w.t} className="gap-2 py-5">
-              <CardHeader className="px-5"><CardTitle>{w.t}</CardTitle></CardHeader>
-              <CardContent className="px-5 text-sm text-muted-foreground">{w.b}</CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="trocas" className="grid gap-6">
-        <SectionTitle id="trocas" title="O que cada perspectiva ganha e custa" />
-        <div className="overflow-hidden rounded-xl border">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="w-[18%] pl-5">Perspectiva</TableHead>
-                <TableHead>Ganha</TableHead>
-                <TableHead>Custa</TableHead>
-                <TableHead className="w-[22%]">Melhor momento</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {TRADE.map((t) => {
-                const p = PERSPECTIVE_DOCS.find((x) => x.id === t.id)!;
-                return (
-                  <TableRow key={t.id} className="hover:bg-transparent">
-                    <TableCell className="pl-5 align-top"><span className="flex items-center gap-2 font-medium"><p.icon className="size-4 text-primary" aria-hidden />{p.name}{p.isDefault && <Badge>Padrão</Badge>}</span></TableCell>
-                    <TableCell className="align-top whitespace-normal">{t.gain}</TableCell>
-                    <TableCell className="align-top whitespace-normal text-muted-foreground">{t.cost}</TableCell>
-                    <TableCell className="align-top whitespace-normal">{t.when}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-        <Alert>
-          <FlaskConical />
-          <AlertTitle>Hipótese de produto, não validada</AlertTitle>
-          <AlertDescription>
-            <p>Nada aqui foi testado com concierges. Em produção, eu acompanharia em que momento do turno cada perspectiva é aberta, se as decisões saem na mesma ordem de prioridade em todas, e se alguém deixa de usar as outras duas.</p>
-          </AlertDescription>
-        </Alert>
-      </section>
-
-      <section aria-labelledby="evolucao" className="grid gap-6">
-        <SectionTitle id="evolucao" title="Como a solução evoluiu">As três explorações continuam acima como foram feitas. Depois da escolha, a arquitetura passou a girar em torno do caso.</SectionTitle>
-        <ol className="grid grid-cols-2 gap-4">
-          {EVOLUTION.map((e, i) => (
-            <li key={e.t}>
-              <Card className="h-full gap-2 py-5">
-                <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><span className="tabular text-sm text-muted-foreground">{i + 1}</span><e.icon className="size-4 text-primary" aria-hidden />{e.t}</CardTitle></CardHeader>
-                <CardContent className="px-5 text-sm text-muted-foreground">{e.b}</CardContent>
-              </Card>
-            </li>
-          ))}
-        </ol>
-        <p className="text-sm text-muted-foreground">Troca deliberada: o Kanban não mostra prazo nem dia tão bem quanto Inbox e Timeline. Ele existe para responder de quem é o próximo passo, e por isso não aceita arrastar.</p>
-      </section>
-
-      <section className="grid grid-cols-2 gap-6">
-        <Card className="gap-3 py-5">
-          <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><Repeat2 className="size-4 text-primary" aria-hidden />O que mudaria o padrão</CardTitle></CardHeader>
-          <CardContent className="px-5"><ul className="grid gap-2 text-sm">{SWITCH.map((x) => <li key={x}>{x}</li>)}</ul></CardContent>
-        </Card>
-        <Card className="gap-3 py-5">
-          <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" aria-hidden />Riscos que aceito</CardTitle></CardHeader>
-          <CardContent className="px-5">
-            <dl className="grid gap-3 text-sm">{RISKS.map(([t, b]) => <div key={t} className="grid gap-0.5"><dt className="font-medium">{t}</dt><dd className="text-muted-foreground">{b}</dd></div>)}</dl>
-          </CardContent>
-        </Card>
-      </section>
-
-      <section aria-labelledby="autonomia" className="grid gap-6">
-        <SectionTitle id="autonomia" title="Quanto a Aurelia faz sozinha">Uma regra só: o custo de um erro, e se ele pode ser desfeito. Vale igual em todas as visualizações.</SectionTitle>
-        <div className="overflow-hidden rounded-xl border">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow><TableHead className="w-[16%] pl-5">Nível</TableHead><TableHead>Neste cenário</TableHead><TableHead className="w-[26%]">Por quê</TableHead></TableRow>
-            </TableHeader>
-            <TableBody>
-              {AUTONOMY.map(([lvl, what, why]) => (
-                <TableRow key={lvl} className="hover:bg-transparent">
-                  <TableCell className="pl-5 align-top font-medium">{lvl}</TableCell>
-                  <TableCell className="align-top whitespace-normal">{what}</TableCell>
-                  <TableCell className="align-top whitespace-normal text-muted-foreground">{why}</TableCell>
-                </TableRow>
+      {/* The decision, as one slide */}
+      <section aria-labelledby="escolha" className="grid gap-10">
+        <PageIntro title={<span id="escolha">A fila de decisões é o padrão, porque a atenção da concierge é o recurso escasso</span>} />
+        <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-12">
+          <div className="grid gap-6">
+            <ol className="grid gap-5">
+              {WHY.map(([t, b], i) => (
+                <li key={t} className="grid grid-cols-[28px_1fr] gap-x-3">
+                  <span className="tabular flex size-7 items-center justify-center rounded-full border text-sm font-medium text-muted-foreground">{i + 1}</span>
+                  <p className="text-pretty"><span className="font-semibold">{t}</span> <span className="text-muted-foreground">{b}</span></p>
+                </li>
               ))}
-            </TableBody>
-          </Table>
+            </ol>
+            <div className="grid gap-1.5 border-l-2 border-warning/60 pl-4">
+              <p className="text-sm font-medium">O que custa, e aceito</p>
+              <p className="text-sm text-pretty text-muted-foreground">{COST}</p>
+            </div>
+          </div>
+          <figure className="grid gap-3">
+            <div className="overflow-hidden rounded-xl border">
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="pl-5">Contexto</TableHead>
+                    {COLUMNS.map((c) => (
+                      <TableHead key={c.id} className={cn(c.isDefault && 'bg-primary/5 text-foreground')}>
+                        <span className="flex items-center gap-1.5"><c.icon className="size-4" aria-hidden />{c.name}{c.isDefault && <Badge className="ml-1">Padrão</Badge>}</span>
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {CONTEXTS.map((c) => (
+                    <TableRow key={c.context} className="hover:bg-transparent">
+                      <TableCell className="pl-5 font-medium whitespace-normal">{c.context}</TableCell>
+                      {COLUMNS.map((p) => <TableCell key={p.id} className={cn(p.isDefault && 'bg-primary/5')}><FitCell fit={c.fit[p.id]} /></TableCell>)}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <figcaption className="text-sm text-pretty text-muted-foreground">
+              Adequação, não placar: onde outro conceito vale mais, ele seria o padrão. Fora dos três, um radar de prazos ficou como reserva, sem desenho. Hipótese, sem teste com concierges.
+            </figcaption>
+          </figure>
         </div>
+      </section>
+
+      {/* After the choice: the architecture, drawn once */}
+      <section aria-labelledby="anatomia" className="grid gap-8">
+        <div className="grid gap-4">
+          <Lead id="anatomia" kicker="Anatomia da Aurelia" title="Depois da escolha, os três conceitos viraram formas de ver o mesmo caso" />
+          <ul aria-label="O que cada conceito virou" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {BECAME.map((b) => (
+              <li key={b.to} className="flex items-center gap-1.5">
+                <b.icon className={cn('size-4', b.ai ? 'text-ai' : 'text-primary')} aria-hidden />
+                <span className="font-medium">{b.to}</span>
+                <span className="text-muted-foreground">{b.from === 'Novo' ? 'novo, sem arrastar' : `de ${b.from}, ${b.role}`}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Anatomy after={<Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>} />
       </section>
     </SiteFrame>
   );

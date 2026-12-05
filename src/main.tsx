@@ -10,6 +10,7 @@ import Fundamentos from './pages/Fundamentos';
 import Workspace, { CaseRoute, LegacyPrototype } from './product/Workspace';
 import { BriefingRedirect } from './product/redirects';
 import Sistema from './pages/Sistema';
+import Anatomia from './pages/Anatomia';
 
 // Two environments. The case study (/, /explore, /decide, /fundamentos) explains and defends the work.
 // The product (/aurelia…) only works. They meet through "Abrir a Aurelia" and the moment links in Fundamentação.
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/aurelia/*" element={<Navigate to="/aurelia" replace />} />
           <Route path="/prototype" element={<LegacyPrototype />} />
           <Route path="/sistema" element={<Sistema />} />
+          <Route path="/anatomia" element={<Anatomia />} />
         </Routes>
       </BrowserRouter>
     </SessionProvider>

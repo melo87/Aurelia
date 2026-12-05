@@ -177,13 +177,13 @@ Português no produto; mensagens ao hóspede em inglês. Frases curtas, sem defe
 
 ## 9. Case study
 
-As páginas `/`, `/explore`, `/decide` e `/fundamentos` usam a mesma fundação do produto: componentes de `src/components/ui`, tokens de `src/index.css`, Inter, Lucide. Não há CSS próprio (os antigos `tokens.css` e `Site.module.css` foram removidos). A composição é mais narrativa (coluna larga, títulos 36/600, seções espaçadas) sem imitar o layout operacional.
+As páginas `/`, `/explore`, `/decide` e `/fundamentos` usam a mesma fundação do produto: componentes de `src/components/ui`, tokens de `src/index.css`, Inter, Lucide. Não há CSS próprio. A composição é narrativa e muda com o argumento de cada seção, sem imitar o layout operacional. Onde mexer em cada peça: [CASE_STUDY.md](CASE_STUDY.md).
 
-- Moldura: `SiteFrame` (`src/pages/Site.tsx`) com navegação, CTA "Abrir a Aurelia" e "A seguir" no rodapé.
-- As três explorações originais (Inbox, Timeline, Briefing) numa fonte só: `src/pages/perspectives.tsx` (Visão geral, Explorar e Decidir). Ficam como foram feitas; Decidir conta em "Como a solução evoluiu" o que veio depois (Briefing virou síntese, Kanban como evolução por estado), sem apresentá-lo como conceito original.
-- Comparações em `Table`; adequação ao contexto com ícone e palavra neutros (Vale mais, Apoia, Custa mais, Mesmo caso), nunca placar ou semáforo.
-- Imagens das perspectivas em `public/perspectivas/` são capturas do próprio produto (1440×900).
+- Moldura e peças comuns em `src/pages/Site.tsx`: `SiteFrame` (navegação, CTA "Abrir a Aurelia", "A seguir"), `Lead` (h1/h2/h3 com kicker), `Shot` (recorte real com marcadores numerados) e `PinNotes`.
+- Títulos dizem uma ideia, sem ponto final quando são uma frase só.
+- Imagens do produto só como recortes reais por componente (`public/case/`), nunca maquete. Os três conceitos originais aparecem como wireframes neutros (`public/concepts/wireframe-*.svg`), sem a linguagem visual de produto.
+- Comparações em `Table`; adequação ao contexto com ícone e palavra neutros (Vale mais, Apoia, Custa mais), nunca placar ou semáforo. Kanban não aparece como conceito original.
 
-## 10. Reservado
+## 10. Anatomia da Aurelia
 
-A peça "Anatomia da Aurelia" (Entender, Intervir e Continuar como ciclo operacional) entra na Fundamentação, acima da faixa "Quem está com o caso", numa etapa própria. Ainda não implementada.
+Peça isométrica única (`src/components/anatomy/`), só em Decidir: três perspectivas, um caso, o ciclo entre a concierge (forest, metade da frente do anel) e a Aurelia (íris tracejada, metade de trás). Seis momentos, toca uma vez ao entrar na tela, para na composição completa; com `prefers-reduced-motion` não anima. A linguagem isométrica não se repete em outras páginas.
