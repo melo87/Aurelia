@@ -2,7 +2,7 @@
 // Left: where the case stands, or what the next action is. Right: the one action, named by its result
 // (Revisar encaminhamento, Enviar para…, Encaminhar ao chef). No artificial action on a case with nothing to do.
 import type { ReactNode } from 'react';
-import { ArrowRight, Check, Hand, Send, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Hand, Send, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CHEF } from '../data/cases';
@@ -14,16 +14,28 @@ import { goToPendingNote, useNote } from './Case';
 import { goToTarget, useHartleyDraft } from './Message';
 
 // Cancelar envio takes the place of Enviar: the second click of a double click on Enviar must not cancel it (e.detail > 1).
-type Foot = { label: string; value: ReactNode; tone?: 'warning'; action?: ReactNode };
+// target: the id of what the status asks for (a choice still to make). The status then leads to it, wherever it scrolled.
+type Foot = { label: string; value: ReactNode; tone?: 'warning'; action?: ReactNode; target?: string };
+const goToChoice = (id: string) => {
+  const el = document.getElementById(id);
+  el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  el?.querySelector<HTMLElement>('[role="radio"]')?.focus({ preventScroll: true });
+};
 
 function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
   return (
-    <footer className={cn('flex shrink-0 items-center justify-between gap-3 border-t bg-background py-3.25', expanded ? 'px-8.5' : 'px-6.5')} aria-label="Ação do caso">
+    // The bar spans the surface; its content keeps the width of the case above it (expanded: the same 1020 px column),
+    // so the action ends where the editor ends.
+    <footer className="shrink-0 border-t bg-background" aria-label="Ação do caso">
+      <div className={cn('flex items-center justify-between gap-3 py-3.25', expanded ? 'mx-auto w-full max-w-[1020px] px-8.5' : 'px-6')}>
       <div className="grid min-w-0 gap-0.5" id="case-footer-status" role="status">
         <span className="text-xs text-muted-foreground">{f.label}</span>
-        <span className={cn('text-sm font-medium', f.tone === 'warning' && 'text-warning')}>{f.value}</span>
+        {f.target
+          ? <button type="button" onClick={() => goToChoice(f.target!)} className="flex w-fit items-center gap-1 rounded-sm text-left text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">{f.value}<ArrowDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /></button>
+          : <span className={cn('text-sm font-medium', f.tone === 'warning' && 'text-warning')}>{f.value}</span>}
       </div>
       {f.action && <div className="flex shrink-0 items-center gap-2">{f.action}</div>}
+      </div>
     </footer>
   );
 }
@@ -57,6 +69,7 @@ function HartleyFoot({ c, tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t
     label: 'Próxima ação',
     value: pending ? 'Use ou descarte a nota antes de revisar' : !s.leadChosen ? 'Selecione um encaminhamento' : 'Revisar a mensagem antes de enviar',
     tone: pending ? 'warning' : undefined,
+    target: !pending && !s.leadChosen && tab === 'intervencao' ? 'case-choice' : undefined,
     action: pending
       ? <Button variant="outline" onClick={goToPendingNote} className="border-warning/50 text-warning hover:bg-warning-muted hover:text-warning">Ir para a nota<ArrowRight /></Button>
       : <Button disabled={!s.leadChosen} onClick={() => { update({ clock: Math.max(s.clock, 2) }); onTab('comunicacao'); }}>Revisar encaminhamento<ArrowRight /></Button>,
@@ -82,7 +95,7 @@ function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => v
   const review = <Button onClick={() => onTab('comunicacao')}>Revisar mensagem<ArrowRight /></Button>;
   const sendBtn = <Button onClick={() => queueCase('okafor', option === 'keep' ? 'done' : 'sent')}><Send />Enviar para Chidi Okafor</Button>;
   if (step === 'open') {
-    if (!option) return { label: 'Próxima ação', value: 'Selecione um encaminhamento', action: <Button disabled>Revisar mensagem<ArrowRight /></Button> };
+    if (!option) return { label: 'Próxima ação', value: 'Selecione um encaminhamento', target: tab === 'intervencao' ? 'case-choice' : undefined, action: <Button disabled>Revisar mensagem<ArrowRight /></Button> };
     if (option === 'move') return { label: 'Próxima ação', value: 'A recepção confirma o 315 antes de qualquer promessa',
       action: <Button onClick={() => progress('okafor', { step: 'reception', event: { who: 'aurelia', text: 'Pediu à recepção o 315 para a Chiara Bianchi', result: 'Aguardando a recepção' } })}><Send />Pedir à recepção</Button> };
     return tab === 'comunicacao'

@@ -82,7 +82,7 @@ export function Alternatives({ options, value, onChange, disabled, label }: { op
     </ul>
   );
   return (
-    <RadioGroup value={value ?? ''} onValueChange={onChange} aria-label={label} className="gap-2" disabled={disabled}>
+    <RadioGroup id="case-choice" value={value ?? ''} onValueChange={onChange} aria-label={label} className="gap-2" disabled={disabled}>
       {options.map((o) => (
         <FieldLabel key={o.v} htmlFor={`alt-${o.v}`} className={cn('bg-background', !disabled && 'cursor-pointer hover:bg-accent/50')}>
           <Field orientation="horizontal" className="gap-3 !p-2.5">

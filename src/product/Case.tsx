@@ -61,13 +61,12 @@ function Options() {
     <section className="grid gap-2" aria-label="Alternativas disponíveis">
       <div className="grid grid-cols-2 gap-2.5">
         {[optA, optB].map((o) => (
-          <div key={o.id} className="grid min-w-0 content-start gap-1.5 rounded-lg border p-3">
-            <span className="text-xs text-muted-foreground">Opção {o.id} · {o.isPrivate ? 'Privativo' : 'Compartilhado'}</span>
-            <span className="tabular-nums text-2xl font-semibold tracking-tight">{eur(o.priceEur)}</span>
+          <div key={o.id} className="grid min-w-0 content-start gap-1 rounded-lg border px-3 py-2.5">
+            <span className="flex items-baseline justify-between gap-2"><span className="text-xs text-muted-foreground">Opção {o.id} · {o.isPrivate ? 'Privativo' : 'Compartilhado'}</span><span className="tabular-nums text-2xl font-semibold tracking-tight">{eur(o.priceEur)}</span></span>
             {o.isPrivate
               ? <><Meets ok>Privacidade · só os dois</Meets><Meets ok={false}>{eur(o.priceEur - budgetCapEur)} acima da preferência</Meets></>
               : <><Meets ok>Dentro da preferência de preço</Meets><Meets ok={false}>Não é privativo · até 12 pessoas</Meets></>}
-            <Separator className="my-1" />
+            <Separator className="my-0.5" />
             {o.isPrivate
               ? <span className="flex items-center gap-1.5 text-xs font-medium text-warning"><Lock className="size-3.5" aria-hidden />Autorização por escrito</span>
               : <span className="text-xs text-muted-foreground">Confirmação do hóspede</span>}
@@ -95,9 +94,10 @@ function Note() {
   const showEditor = !s.note && (editing || !!s.noteInput);
 
   return (
-    <section className="grid gap-2 border-y py-3" aria-label="Contexto adicional">
+    <section className="grid gap-2 border-y py-1.5" aria-label="Contexto adicional">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}</h3>
+        <h3 className="flex min-w-0 items-baseline gap-2 text-sm font-semibold">{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}
+          {!s.note && !showEditor && !removed && <span className="truncate text-sm font-normal text-muted-foreground">Algo que a Aurelia ainda não conhece?</span>}</h3>
         {s.note
           ? <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={remove}>Remover</Button>
           : !showEditor && <Button variant="outline" size="sm" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Adicionar</Button>}
@@ -144,11 +144,9 @@ function Note() {
             </span>
           </div>
         </form>
-      ) : (
+      ) : removed && (
         <p className="text-sm text-muted-foreground" role="status">
-          {removed
-            ? <>Nota removida{s.tone === 'surprise' ? '; a surpresa continua escolhida' : ''}. <Button variant="link" size="sm" className="h-auto p-0" onClick={undoRemove}>Desfazer</Button></>
-            : 'Algo que a Aurelia ainda não conhece?'}
+          Nota removida{s.tone === 'surprise' ? '; a surpresa continua escolhida' : ''}. <Button variant="link" size="sm" className="h-auto p-0" onClick={undoRemove}>Desfazer</Button>
         </p>
       )}
     </section>
@@ -166,7 +164,7 @@ export function HartleyIntent({ idPrefix }: { idPrefix: string }) {
   ];
   return (
     <div className="grid gap-4">
-      <RadioGroup value={chosen ? s.lead : ''} onValueChange={(v) => update({ lead: v as Lead, leadChosen: true })} aria-label="Como apresentar" className="gap-2">
+      <RadioGroup id="case-choice" value={chosen ? s.lead : ''} onValueChange={(v) => update({ lead: v as Lead, leadChosen: true })} aria-label="Como apresentar" className="gap-2">
         {options.map((o) => (
           <FieldLabel key={o.v} htmlFor={`${idPrefix}-lead-${o.v}`} className="cursor-pointer bg-background hover:bg-accent/50">
             <Field orientation="horizontal" className="gap-3 !p-2.5">
@@ -207,7 +205,7 @@ export function HartleyIntervention({ c }: { c: LiveCase; onTab?: (t: DetailTab)
   // Once the message left the draft, the intervention is a reading of what was decided; the follow-up is in Contexto.
   if (s.send.status !== 'draft') return <HartleyBrief />;
   return (
-    <div className="grid gap-6" data-case={c.id}>
+    <div className="grid gap-5" data-case={c.id}>
       <Options />
       <Note />
       <Block label="Como avançar">
