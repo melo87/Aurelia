@@ -9,6 +9,7 @@ import { guestById } from '../data/scenario';
 import type { CaseState } from '../data/cases';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar, dayTime, hhmm, isUrgent, placeOf, relDue } from './shared';
 import type { LiveCase } from './model';
+import { useNow } from '../session';
 
 export const STATE_ICON: Record<CaseState, typeof CircleDot> = {
   'needs-you': CircleDot, 'with-aurelia': Sparkles, waiting: Hourglass, done: CheckCircle2,
@@ -57,7 +58,7 @@ export function OwnerState({ c, showState = true }: { c: LiveCase; showState?: b
 export function Owner({ c, label }: { c: LiveCase; label?: boolean }) {
   const who = c.owner === 'sofia' ? 'Você' : 'Aurelia';
   return (
-    <span className="flex items-center gap-1.5 text-sm" title={`Responsável: ${who}`}>
+    <span className="flex items-center gap-1.5 text-sm" title={`Responsável: ${who}${c.paused ? ' · Aurelia pausada' : ''}`}>
       {c.owner === 'sofia' ? <SofiaAvatar size="sm" /> : <AureliaAvatar size="sm" />}
       {label && <span>{who}</span>}
       {!label && <span className="sr-only">Responsável: {who}</span>}
@@ -69,15 +70,16 @@ export function Owner({ c, label }: { c: LiveCase; label?: boolean }) {
 // actOnly: numa coluna "Agir até", sem ação dela a célula fica com travessão; a data da experiência mora na
 // Timeline e nos Detalhes do caso, nunca na mesma coluna que o prazo.
 export function Due({ c, align = 'end', actOnly }: { c: LiveCase; align?: 'start' | 'end'; actOnly?: boolean }) {
+  const now = useNow();
   const box = cn('grid leading-tight', align === 'end' ? 'justify-items-end text-right' : 'justify-items-start');
   if (c.state === 'needs-you' && c.actBy) {
-    const urgent = isUrgent(c.actBy);
-    const today = c.actBy.slice(0, 10) === '2027-06-08';
+    const urgent = isUrgent(c.actBy, now);
+    const today = c.actBy.slice(0, 10) === now.slice(0, 10);
     return (
       <span className={box}>
         <span className="tabular-nums font-medium">{today ? hhmm(c.actBy) : dayTime(c.actBy)}</span>
         <span className={cn('flex items-center gap-1 text-xs', urgent ? 'font-medium text-warning' : 'text-muted-foreground')}>
-          {urgent && <Clock className="size-3" aria-hidden />}{urgent && <span className="sr-only">Urgente: </span>}{relDue(c.actBy)}
+          {urgent && <Clock className="size-3" aria-hidden />}{urgent && <span className="sr-only">Urgente: </span>}{relDue(c.actBy, now)}
         </span>
       </span>
     );

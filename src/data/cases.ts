@@ -14,7 +14,7 @@ export interface Activity { at: string; who: Who; text: string; result?: string;
 // preference or a hypothesis; `source` says where it came from; `simulated` marks data invented for this demo.
 export type PropGroup = 'hospede' | 'servico' | 'politica';
 export interface Prop { label: string; value: string; group: PropGroup; nature?: 'fato' | 'preferencia' | 'hipotese'; source?: string; simulated?: boolean }
-export interface Dependency { label: string; caseId?: string; guestId?: string }
+export interface Dependency { label: string; caseId?: string; guestId?: string; room?: string } // room: where that guest is, once confirmed
 // What the guest (or a form) actually said, as received. The first inbound message of the case.
 export interface Request { at: string; from: string; channel: Channel; text: string; lang?: string }
 // Communication: one model for every case. Only the concierge sends to guests; Aurelia writes drafts and talks to

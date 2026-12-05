@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { exceptions, guestById, isToday, minutesLeft, rankExceptions } from '../data/scenario';
+import { NOW, exceptions, guestById, isToday, minutesLeft, rankExceptions } from '../data/scenario';
 import { useSession } from '../session';
 
 export const hartley = exceptions.find((e) => e.guestId === 'hartley')!;
@@ -16,14 +16,16 @@ export const ORDINAL = ['1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º', 
 export const eur = (n: number) => `€${n.toLocaleString('pt-BR')}`;
 export const hhmm = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
 export const dayTime = (iso: string) => `${WEEKDAYS[new Date(iso).getDay()]} ${hhmm(iso)}`;
-export function relDue(iso: string) {
-  const m = minutesLeft(iso);
+// `now` is the simulation's time reference (simNow / useNow in session.tsx). The default, the start of the shift, is only
+// for the case study's static pieces, which always show the morning at 09:10.
+export function relDue(iso: string, now = NOW) {
+  const m = minutesLeft(iso, now);
   if (m < 60) return `em ${m} min`;
   if (m < 24 * 60) return m % 60 ? `em ${Math.floor(m / 60)} h ${m % 60}` : `em ${m / 60} h`;
   if (m < 48 * 60) return 'amanhã';
   return `em ${Math.floor(m / 1440)} dias`;
 }
-export const isUrgent = (iso: string) => minutesLeft(iso) < URGENT_MIN;
+export const isUrgent = (iso: string, now = NOW) => minutesLeft(iso, now) < URGENT_MIN;
 export const decisions = (n: number) => (n === 0 ? 'Nenhuma decisão para hoje' : n === 1 ? '1 decisão para hoje' : `${n} decisões para hoje`);
 export const initials = (name: string) =>
   name.replace('Família ', '').split(/ & | /).filter((w) => /^[A-ZÀ-Ý]/.test(w)).slice(0, 2).map((w) => w[0]).join('');

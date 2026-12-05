@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { guestById } from '../data/scenario';
 import type { Prop as PropData, PropGroup } from '../data/cases';
-import { PATHS, PERSPECTIVES, useSession } from '../session';
+import { PATHS, PERSPECTIVES, useNow, useSession } from '../session';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
 import { KindBadge, STATE_ICON, StateBadge, useCaseSheet, type DetailTab } from './caseui';
@@ -37,6 +37,7 @@ function Fact({ label, children, tone, empty }: { label: string; children: React
 
 // The external party or event the case depends on. Never the owner: who holds the case is its own property.
 function dependencyOf(c: LiveCase): string | null {
+  if (c.dependency) return c.dependency.label;
   if (c.state === 'waiting' && c.waitingOn) return `Resposta de ${c.waitingOn}`;
   if (c.expires && c.state !== 'done') return `${c.expires.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires.label} vence ${dayTime(c.expires.at)}`;
   return c.depends?.find((d) => !d.caseId)?.label ?? null;
@@ -45,6 +46,7 @@ function dependencyOf(c: LiveCase): string | null {
 // Four properties, always in the same place and order, in every case and state. An empty one says so with a dash.
 // A closed case keeps the positions and says what they mean once it is closed: when, and who closed it.
 export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) {
+  const now = useNow();
   const act = c.state === 'needs-you' && c.actBy;
   const dep = dependencyOf(c);
   return (
@@ -52,14 +54,14 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
       {c.state === 'done'
         ? <Fact label="Concluído em"><span className="tabular-nums">{c.log[0]?.at ?? '—'}</span></Fact>
         : act
-        ? <Fact label="Agir até" tone={isUrgent(c.actBy!) ? 'warning' : undefined}><span className="grid"><span className="tabular-nums">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!)}</span></span></Fact>
+        ? <Fact label="Agir até" tone={isUrgent(c.actBy!, now) ? 'warning' : undefined}><span className="grid"><span className="tabular-nums">{dayTime(c.actBy!)}</span><span className="text-xs font-normal text-muted-foreground">{relDue(c.actBy!, now)}</span></span></Fact>
         : <Fact label="Agir até" empty>—<span className="block text-xs">Nenhuma ação sua</span></Fact>}
       {c.experience
-        ? <Fact label={c.whenLabel ?? 'Data solicitada'}><span className="tabular-nums">{dayTime(c.experience.at)}</span></Fact>
+        ? <Fact label={c.whenLabel ?? 'Data solicitada'}><span className="grid"><span className="tabular-nums">{dayTime(c.experience.at)}</span>{c.whenNote && <span className="text-xs font-normal text-muted-foreground">{c.whenNote}</span>}</span></Fact>
         : <Fact label={c.whenLabel ?? 'Data solicitada'} empty>—</Fact>}
-      <Fact label={c.state === 'done' ? 'Fechado por' : 'Responsável'}><span className="flex items-center gap-1.5">{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span></Fact>
+      <Fact label={c.state === 'done' ? 'Fechado por' : 'Responsável'}><span className="grid"><span className="flex items-center gap-1.5">{c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{c.owner === 'sofia' ? 'Você' : 'Aurelia'}</span>{c.paused && <span className="text-xs font-normal text-muted-foreground">Aurelia pausada</span>}</span></Fact>
       {dep
-        ? <Fact label="Dependência"><span className="flex items-start gap-1">{c.expires && c.state !== 'done' && c.state !== 'waiting' && <Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}{dep}</span></Fact>
+        ? <Fact label="Dependência"><span className="flex items-start gap-1">{(c.expires || c.dependency) && c.state !== 'done' && c.state !== 'waiting' && <Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}<span className="grid">{dep}{c.dependency?.detail && <span className="text-xs font-normal text-muted-foreground">{c.dependency.detail}</span>}</span></span></Fact>
         : <Fact label="Dependência" empty>—</Fact>}
     </dl>
   );

@@ -2,7 +2,7 @@
 // she did. Kept in sessionStorage so navigating, reloading or using the browser's Back never loses or
 // repeats work. Nothing here is a presentation state: it is the product's own memory of the shift.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Lead, Tone } from './data/scenario';
+import { NOW, type Lead, type Tone } from './data/scenario';
 
 export const SEND_WINDOW_S = 10;
 export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
@@ -56,6 +56,10 @@ export const initialSession: Session = {
 };
 
 export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
+// The one time reference of the simulation: the shift's date (scenario NOW) at the clock the session has reached.
+// Relative deadlines, urgency, the Timeline's "now" and the header clock all read it; nothing reads the real time.
+export const simNow = (clock: number) => `${NOW.slice(0, 10)}T${CLOCK[clock] ?? CLOCK[0]}`;
+export const useNow = () => simNow(useSession().s.clock);
 
 // Places in the product, as addresses.
 export const PATHS = {
