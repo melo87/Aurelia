@@ -1,4 +1,4 @@
-// Turno: an operational inbox. Goal: know what needs Sofia, in which order, and open the most pressing.
+// Inbox, the default perspective of the shift: an operational inbox. Goal: know what needs Sofia, in which order, and open the most pressing.
 // Order on screen = order of the decision: what needs you (by risk, then deadline) → what Aurelia carries → what it closed.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -9,18 +9,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
-import {
-  guestById, guests, handledOvernight, isToday, minutesLeft, rankExceptions, waitingOnSuppliers, type Exception,
-} from '../data/scenario';
-import { PATHS, useSession } from '../session';
-import { AureliaAvatar, GuestAvatar, UNAVAILABLE, dayTime, decisions, hhmm, isUrgent, placeOf, relDue } from './shared';
+import { guestById, handledOvernight, waitingOnSuppliers, type Exception } from '../data/scenario';
+import { PATHS } from '../session';
+import { AureliaAvatar, GuestAvatar, UNAVAILABLE, dayTime, hhmm, isUrgent, placeOf, relDue, useShift } from './shared';
 
 type TabId = 'voce' | 'aurelia' | 'concluidas';
 const TABS: TabId[] = ['voce', 'aurelia', 'concluidas'];
 
 // Cases outside this environment answer in place, in an extra line under the case: what the row says (above all a
 // safety reason) is never replaced or hidden. The line stays until her next interaction, not on a timer.
-function useUnavailable() {
+export function useUnavailable() {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -35,37 +33,16 @@ function useUnavailable() {
 }
 
 export function Shift() {
-  const { s: sess, sendLeft } = useSession();
+  const { s: sess, sendLeft, sent, today, week } = useShift();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get('vista') as TabId) ? params.get('vista') : 'voce') as TabId;
   const setTab = (v: string) => setParams(v === 'voce' ? {} : { vista: v }, { replace: true });
-
-  const sent = sess.send.status === 'sent';
-  const ranked = rankExceptions();
-  const today = ranked.filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
-  const week = ranked.filter((e) => !isToday(e));
-  const next = today.filter((e) => !e.safety).sort((a, b) => minutesLeft(a.actBy) - minutesLeft(b.actBy))[0];
   const [unavailable, setUnavailable] = useUnavailable();
   const withAurelia = waitingOnSuppliers.length + (sent ? 1 : 0);
 
   return (
-    <div className="flex flex-col gap-6 px-8 py-6">
-      <header className="flex items-end justify-between gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Turno da manhã</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">{decisions(today.length)}</span>
-            {next && (
-              <span className={cn('flex items-center gap-1', isUrgent(next.actBy) && 'text-warning')}>
-                <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy)}
-              </span>
-            )}
-            <span>{guests.length} hóspedes no hotel ou chegando</span>
-          </p>
-        </div>
-      </header>
-
+    <div className="flex flex-col gap-6 px-8 pb-8">
       {sent && (
         <Alert variant="success" className="has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]">
           <CheckCircle2 />
@@ -191,7 +168,7 @@ function GroupRow({ label, count, hint }: { label: string; count: number; hint: 
   );
 }
 
-function GuestCell({ guestId }: { guestId: string }) {
+export function GuestCell({ guestId }: { guestId: string }) {
   const g = guestById(guestId);
   return (
     <span className="flex items-center gap-2">

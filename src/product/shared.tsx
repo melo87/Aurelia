@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { exceptions, guestById, minutesLeft } from '../data/scenario';
+import { exceptions, guestById, isToday, minutesLeft, rankExceptions } from '../data/scenario';
+import { useSession } from '../session';
 
 export const hartley = exceptions.find((e) => e.guestId === 'hartley')!;
 export const UNAVAILABLE = 'Indisponível nesta demonstração.';
@@ -86,3 +87,21 @@ export function SectionHeading({ title, count, description, action, id }: {
 }
 
 export const srOnly = 'sr-only';
+
+/* ─── One reading of the shared state, for every perspective ─────────────────────
+   Inbox, Timeline and Briefing never compute the Hartley status on their own: they all ask here, so a change
+   made in one is the same change in the others. */
+export type CaseStage = 'needs-you' | 'queued' | 'with-aurelia' | 'owned';
+export function useShift() {
+  const { s, sendLeft } = useSession();
+  const stage: CaseStage = s.send.status === 'queued' ? 'queued'
+    : s.send.status === 'sent' ? (s.owned ? 'owned' : 'with-aurelia') : 'needs-you';
+  const sent = s.send.status === 'sent';
+  const ranked = rankExceptions();
+  const today = ranked.filter((e) => isToday(e) && !(sent && e.guestId === 'hartley'));
+  const week = ranked.filter((e) => !isToday(e));
+  const next = today.filter((e) => !e.safety).sort((a, b) => minutesLeft(a.actBy) - minutesLeft(b.actBy))[0];
+  const stageLabel = stage === 'owned' ? 'Com você' : stage === 'with-aurelia' ? 'Com a Aurelia'
+    : stage === 'queued' ? `Aguardando envio · ${sendLeft} s` : 'Precisa de você';
+  return { s, sendLeft, stage, stageLabel, sent, today, week, next };
+}

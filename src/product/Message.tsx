@@ -118,7 +118,6 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   const setEdits = (e: Record<string, Edit>) => update({ edits: e });
   const paragraphs = buildDraft({ note, tone, lead });
   const reduce = useReducedMotion();
-  const [blocked, setBlocked] = useState(false);
   const surprise = note && tone === 'surprise';
   const stale = paragraphs.filter((p) => isStale(edits[p.id], p));
   // Known divergence: Sofia chose the surprise, but kept or left a paragraph she wrote from the version that
@@ -139,7 +138,6 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   ];
   const unresolved = pendings.length;
   const aureliaChanged = paragraphs.some((p) => p.parts.some((x) => x.added) && !isEdited(edits[p.id]));
-  const showBlocked = blocked && unresolved > 0;
 
   const goTo = (id: string) => {
     const el = document.getElementById(id);
@@ -149,21 +147,22 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
   const revert = (id: string) => { const n = { ...edits }; delete n[id]; setEdits(n); };
   const keepEdit = (p: DraftParagraph) => setEdits({ ...edits, [p.id]: { ...edits[p.id], base: flat(p), kept: true } });
   const trySend = () => {
-    if (unresolved > 0) { setBlocked(true); goTo(pendings[0].target); return; }
+    if (unresolved > 0) { goTo(pendings[0].target); return; }
     onSend();
   };
   // What the e-mail carries, stated from the text, never from the intent alone.
   const authorship = nEdited === 0 ? 'Texto da Aurelia, sem edições' : nEdited === 1 ? '1 parágrafo seu, o resto da Aurelia' : `${nEdited} parágrafos seus, o resto da Aurelia`;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col">
       <CaseHeader title="Mensagem para os Hartley"
         status={<><Badge variant="warning"><span className="size-1.5 rounded-full bg-warning" aria-hidden />Revisar e enviar</Badge><DeadlineBadges /></>}
         actions={<Button variant="outline" size="sm" asChild><Link to={PATHS.case}><ArrowLeft />Voltar ao caso</Link></Button>} />
 
-      <div className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-6 px-8 pb-8">
+      {/* Two columns that fill the screen: each scrolls on its own, so the send bar never covers the e-mail. */}
+      <div className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] gap-6 px-8 pb-6">
         {/* 1 · Intention */}
-        <aside aria-label="Abordagem" className="sticky top-4 grid gap-3">
+        <aside aria-label="Abordagem" className="-m-1 grid min-h-0 content-start gap-3 overflow-y-auto p-1">
           {pendingNote && (
             <Alert id="pending-note-draft" variant="warning" tabIndex={-1}>
               <AlertTriangle />
@@ -207,7 +206,7 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
         </aside>
 
         {/* 2–5 · Result, review, divergences, send */}
-        <Card className="gap-0 py-0" aria-label="Mensagem">
+        <Card className="min-h-0 gap-0 overflow-hidden py-0" aria-label="Mensagem">
           <dl className="grid grid-cols-[84px_1fr] items-center text-sm [&>dd]:border-b [&>dd]:py-2.5 [&>dt]:border-b [&>dt]:py-2.5 [&>dt]:pl-5 [&>dt]:text-muted-foreground">
             <dt>Para</dt><dd className="flex items-center gap-2 pr-5"><GuestAvatar name="James Hartley" size="sm" />James Hartley <span className="text-muted-foreground">· e-mail</span></dd>
             <dt>De</dt>
@@ -217,6 +216,7 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
             <dt>Assunto</dt><dd className="pr-5 font-medium" lang="en">{draft.subject}</dd>
           </dl>
 
+          <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="grid gap-1 px-6 py-5">
             {paragraphs.map((p, i) => (
               <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}>
@@ -231,25 +231,30 @@ export function MessageView({ onSend, pendingNote, onUseNote, onDiscardNote }: {
             {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-muted px-1 text-foreground">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
             <span className="flex items-center gap-1.5"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</span>
           </div>
+          </div>
 
-          <footer className="sticky bottom-0 z-10 flex items-center gap-4 rounded-b-xl border-t bg-background/95 px-5 py-3 backdrop-blur">
+          <footer className="flex shrink-0 items-center gap-4 border-t bg-muted/30 px-5 py-3">
             <div className="grid min-w-0 flex-1 gap-0.5 text-sm" id="send-summary">
               {pendings.length > 0 ? (
-                <span className="flex items-start gap-2 text-warning" id="send-blocked" role="status">
+                <span className="flex items-start gap-2 font-medium text-warning" role="status">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span><span className={cn(showBlocked && 'font-medium')}>{showBlocked && 'Nada foi enviado. '}Antes de enviar: {pendings[0].what}{pendings.length > 1 && ` e mais ${pendings.length - 1}`}.</span>{' '}
-                    <Button variant="link" size="sm" className="inline h-auto p-0 align-baseline text-warning underline" onClick={() => goTo(pendings[0].target)}>Ir para o aviso</Button></span>
+                  <span>Antes de enviar: {pendings[0].what}{pendings.length > 1 && ` e mais ${pendings.length - 1}`}.</span>
                 </span>
               ) : keptConflicts.length > 0 ? (
                 <span className="text-warning">O {keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, da versão com o aniversário. A Aurelia não o revisou.</span>
               ) : (
                 <span className="font-medium">{authorship}</span>
               )}
-              <span className="text-xs text-muted-foreground">Sai {SEND_WINDOW_S} s depois, com opção de cancelar. Depois, a Aurelia acompanha a resposta.</span>
+              <span className="text-xs text-muted-foreground">{pendings.length > 0 ? 'Enviar fica disponível quando não houver pendências.' : `Sai ${SEND_WINDOW_S} s depois, com opção de cancelar. Depois, a Aurelia acompanha a resposta.`}</span>
             </div>
-            <Button onClick={trySend} aria-describedby="send-summary" className={cn(unresolved > 0 && 'bg-primary/60 hover:bg-primary/60')}>
-              {unresolved > 0 ? <AlertTriangle /> : <Send />}Enviar para James Hartley
-            </Button>
+            {/* With something open, the way forward is to resolve it: the send button is plainly unavailable, and the
+                action next to it goes to the first open item. */}
+            {unresolved > 0 && (
+              <Button variant="outline" onClick={() => goTo(pendings[0].target)} className="border-warning/50 bg-background text-warning hover:bg-warning-muted hover:text-warning">
+                Ir para a pendência{pendings.length > 1 ? ` (1 de ${pendings.length})` : ''}<ArrowRight />
+              </Button>
+            )}
+            <Button onClick={trySend} disabled={unresolved > 0} aria-describedby="send-summary"><Send />Enviar para James Hartley</Button>
           </footer>
         </Card>
       </div>

@@ -21,7 +21,9 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/explore" element={<Explore />} />
           <Route path="/decide" element={<Decide />} />
           <Route path="/fundamentos" element={<Fundamentos />} />
-          <Route path="/aurelia" element={<Workspace view="shift" />} />
+          <Route path="/aurelia" element={<Workspace view="inbox" />} />
+          <Route path="/aurelia/timeline" element={<Workspace view="timeline" />} />
+          <Route path="/aurelia/briefing" element={<Workspace view="briefing" />} />
           <Route path="/aurelia/casos/hartley" element={<Workspace view="case" />} />
           <Route path="/aurelia/casos/hartley/mensagem" element={<Workspace view="message" />} />
           <Route path="/aurelia/*" element={<Navigate to="/aurelia" replace />} />
