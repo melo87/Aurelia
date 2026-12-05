@@ -23,7 +23,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 import { useCases } from '../product/model';
-import { KeyFacts, Synthesis, CaseTitle } from '../product/CaseDetails';
+import { KeyFacts, CaseTitle, CaseNotice, Origin } from '../product/CaseDetails';
+import { CaseFooter } from '../product/footer';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
 import { EmptyState } from '../product/interventions';
@@ -302,20 +303,23 @@ function CasePatterns() {
   const { byId } = useCases();
   const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
   return (
-    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso: Sheet não modal à direita, com quatro propriedades em posições fixas (Agir até, data solicitada com o nome do caso, Responsável, Dependência), a síntese da Aurelia em partes e quatro abas com estrutura comum.">
-      <div className="grid grid-cols-[560px_1fr] gap-6">
-        <div className="grid content-start gap-0 self-start rounded-xl border shadow-xl" aria-label="Detalhes do caso (amostra)">
-          <div className="flex items-start gap-3 px-6 pt-5 pb-4">
-            <div className="min-w-0 flex-1"><CaseTitle c={n} /></div>
-            <span className="flex items-center gap-1 text-muted-foreground"><Maximize2 className="size-4" aria-hidden /><X className="size-4" aria-hidden /></span>
-          </div>
-          <div className="grid gap-3 px-6 pb-4"><KeyFacts c={n} /><Synthesis c={n} /></div>
-          <div className="px-6 pb-5">
+    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso, numa superfície só: drawer não modal de 574 px à direita (borda, sem sombra), expansível para a área inteira sem trocar de componente. Ordem fixa: título e estadia → três propriedades (Responsável, Agir até, data do serviço) → Solicitação original → aviso persistente (segurança, dependência, pausa) → abas em linha → rodapé com a situação e uma única ação.">
+      <div className="grid grid-cols-[574px_1fr] gap-6">
+        <div className="grid content-start gap-0 self-start border-l bg-background" aria-label="Detalhes do caso (amostra)">
+          <div className="grid gap-4 px-6 pt-4 pb-3">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1"><CaseTitle c={n} /></div>
+              <span className="flex items-center gap-1 text-muted-foreground"><Maximize2 className="size-4" aria-hidden /><X className="size-4" aria-hidden /></span>
+            </div>
+            <KeyFacts c={n} />
+            <Origin c={n} />
+            <CaseNotice c={n} />
             <Tabs defaultValue="intervencao">
-              <TabsList variant="line" className="w-full justify-start border-b"><TabsTrigger value="contexto">Contexto</TabsTrigger><TabsTrigger value="atividades">Atividades</TabsTrigger><TabsTrigger value="intervencao">Intervenção</TabsTrigger><TabsTrigger value="comunicacao">Comunicação</TabsTrigger></TabsList>
-              <TabsContent value="intervencao" className="pt-3 text-sm text-muted-foreground">Detalhes do caso: a aba muda com o caso (Intervenção primeiro quando há o que fazer; Contexto num concluído).</TabsContent>
+              <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b p-0"><TabsTrigger value="contexto" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Contexto</TabsTrigger><TabsTrigger value="atividades" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Atividades</TabsTrigger><TabsTrigger value="intervencao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Intervenção</TabsTrigger><TabsTrigger value="comunicacao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Comunicação</TabsTrigger></TabsList>
+              <TabsContent value="intervencao" className="pt-3 text-sm text-muted-foreground">A primeira aba depende do estado ao abrir: Intervenção quando precisa de você; Contexto (situação atual ou resultado) nos demais. Depois disso, não muda sozinha.</TabsContent>
             </Tabs>
           </div>
+          <CaseFooter c={byId('weiss-concerto') ?? h} tab="contexto" onTab={() => {}} expanded={false} />
         </div>
         <div className="grid content-start gap-6">
           <Spec label="Estado e responsável · derivados do que aconteceu no caso">
