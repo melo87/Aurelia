@@ -1,23 +1,20 @@
 // Hartley's boat, inside the shared case surface (Intervenção). Reading order = the decision:
-// Aurelia's analysis (CaseDetails) → the evidence: the two options side by side → what Sofia knows (additional context)
-// → how to present them (the routing: one choice, the suggestion marked, never preselected) → the rule next to it.
-// The footer carries the one action: Revisar encaminhamento. The message itself is in Comunicação.
-import { Fragment, useState, type ReactNode } from 'react';
-import { Check, Clock, EyeOff, Lock, Plus, Sparkles, X } from 'lucide-react';
+// Aurelia's analysis (CaseDetails) → what Sofia knows (additional context, one line until used) → which alternative
+// opens the message: two cards with the evidence and the choice together, the suggestion marked, never preselected.
+// The footer carries the recipient and the one action: Revisar mensagem. The message itself is in Comunicação.
+import { Fragment, useState } from 'react';
+import { Check, EyeOff, Lock, Plus, Sparkles, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
-import { anniversaryFact, boatOptions, budgetCapEur, draft, recommendation, type Lead, type Tone } from '../data/scenario';
+import { anniversaryFact, draft, recommendation, type Lead, type Tone } from '../data/scenario';
 import { NOTE_TEXT, useSession } from '../session';
-import { SofiaAvatar, dayTime, eur, isAnniversaryNote } from './shared';
+import { SofiaAvatar, isAnniversaryNote } from './shared';
 import type { LiveCase } from './model';
 import type { DetailTab } from './caseui';
-import { Block, HartleyBrief } from './interventions';
+import { Alternatives, Decision, HartleyBrief, hartleyOptions } from './interventions';
 
 export function Underlined({ text, marks }: { text: string; marks: string[] }) {
   const re = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
@@ -45,40 +42,9 @@ export const goToPendingNote = () => {
   el?.focus({ preventScroll: true });
 };
 
-function Meets({ ok, children }: { ok: boolean; children: ReactNode }) {
-  return (
-    <span className={cn('flex items-center gap-1.5 text-xs', ok ? 'text-muted-foreground' : 'text-foreground')}>
-      {ok ? <Check className="size-3.5 text-success" aria-hidden /> : <X className="size-3.5 text-warning" aria-hidden />}
-      <span><span className="sr-only">{ok ? 'Atende: ' : 'Não atende: '}</span>{children}</span>
-    </span>
-  );
-}
-
-// The evidence: the two options against the request, side by side. Reading, not choosing: the guest chooses.
-function Options() {
-  const [optA, optB] = boatOptions;
-  return (
-    <section className="grid gap-2" aria-label="Alternativas disponíveis">
-      <div className="grid grid-cols-2 gap-2.5">
-        {[optA, optB].map((o) => (
-          <div key={o.id} className="grid min-w-0 content-start gap-1 rounded-lg border px-3 py-2.5">
-            <span className="flex items-baseline justify-between gap-2"><span className="text-xs text-muted-foreground">Opção {o.id} · {o.isPrivate ? 'Privativo' : 'Compartilhado'}</span><span className="tabular-nums text-2xl font-semibold tracking-tight">{eur(o.priceEur)}</span></span>
-            {o.isPrivate
-              ? <><Meets ok>Privacidade · só os dois</Meets><Meets ok={false}>{eur(o.priceEur - budgetCapEur)} acima da preferência</Meets></>
-              : <><Meets ok>Dentro da preferência de preço</Meets><Meets ok={false}>Não é privativo · até 12 pessoas</Meets></>}
-            <Separator className="my-0.5" />
-            {o.isPrivate
-              ? <span className="flex items-center gap-1.5 text-xs font-medium text-warning"><Lock className="size-3.5" aria-hidden />Autorização por escrito</span>
-              : <span className="text-xs text-muted-foreground">Confirmação do hóspede</span>}
-          </div>
-        ))}
-      </div>
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="size-3.5" aria-hidden />Pré-reserva gratuita e não vinculante da B até {dayTime(optB.holdUntil!)}.</p>
-    </section>
-  );
-}
-
 // Additional context: what Sofia knows and Aurelia cannot. An annotation with its author, never an edit of the request.
+// Empty, one compact line; Adicionar reveals the field. Used, the note stays visible with its author, where it is kept,
+// what it changed in the recommendation and how the message treats the anniversary.
 function Note() {
   const { s, update } = useSession();
   const { pending, submit, discard } = useNote();
@@ -94,13 +60,12 @@ function Note() {
   const showEditor = !s.note && (editing || !!s.noteInput);
 
   return (
-    <section className="grid gap-2 border-y py-1.5" aria-label="Contexto adicional">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="flex min-w-0 items-baseline gap-2 text-sm font-semibold">{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}
-          {!s.note && !showEditor && !removed && <span className="truncate text-sm font-normal text-muted-foreground">Algo que a Aurelia ainda não conhece?</span>}</h3>
+    <section className="grid gap-2 border-b pb-2.5" aria-label="Contexto adicional">
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-medium"><UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}</h3>
         {s.note
-          ? <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={remove}>Remover</Button>
-          : !showEditor && <Button variant="outline" size="sm" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Adicionar</Button>}
+          ? <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={remove}>Remover</Button>
+          : !showEditor && <Button variant="ghost" size="sm" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Adicionar</Button>}
       </div>
 
       {s.note ? (
@@ -123,10 +88,11 @@ function Note() {
               </PopoverContent>
             </Popover>
           </p>
+          <AnniversaryTone idPrefix="int" />
         </div>
       ) : showEditor ? (
         <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); use(); }}>
-          <Textarea id="know" rows={2} value={s.noteInput} aria-invalid={pending ? undefined : undefined}
+          <Textarea id="know" rows={2} value={s.noteInput}
             className={cn('min-h-16 resize-none', pending && 'border-warning/60 ring-[3px] ring-warning/15')}
             placeholder="Algo sobre os Hartley que a Aurelia não tem como saber"
             onChange={(e) => { update({ noteInput: e.target.value }); setUnrecognized(false); }}
@@ -153,50 +119,39 @@ function Note() {
   );
 }
 
-/* ─── The routing: how to present the two options, and the anniversary ─── */
-// Shared by Intervenção and the review in Comunicação: changing it in one place changes it everywhere.
-export function HartleyIntent({ idPrefix }: { idPrefix: string }) {
+/* ─── The anniversary in the message: mention it, or keep it as a surprise ─── */
+// Shared by the note in Intervenção and the review in Comunicação: changing it in one place changes it everywhere.
+export function AnniversaryTone({ idPrefix }: { idPrefix: string }) {
   const { s, update } = useSession();
-  const chosen = s.leadChosen || s.send.status !== 'draft';
-  const options: { v: Lead; title: string; effect: string; suggested?: boolean }[] = [
-    { v: 'B', title: 'Apresentar ambas · Privativo primeiro', effect: s.note ? 'Prioriza a privacidade pedida e o aniversário; a B pede autorização por escrito' : 'Prioriza a privacidade pedida; a B pede autorização por escrito', suggested: true },
-    { v: 'A', title: 'Apresentar ambas · Compartilhado primeiro', effect: 'Prioriza a preferência de preço; uma resposta curta confirma a A' },
-  ];
+  if (!s.note) return null;
   return (
-    <div className="grid gap-4">
-      <RadioGroup id="case-choice" value={chosen ? s.lead : ''} onValueChange={(v) => update({ lead: v as Lead, leadChosen: true })} aria-label="Como apresentar" className="gap-2">
-        {options.map((o) => (
-          <FieldLabel key={o.v} htmlFor={`${idPrefix}-lead-${o.v}`} className="cursor-pointer bg-background hover:bg-accent/50">
-            <Field orientation="horizontal" className="gap-3 !p-2.5">
-              <RadioGroupItem value={o.v} id={`${idPrefix}-lead-${o.v}`} aria-label={o.title} />
-              <FieldContent className="gap-0.5">
-                <FieldTitle className="w-full">{o.title}
-                  {o.suggested && <span className="ml-auto flex shrink-0 items-center gap-1 self-start text-xs font-normal whitespace-nowrap text-ai"><Sparkles className="size-3" aria-hidden />Sugerida</span>}
-                </FieldTitle>
-                <FieldDescription className="text-xs">{o.effect}</FieldDescription>
-              </FieldContent>
-            </Field>
-          </FieldLabel>
-        ))}
-      </RadioGroup>
-      {s.note && (
-        <div className="grid gap-1.5">
-          <span id={`${idPrefix}-tone`} className="text-xs text-muted-foreground">Aniversário</span>
-          <ToggleGroup type="single" variant="outline" size="sm" value={s.tone} aria-labelledby={`${idPrefix}-tone`} className="w-fit"
-            onValueChange={(v) => v && update({ tone: v as Tone })}>
-            <ToggleGroupItem value="mention" className="flex-none px-3">Mencionar</ToggleGroupItem>
-            <ToggleGroupItem value="surprise" className="flex-none px-3">Guardar como surpresa</ToggleGroupItem>
-          </ToggleGroup>
-          <span className="text-xs text-muted-foreground">{s.tone === 'mention' ? 'Dá os parabéns e cita o domingo (sugerido).' : 'Não cita a data; avisa a recepção.'}</span>
-          {s.tone === 'surprise' && (
-            <p className="grid gap-0.5 rounded-md border border-dashed px-3 py-2 text-sm">
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><EyeOff className="size-3.5" aria-hidden />Só para a equipe · não vai para o hóspede</span>
-              <span>{draft.surpriseNote}</span>
-            </p>
-          )}
-        </div>
+    <div className="grid gap-1.5">
+      <span id={`${idPrefix}-tone`} className="text-xs text-muted-foreground">Aniversário</span>
+      <ToggleGroup type="single" variant="outline" size="sm" value={s.tone} aria-labelledby={`${idPrefix}-tone`} className="w-fit"
+        onValueChange={(v) => v && update({ tone: v as Tone })}>
+        <ToggleGroupItem value="mention" className="flex-none px-3">Mencionar</ToggleGroupItem>
+        <ToggleGroupItem value="surprise" className="flex-none px-3">Guardar como surpresa</ToggleGroupItem>
+      </ToggleGroup>
+      <span className="text-xs text-muted-foreground">{s.tone === 'mention' ? 'Dá os parabéns e cita o domingo (sugerido).' : 'Não cita a data; avisa a recepção.'}</span>
+      {s.tone === 'surprise' && (
+        <p className="grid gap-0.5 rounded-md border border-dashed px-3 py-2 text-sm">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><EyeOff className="size-3.5" aria-hidden />Só para a equipe · não vai para o hóspede</span>
+          <span>{draft.surpriseNote}</span>
+        </p>
       )}
     </div>
+  );
+}
+
+/* ─── Which alternative opens the message ─── */
+// The guest receives both and decides. Choosing here only sets the order in the message: not the boat, not the
+// authorization, not a booking. Aurelia's suggestion is marked, never preselected. Shared by Intervenção and the review.
+export function HartleyIntent({ idPrefix, labelledBy, label, dense }: { idPrefix: string; labelledBy?: string; label?: string; dense?: boolean }) {
+  const { s, update } = useSession();
+  const chosen = s.leadChosen || s.send.status !== 'draft';
+  return (
+    <Alternatives idPrefix={`${idPrefix}-lead`} labelledBy={labelledBy} label={label} dense={dense} options={hartleyOptions()}
+      value={chosen ? s.lead : ''} onChange={(v) => update({ lead: v as Lead, leadChosen: true })} />
   );
 }
 
@@ -205,14 +160,12 @@ export function HartleyIntervention({ c }: { c: LiveCase; onTab?: (t: DetailTab)
   // Once the message left the draft, the intervention is a reading of what was decided; the follow-up is in Contexto.
   if (s.send.status !== 'draft') return <HartleyBrief />;
   return (
-    <div className="grid gap-5" data-case={c.id}>
-      <Options />
+    <div className="grid gap-4" data-case={c.id}>
       <Note />
-      <Block label="Como avançar">
-        <HartleyIntent idPrefix="int" />
-        <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Lock className="mt-0.5 size-3 shrink-0" aria-hidden />O hóspede escolhe; nada é reservado antes da resposta. A B exige autorização por escrito e revalidação de disponibilidade; a A, a confirmação do hóspede.</p>
-      </Block>
+      <Decision id="int-choice-q" title="Qual alternativa apresentar primeiro?" description="Ambas serão apresentadas ao hóspede, que decide.">
+        <HartleyIntent idPrefix="int" labelledBy="int-choice-q" />
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Lock className="mt-0.5 size-3 shrink-0" aria-hidden />Nada é reservado antes da resposta. O privativo ainda exige revalidar a disponibilidade.</p>
+      </Decision>
     </div>
   );
 }
-
