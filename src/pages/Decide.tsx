@@ -1,6 +1,6 @@
-// Decidir: the deliberate choice as one slide (the argument, what it costs, where another concept would be the
-// default), then the Anatomia da Aurelia: how the exploration defined the case-centred architecture, and the way into
-// the product. Each argument is made once.
+// Decidir: first the Anatomia da Aurelia (how the exploration defined the case-centred architecture, and the way into
+// the product), then the deliberate choice of the default view as one slide (the argument, what it costs, where
+// another concept would be the default). Each argument is made once.
 import { Link } from 'react-router';
 import { ArrowRight, CalendarRange, Inbox, ScrollText, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Anatomy } from '@/components/anatomy/Anatomy';
 import { cn } from '@/lib/utils';
-import { Lead, PageIntro, SiteFrame } from './Site';
+import { Lead, SiteFrame } from './Site';
 import { Term } from './case/Annotated';
 import { CONTEXTS, FitCell, type Perspective } from './perspectives';
 
@@ -28,9 +28,19 @@ const COLUMNS: { id: Perspective; icon: LucideIcon; name: string; isDefault?: bo
 export default function Decide() {
   return (
     <SiteFrame title="Decidir" next={{ to: '/fundamentos', label: 'Como cada momento foi desenhado' }}>
-      {/* The decision, as one slide */}
+      {/* First the architecture the exploration arrived at, drawn once */}
+      <section aria-labelledby="anatomia" className="grid gap-8">
+        <div className="grid gap-4">
+          <Lead as="h1" id="anatomia" kicker="Anatomia da Aurelia" title="A exploração definiu a arquitetura centrada em casos.">
+            A fila originou a Inbox, o dossiê contribuiu para a Timeline e o briefing tornou-se a Síntese transversal. O Kanban surgiu do modelo compartilhado de estados.
+          </Lead>
+        </div>
+        <Anatomy after={<Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>} />
+      </section>
+
+      {/* Then the decision behind the default view, as one slide */}
       <section aria-labelledby="escolha" className="grid gap-10">
-        <PageIntro title={<span id="escolha">Fila de decisões como padrão: a atenção da concierge é o recurso escasso</span>} />
+        <Lead id="escolha" title="Fila de decisões como padrão: a atenção da concierge é o recurso escasso" />
         <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-12">
           <div className="grid gap-6">
             <ol className="grid gap-5">
@@ -74,16 +84,6 @@ export default function Decide() {
             </figcaption>
           </figure>
         </div>
-      </section>
-
-      {/* After the choice: the architecture, drawn once */}
-      <section aria-labelledby="anatomia" className="grid gap-8">
-        <div className="grid gap-4">
-          <Lead id="anatomia" kicker="Anatomia da Aurelia" title="A exploração definiu a arquitetura centrada em casos.">
-            A fila originou a Inbox, o dossiê contribuiu para a Timeline e o briefing tornou-se a Síntese transversal. O Kanban surgiu do modelo compartilhado de estados.
-          </Lead>
-        </div>
-        <Anatomy after={<Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>} />
       </section>
     </SiteFrame>
   );
