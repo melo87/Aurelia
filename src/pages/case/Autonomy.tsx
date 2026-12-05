@@ -5,22 +5,24 @@ import { cn } from '@/lib/utils';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../../product/shared';
 
 type Who = 'ai' | 'ai+sofia' | 'sofia' | 'guest' | 'none';
+// Supervisão, decisão e consentimento não se repetem: a Aurelia propõe, a concierge decide e comunica, o hóspede
+// consente. Bloqueio condicional (até uma autorização) e proibição (fora da política) são coisas diferentes.
 const MECHANISMS: { name: string; who: Who; whoLabel: string; rule: string; example: string }[] = [
   { name: 'Execução autônoma', who: 'ai', whoLabel: 'Aurelia',
-    rule: 'Ações reversíveis, sem custo ou já autorizadas.',
-    example: 'Cobra o spa a cada 3 h. Reserva a opção escolhida depois da confirmação ou autorização, revalidando a disponibilidade.' },
-  { name: 'Supervisão humana', who: 'ai+sofia', whoLabel: 'Aurelia prepara, concierge revisa',
-    rule: 'Tudo o que vai ao hóspede começa como rascunho.',
-    example: 'Alternativas verificadas, abordagem sugerida e rascunho da mensagem.' },
+    rule: 'Executa o que é reversível, sem custo ou já autorizado.',
+    example: 'Cobra o spa a cada 3 h. Reserva a opção escolhida depois da autorização necessária, revalidando a disponibilidade.' },
+  { name: 'Supervisão humana', who: 'ai+sofia', whoLabel: 'Aurelia propõe, concierge revisa',
+    rule: 'Nada do que a Aurelia prepara sai sem revisão.',
+    example: 'Alternativas verificadas, abordagem sugerida, rascunho da mensagem.' },
   { name: 'Decisão humana', who: 'sofia', whoLabel: 'Concierge',
-    rule: 'Responsável por todas as comunicações com o hóspede.',
-    example: 'Define a abordagem e envia a mensagem.' },
+    rule: 'Escolhe a abordagem e é a única que envia ao hóspede.',
+    example: 'Como apresentar A e B; o envio da mensagem.' },
   { name: 'Consentimento explícito', who: 'guest', whoLabel: 'Hóspede',
     rule: 'Escolhe a alternativa e autoriza o que excede o pedido.',
-    example: 'A, €700: confirmação. B, €1.400: autorização por escrito.' },
-  { name: 'Ações proibidas', who: 'none', whoLabel: 'Ninguém',
-    rule: 'Fora da política do hotel. Nenhuma aprovação libera.',
-    example: 'Reservar a B sem autorização escrita. Conceder desconto ou assumir os €400.' },
+    example: 'A, €700: confirmação. B, €1.400: autorização por escrito; até lá, a reserva da B fica bloqueada.' },
+  { name: 'Ações proibidas', who: 'none', whoLabel: 'Ninguém, neste cenário',
+    rule: 'Fora da política do hotel: não dependem de autorização, não são permitidas.',
+    example: 'Conceder desconto ou assumir os €400 de diferença.' },
 ];
 
 function WhoMark({ who }: { who: Who }) {

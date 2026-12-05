@@ -45,21 +45,22 @@ export function Kanban() {
   }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 px-8 pb-6">
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Info className="size-3.5" aria-hidden />Sem arrastar: o estado muda com o que acontece no caso</p>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Info className="size-3.5" aria-hidden />{single && <>{HINT[cols[0]]} · </>}Sem arrastar: o estado muda com o que acontece no caso</p>
       <div className={cn('grid min-h-0 flex-1 gap-4', single ? 'grid-cols-1' : 'grid-cols-4')} role="list" aria-label="Casos por estado">
         {cols.map((st) => {
           const list = inState(st);
           const Icon = STATE_ICON[st];
           return (
-            <section key={st} role="listitem" aria-labelledby={`col-${st}`} className="flex min-h-0 min-w-0 flex-col rounded-xl bg-muted/50">
-              <header className="grid gap-0.5 px-3 pt-3 pb-2">
+            // Num escopo, o título da página já diz o estado: sem moldura de coluna nem cabeçalho repetido.
+            <section key={st} role="listitem" aria-labelledby={`col-${st}`} className={cn('flex min-h-0 min-w-0 flex-col', !single && 'rounded-xl bg-muted/50')}>
+              <header className={cn('grid gap-0.5 px-3 pt-3 pb-2', single && 'sr-only')}>
                 <h2 id={`col-${st}`} className="flex items-start gap-2 text-sm leading-5 font-semibold">
                   <Icon className={cn('mt-0.5 size-4 shrink-0', TONE[st])} aria-hidden />
                   <span>{STATE_LABEL[st]} <span className="tabular-nums ml-1 font-normal text-muted-foreground">{list.length}</span></span>
                 </h2>
                 <p className="text-xs text-muted-foreground">{HINT[st]}</p>
               </header>
-              <ul className={cn('grid min-h-0 flex-1 content-start gap-2 overflow-y-auto px-2 pb-2', single ? 'grid-cols-4' : 'grid-cols-1')}>
+              <ul className={cn('grid min-h-0 flex-1 content-start gap-2 overflow-y-auto px-2 pb-2', single ? 'grid-cols-3 gap-3 px-0' : 'grid-cols-1')}>
                 {list.length === 0 && <li className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">Nenhum caso</li>}
                 {list.map((c) => <Card key={`${c.id}-${c.state}`} c={c} moved={moved.has(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
               </ul>

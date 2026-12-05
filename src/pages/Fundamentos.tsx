@@ -106,11 +106,12 @@ export default function Fundamentos() {
             ))}
           </div>
           <ArrowRight className="size-5 justify-self-center text-muted-foreground" aria-hidden />
-          <Annotated src={`${IMG}entender-mesmo-caso-detalhes.webp`} w={560} h={363} place="right"
-            alt="Detalhes do caso Hartley: prazo, experiência, responsável e as quatro abas."
+          <Annotated src={`${IMG}entender-mesmo-caso-detalhes.webp`} w={560} h={486} place="right"
+            alt="Detalhes do caso Hartley: propriedades fixas, síntese da Aurelia e as quatro abas."
             marks={[
-              { x: 4.5, y: 34.4, w: 91, h: 22.7, note: 'Prazo, experiência e responsável, sempre no topo.' },
-              { x: 4.5, y: 87.5, w: 91, h: 9, note: 'As mesmas quatro abas, de qualquer visualização.' },
+              { x: 4.5, y: 25.7, w: 91, h: 21, note: 'Prazo, data solicitada, responsável e dependência, sempre nas mesmas posições.' },
+              { x: 4.5, y: 48.5, w: 91, h: 38.5, note: 'Síntese em partes: situação, recomendação e quando decide uma pessoa.' },
+              { x: 4.5, y: 89.5, w: 91, h: 8, note: 'As mesmas quatro abas, de qualquer visualização.' },
             ]} />
         </div>
       </Moment>
@@ -187,7 +188,7 @@ export default function Fundamentos() {
 
         <div className="grid gap-8">
           <Claim title="Autonomia proporcional ao risco" term="Graduated autonomy · Human-in-the-loop">
-            O risco, a reversibilidade e as autorizações determinam quem pode agir. A mesma regra vale para todos os casos.
+            O risco, a reversibilidade e as autorizações determinam quem pode agir. Uma ação bloqueada espera uma autorização; uma ação proibida não depende de nenhuma.
           </Claim>
           <Autonomy />
         </div>

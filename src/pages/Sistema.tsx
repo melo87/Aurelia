@@ -26,6 +26,8 @@ import { useCases } from '../product/model';
 import { KeyFacts, Synthesis, CaseTitle } from '../product/CaseDetails';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
+import { EmptyState } from '../product/interventions';
+import { ConversationState } from '../product/communication';
 import { Term } from './case/Annotated';
 
 // Brand and state live in separate groups: forest is the brand and the primary action, never "done".
@@ -300,7 +302,7 @@ function CasePatterns() {
   const { byId } = useCases();
   const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
   return (
-    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso: Sheet não modal à direita (a visualização continua à vista e utilizável), com propriedades críticas fixas e quatro abas. Abrir em página leva ao mesmo conteúdo com mais espaço.">
+    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso: Sheet não modal à direita, com quatro propriedades em posições fixas (Agir até, data solicitada com o nome do caso, Responsável, Dependência), a síntese da Aurelia em partes e quatro abas com estrutura comum.">
       <div className="grid grid-cols-[560px_1fr] gap-6">
         <div className="grid content-start gap-0 self-start rounded-xl border shadow-xl" aria-label="Detalhes do caso (amostra)">
           <div className="flex items-start gap-3 px-6 pt-5 pb-4">
@@ -322,6 +324,18 @@ function CasePatterns() {
           <Spec label="Responsável e estado, na mesma célula"><OwnerState c={n} /><OwnerState c={h} /></Spec>
           <Spec label="Agir até · prazo da concierge; traço quando não há ação dela"><Due c={o} align="start" /><Due c={h} align="start" /><Due c={byId('weiss-concerto') ?? h} align="start" actOnly /></Spec>
           <Spec label="Segurança · único tipo de caso com cor"><SafetyBadge /></Spec>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Ausências · quatro estados distintos</span>
+            <EmptyState kind="none" title="Nenhuma informação registrada" />
+            <EmptyState kind="no-action" title="Nenhuma ação sua agora">A Aurelia executa dentro do que o hóspede pediu.</EmptyState>
+            <EmptyState kind="waiting" title="Aguardando Thermae Spa">Nenhuma ação sua até haver resposta.</EmptyState>
+            <EmptyState kind="not-simulated" title="Intervenção não simulada nesta demonstração" />
+          </div>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Fim de uma conversa · quando não há resposta a escrever</span>
+            <ConversationState kind="waiting">Aguardando resposta desde ter 09:24</ConversationState>
+            <ConversationState kind="approach">A resposta depende da decisão em Intervenção.</ConversationState>
+          </div>
           <Spec label="Dado simulado · sempre marcado">
             <Badge variant="outline" className="gap-1 border-dashed font-normal"><FlaskConical />dado simulado</Badge>
             <Button variant="outline" size="sm" className="border-dashed"><FlaskConical />Simular resposta do chef</Button>
