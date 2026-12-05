@@ -1,7 +1,7 @@
 // The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar chooses the scope (which cases); the views
 // (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
-import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { BookOpen, Clock, FlaskConical, ShieldAlert } from 'lucide-react';
 import {
@@ -24,8 +24,8 @@ import { guestById } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
-import { SCOPES, STATE_ICON, scopeHref, useScope } from './caseui';
-import { CaseSheet, pathOf } from './CaseDetails';
+import { SCOPES, STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
+import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 
 // The case-study page she left from (SiteFrame records it), or the overview.
@@ -34,31 +34,45 @@ const backToStudy = () => { try { return sessionStorage.getItem('aurelia.study')
 export type View = Perspective | 'case' | 'message' | 'page';
 export const isPerspective = (v: View): v is Perspective => v in PERSPECTIVES;
 
-export function AppShell({ view, caseId, children }: { view: View; caseId?: string; children: ReactNode }) {
+export function AppShell({ view, children }: { view: View; children: ReactNode }) {
+  const { expanded } = useCaseSheet();
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '15rem' } as CSSProperties}>
-        <AppSidebar view={view} caseId={caseId} />
-        <SidebarInset className="min-h-0 overflow-hidden md:peer-data-[variant=inset]:my-2">
-          <SiteHeader view={view} caseId={caseId} />
-          <div id="work" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '13.5rem' } as CSSProperties}>
+        <AppSidebar view={view} />
+        <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
+          <SiteHeader />
+          {/* The work area: the view and, next to it, the case. Expanded, the case takes the area and the view waits,
+              hidden but mounted, so collapsing returns to the same view, scope and scroll position. */}
+          <div className="flex min-h-0 min-w-0 flex-1">
+            <div id="work" className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto', expanded && 'hidden')}>{children}</div>
+            <CasePanel />
+          </div>
         </SidebarInset>
-        <CaseSheet />
       </SidebarProvider>
     </TooltipProvider>
   );
 }
 
-function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
+function AppSidebar({ view }: { view: View }) {
   const { s } = useSession();
   const { all, inState, byId } = useCases();
   const { scope } = useScope();
+  const { id: openId, tab, expanded } = useCaseSheet();
+  const open = openId ? byId(openId) : undefined;
   const home = PERSPECTIVES[s.perspective].path;
+  // Changing the scope keeps the open case when it belongs there; otherwise the case closes (the work is in the session).
+  const hrefOf = (x: (typeof SCOPES)[number]) => {
+    const base = scopeHref(home, x.id);
+    if (!open || (x.state && open.state !== x.state)) return base;
+    const q = new URLSearchParams(base.split('?')[1] ?? ''); q.set('caso', open.id); if (tab) q.set('aba', tab); if (expanded) q.set('expandido', '1');
+    return `${home}?${q}`;
+  };
   const inList = isPerspective(view);
   const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
 
   return (
-    <Sidebar variant="inset" collapsible="icon" aria-label="Navegação">
+    <Sidebar variant="sidebar" collapsible="icon" aria-label="Navegação" className="[&_[data-slot=sidebar-inner]]:px-1.5 [&_[data-slot=sidebar-inner]]:py-2">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -87,7 +101,7 @@ function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
               return (
                 <SidebarMenuItem key={x.id}>
                   <SidebarMenuButton asChild isActive={active} tooltip={`${x.label} · ${n}`}>
-                    <Link to={scopeHref(home, x.id)} aria-current={active ? 'page' : undefined}><x.icon className={x.tone} /><span>{x.label}</span></Link>
+                    <Link to={hrefOf(x)} aria-current={active ? 'page' : undefined}><x.icon className={x.tone} /><span>{x.label}</span></Link>
                   </SidebarMenuButton>
                   <SidebarMenuBadge className={cn('tabular-nums', x.id === 'precisa' && n > 0 && 'bg-warning-muted text-warning')} aria-label={`${x.label}: ${n}`}>{n}</SidebarMenuBadge>
                 </SidebarMenuItem>
@@ -104,11 +118,11 @@ function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
                 // Safety stays visible wherever the case shows up, until it is closed.
                 const risk = c!.safety && c!.state !== 'done';
                 const Icon = risk ? ShieldAlert : STATE_ICON[c!.state];
-                const here = !inList && caseId === c!.id;
+                const here = openId === c!.id;
                 return (
                   <SidebarMenuItem key={c!.id}>
                     <SidebarMenuButton size="lg" asChild isActive={here} tooltip={`${c!.title} · ${c!.status}`} className="group-data-[collapsible=icon]:!p-2">
-                      <Link to={pathOf(c!)} aria-current={here ? 'true' : undefined}>
+                      <Link to={pathOf(c!, home)} aria-current={here ? 'true' : undefined}>
                         <Icon className={cn(risk ? 'text-destructive' : c!.state === 'needs-you' ? 'text-warning' : c!.state === 'done' ? 'text-success' : c!.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} />
                         <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
                           <span className="truncate">{guestById(c!.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · {c!.title}</span>
@@ -147,45 +161,39 @@ function AppSidebar({ view, caseId }: { view: View; caseId?: string }) {
   );
 }
 
-function SiteHeader({ view, caseId }: { view: View; caseId?: string }) {
-  const { s } = useSession();
+function SiteHeader() {
   const { byId } = useCases();
-  const p = PERSPECTIVES[s.perspective];
-  const c = caseId ? byId(caseId) : undefined;
-  // The way back always leads to the view she came from. In the views themselves, the page title says where she is.
-  const crumbs: [string, string | null][] = [];
-  if (!isPerspective(view) && c) {
-    crumbs.push([`Casos · ${p.label}`, p.path]);
-    crumbs.push([`${guestById(c.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · ${c.title}`, view === 'message' ? pathOf(c) : null]);
-    if (view === 'message') crumbs.push(['Mensagem', null]);
-  }
+  const { scope } = useScope();
+  const { id, expanded, setExpanded } = useCaseSheet();
+  const c = id && expanded ? byId(id) : undefined;
+  // Where she is, in two words: the cases, and the scope (or, expanded, the case). Casos leads back to the view.
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-      <SidebarTrigger className="-ml-1" aria-label="Recolher ou abrir a navegação" />
-      {crumbs.length > 0 && <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />}
-      {crumbs.length > 0 && (
-        <Breadcrumb>
-          <BreadcrumbList>
-            {crumbs.map(([label, to], i) => (
-              <Fragment key={label}>
-                {i > 0 && <BreadcrumbSeparator />}
-                <BreadcrumbItem>
-                  {to ? <BreadcrumbLink asChild><Link to={to}>{label}</Link></BreadcrumbLink> : <BreadcrumbPage>{label}</BreadcrumbPage>}
-                </BreadcrumbItem>
-              </Fragment>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
-      )}
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-6">
+      <SidebarTrigger className="-ml-2 text-muted-foreground" aria-label="Recolher ou abrir a navegação" />
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            {c ? <BreadcrumbLink asChild><button type="button" className="font-semibold text-foreground" onClick={() => setExpanded(false)}>Casos</button></BreadcrumbLink>
+              : <span className="font-semibold text-foreground">Casos</span>}
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem><BreadcrumbPage className="font-normal text-muted-foreground">{c ? c.title : scope.label}</BreadcrumbPage></BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
       <div className="ml-auto flex items-center gap-3">
         <SearchButton />
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-        <span className="tabular-nums flex items-center gap-1.5 text-sm text-muted-foreground" title="Turno da manhã, 08:00–16:00"><Clock className="size-3.5" aria-hidden /> ter {CLOCK[s.clock]}</span>
+        <ClockNow />
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
         <DemoControl />
       </div>
     </header>
   );
+}
+
+function ClockNow() {
+  const { s } = useSession();
+  return <span className="tabular-nums flex items-center gap-1.5 text-sm text-muted-foreground" title="Turno da manhã, 08:00–16:00"><Clock className="size-3.5" aria-hidden /> ter {CLOCK[s.clock]}</span>;
 }
 
 // The only element that belongs to the environment rather than to the hotel, like a sandbox or test-mode badge.
