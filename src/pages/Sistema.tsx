@@ -240,7 +240,7 @@ export default function Sistema() {
             </Accordion>
           </Block>
 
-          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto). Sidebar e ToggleGroup nativos do shadcn.">
+          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial, e no rodapé a Demonstração; o Racional do projeto fica no cabeçalho. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto). Sidebar e ToggleGroup nativos do shadcn.">
             <ScopeList />
           </Block>
 
@@ -289,7 +289,7 @@ function ScopeList() {
     <div className="grid gap-4">
       <div className="grid w-64 gap-0.5 rounded-xl border bg-sidebar p-2 text-sm">
         <span className="flex h-8 items-center gap-2 rounded-md bg-sidebar-accent px-2 font-medium"><Layers className="size-4" aria-hidden />Casos</span>
-        <span className="mt-2 flex h-8 items-center gap-2 border-t px-2 pt-2 text-muted-foreground">Racional do projeto</span>
+        <span className="mt-2 flex h-8 items-center gap-2 border-t px-2 pt-2 text-muted-foreground">Demonstração</span>
       </div>
       <div className="grid grid-cols-5 gap-2">
         {SCOPES.map((sc, i) => (

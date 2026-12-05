@@ -64,7 +64,7 @@ function AppSidebar({ view }: { view: View }) {
   const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
 
   return (
-    <Sidebar variant="sidebar" collapsible="icon" aria-label="Navegação" className="[&_[data-slot=sidebar-inner]]:px-1.5 [&_[data-slot=sidebar-inner]]:py-2">
+    <Sidebar variant="inset" collapsible="icon" aria-label="Navegação" className="[&_[data-slot=sidebar-inner]]:px-1.5 [&_[data-slot=sidebar-inner]]:pt-2">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -122,17 +122,15 @@ function AppSidebar({ view }: { view: View }) {
         )}
       </SidebarContent>
 
-      <SidebarFooter>
-        {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
-        <SidebarMenu>
+      <SidebarFooter className="gap-0 p-0">
+        {/* The environment, not the hotel: the demonstration control lives with the frame, out of the work area. */}
+        <SidebarMenu className="p-2">
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="sm" tooltip="Racional do projeto" className="text-muted-foreground">
-              <Link to={backToStudy()}><BookOpen /><span>Racional do projeto</span></Link>
-            </SidebarMenuButton>
+            <DemoControl />
           </SidebarMenuItem>
         </SidebarMenu>
-        <Separator className="group-data-[collapsible=icon]:hidden" />
-        <div className="flex items-center gap-2 rounded-md p-2 group-data-[collapsible=icon]:p-0">
+        {/* Same height as the case footer, so the two dividers line up across the screen. */}
+        <div data-sidebar-profile className="flex h-[65px] items-center gap-2 border-t px-2">
           <SofiaAvatar size="lg" />
           <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">Sofia Marchetti</span>
@@ -152,7 +150,7 @@ function SiteHeader() {
   const c = id && expanded ? byId(id) : undefined;
   // Where she is, in two words: the cases, and the scope (or, expanded, the case). Casos leads back to the view.
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-6">
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-6">
       <SidebarTrigger className="-ml-2 text-muted-foreground" aria-label="Recolher ou abrir a navegação" />
       <Breadcrumb>
         <BreadcrumbList>
@@ -169,7 +167,10 @@ function SiteHeader() {
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
         <ClockNow />
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-        <DemoControl />
+        {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
+        <Button variant="ghost" size="sm" asChild className="h-7 gap-1.5 px-2 font-normal text-muted-foreground">
+          <Link to={backToStudy()}><BookOpen className="size-3.5" />Racional do projeto</Link>
+        </Button>
       </div>
     </header>
   );
@@ -192,16 +193,16 @@ function DemoControl() {
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="h-7 gap-1.5 border-dashed px-2 text-xs"><FlaskConical className="size-3.5" />Demonstração</Button>
+          <SidebarMenuButton size="sm" tooltip="Demonstração" className="text-muted-foreground data-[state=open]:bg-sidebar-accent"><FlaskConical /><span>Demonstração</span></SidebarMenuButton>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 text-sm">
+        <PopoverContent side="right" align="end" sideOffset={8} className="w-80 text-sm">
           <div className="grid gap-3">
             <div className="grid gap-1">
               <p className="font-medium">Ambiente de demonstração</p>
               <p className="text-muted-foreground">Hotel, hóspedes e fornecedores são fictícios. Todos os casos abrem para consulta; Hartley, Nakamura e Okafor têm intervenção. Respostas de cozinha, recepção e hóspedes nesses dois últimos são simuladas, e a Aurelia só reconhece a nota sobre o aniversário dos Hartley.</p>
               <p className="text-muted-foreground">O que você faz fica guardado nesta aba.</p>
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button size="sm" variant="outline" onClick={() => (lost.length ? setConfirm(true) : restart())}>Recomeçar a demonstração</Button>
               <Button size="sm" variant="link" asChild className="px-0"><Link to="/">Sobre este estudo</Link></Button>
             </div>
