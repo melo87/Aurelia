@@ -269,10 +269,10 @@ export function NakamuraComms({ c }: { c: LiveCase }) {
 /* ─── Okafor: two guests, one room, one afternoon ──────────────────────────── */
 const OPTIONS: (Alternative & { v: OkaforOption; checkout: number })[] = [
   { v: 'partial', title: 'Saída às 12:30', value: 'Sem custo', checkout: 12.5, suggested: true,
-    pros: ['Quarto pronto às 14:00, antes da chegada de Chiara'], conditions: [{ kind: 'confirmation', text: 'Depende do aceite dos Okafor' }] },
+    pros: ['Quarto pronto às 14:00, antes da chegada de Chiara'], conditions: [{ kind: 'confirmation', text: 'Aguardando aceite dos Okafor' }] },
   { v: 'move', title: 'Saída às 15:00, Bianchi no 315', value: '€190', checkout: 15,
     pros: ['Atende o horário pedido'],
-    conditions: [{ kind: 'internal', text: 'Recepção confirma a mudança da Chiara Bianchi para o 315' }, { kind: 'authorization', text: 'Aceite financeiro da meia diária pelos Okafor' }] },
+    conditions: [{ kind: 'internal', text: 'Recepção confirma a mudança da Chiara Bianchi para o 315' }, { kind: 'authorization', text: 'Aguardando aceite da meia diária de €190' }] },
   { v: 'keep', title: 'Manter 11:00', value: 'Sem custo', checkout: 11,
     pros: ['Horário original, bagagem guardada e lounge até o transfer'], cons: ['Não atende o pedido'] },
 ];
@@ -330,7 +330,7 @@ export function OkaforIntervention() {
           next="Chiara Bianchi" nextAt={14.5} nextMoved={reception ? 'no 315 · confirmado pela recepção' : undefined} />
       </Block>
 
-      <Decision id="okafor-choice" title="Como responder" description={locked ? undefined : 'Você escolhe; os Okafor aceitam.'}>
+      <Decision id="okafor-choice" title="Como responder" description={locked ? undefined : 'Você escolhe a proposta; o aceite é dos Okafor.'}>
         {locked && chosen
           ? <DecisionRecord title={`Resposta escolhida · ${chosen.title}`} value={chosen.value}
               detail={step === 'done' ? 'Aceita pelos Okafor' : step === 'reception' ? 'Recepção acionada · nada prometido aos Okafor' : step === 'sent' ? 'Proposta enviada aos Okafor · não confirmada' : 'Proposta aos Okafor · não confirmada'} />
@@ -347,12 +347,12 @@ export function OkaforIntervention() {
               {option === 'move' && (
                 <Evidence kind={reception ? 'satisfied' : 'staff'}
                   meta={reception ? 'Confirmado pela recepção · dado simulado' : step === 'reception' ? 'Pedido à recepção · pendente' : 'Pendente · ainda não pedido'}>
-                  Recepção confirma o 315 para a Chiara Bianchi
+                  {reception ? 'Recepção confirmou o 315 para a Chiara Bianchi' : 'Aguardando a recepção confirmar o 315 para a Chiara Bianchi'}
                 </Evidence>
               )}
               <Evidence kind={option === 'move' ? 'authorization' : 'acceptance'}
                 meta={step === 'sent' ? 'Oferta enviada · aguardando o aceite' : option === 'move' ? 'Pendente · condição financeira, independente da recepção' : 'Pendente · depende da resposta dos Okafor'}>
-                {option === 'move' ? 'Okafor aceitam a meia diária de €190' : 'Okafor aceitam a saída às 12:30'}
+                {option === 'move' ? 'Aguardando aceite da meia diária de €190' : 'Aguardando aceite dos Okafor'}
               </Evidence>
             </ul>
           </div>
