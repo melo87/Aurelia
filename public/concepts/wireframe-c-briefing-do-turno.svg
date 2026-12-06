@@ -6,14 +6,14 @@
 <text x="212" y="96" font-size="20" fill="#27272a" font-weight="600" text-anchor="start">Bom dia, Sofia. Três coisas precisam de você.</text>
 <text x="212" y="136" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">1. Okafor, 214: late checkout × chegada antecipada. Até 11:00.</text>
 <rect x="212" y="148" width="122" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
-<text x="273.0" y="168" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Oferecer 13:00</text>
+<text x="273.0" y="168" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Propor 12:30</text>
 <rect x="342" y="148" width="122" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
-<text x="403.0" y="168" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Mudar chegada</text>
+<text x="403.0" y="168" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Trocar quarto</text>
 <text x="212" y="206" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">2. Nakamura, 305: protocolo de alergia sem confirmação.</text>
-<rect x="212" y="218" width="132" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
-<text x="278.0" y="238" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Ligar para o chef</text>
-<rect x="352" y="218" width="122" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
-<text x="413.0" y="238" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Trocar de lugar</text>
+<rect x="212" y="218" width="142" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="283.0" y="238" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Encaminhar ao chef</text>
+<rect x="362" y="218" width="122" height="30" rx="15" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="423.0" y="238" font-size="13" fill="#27272a" font-weight="500" text-anchor="middle">Trocar de lugar</text>
 <text x="212" y="276" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">3. Hartley: o barco privativo esgotou. A €700, B €1.400.</text>
 <text x="212" y="298" font-size="15" fill="#27272a" font-weight="400" text-anchor="start">Sugestão: os dois, começando pela B. Pré-reserva vence qui.</text>
 <text x="212" y="330" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">O resto está andando: 31 feitas à noite, 4 aguardando ▸</text>

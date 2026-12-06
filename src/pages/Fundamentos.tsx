@@ -93,27 +93,6 @@ export default function Fundamentos() {
             ]} />
         </div>
 
-        <div className="grid grid-cols-[minmax(0,5fr)_32px_minmax(0,7fr)] items-center gap-6">
-          <div className="grid gap-5">
-            <Claim title="Três visualizações, os mesmos detalhes" term="Progressive disclosure">
-              A linha resume; o painel lateral detalha, sem bloquear a lista.
-            </Claim>
-            {[['Inbox', 'entender-mesmo-caso-inbox.webp', 1168, 69], ['Timeline', 'entender-mesmo-caso-timeline.webp', 1166, 65], ['Kanban', 'entender-mesmo-caso-kanban.webp', 277, 145]].map(([v, f, w, h]) => (
-              <div key={v} className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">{v}</span>
-                <Shot src={IMG + f} w={w as number} h={h as number} alt={`O caso dos Hartley na ${v}.`} className={v === 'Kanban' ? 'max-w-[277px]' : undefined} />
-              </div>
-            ))}
-          </div>
-          <ArrowRight className="size-5 justify-self-center text-muted-foreground" aria-hidden />
-          <Annotated src={`${IMG}entender-mesmo-caso-detalhes.webp`} w={574} h={317}
-            alt="Detalhes do caso Hartley: propriedades fixas, solicitação original e as quatro abas."
-            marks={[
-              { x: 3.7, y: 39.7, w: 92.9, h: 19.3, note: 'Responsável, prazo para agir e data do serviço, sempre nas mesmas posições.' },
-              { x: 4, y: 61.9, w: 92.2, h: 18.3, note: 'O pedido como recebido, com os outros serviços do mesmo e-mail.' },
-              { x: 4, y: 83.7, w: 92.2, h: 12.6, note: 'As mesmas quatro abas, de qualquer visualização.' },
-            ]} />
-        </div>
       </Moment>
 
       <Moment n={2} id="intervir" name="Intervir" rule={INDEX[1][2]} term="Mixed-initiative interaction"
@@ -131,30 +110,12 @@ export default function Fundamentos() {
         </div>
 
         <div className="grid gap-6">
-          <Claim title="O contexto da concierge altera a sugestão da Aurelia">
-            A nota sobre o aniversário vira um motivo explícito, com a fonte indicada.
-          </Claim>
-          <Annotated src={`${IMG}intervir-nota-e-sugestao.webp`} w={549} h={489} place="right" className="max-w-4xl"
-            alt="A nota do aniversário salva no caso, com autoria, e o encaminhamento sugerido pela Aurelia, que passa a citar a nota como motivo."
-            marks={[{ x: 1.6, y: 25.4, w: 96.7, h: 8.6, kicker: 'Fonte do motivo', note: 'A nota da Sofia, com autoria, vira o motivo da sugestão.' }]} />
-        </div>
-
-        <div className="grid gap-6">
           <Claim title="A abordagem é definida antes do texto">
             Cada escolha reescreve o rascunho. O trecho alterado pela Aurelia fica marcado, e a edição da concierge nunca é sobrescrita.
           </Claim>
           <ApproachDemo />
         </div>
 
-        <div className="grid gap-8 rounded-2xl bg-muted/50 p-10">
-          <Claim title="Nenhum envio com divergência aberta" term="Error prevention" className="max-w-2xl">
-            Uma nota não utilizada, ou um parágrafo editado antes de uma nova abordagem, gera uma pendência. Enviar fica indisponível, informa o motivo e leva até ela.
-          </Claim>
-          <div className="grid grid-cols-2 items-end gap-8">
-            <Shot src={`${IMG}intervir-pendencia-nota.webp`} w={537} h={136} alt="Aviso: nota ainda não usada, com Usar a nota e Descartar." />
-            <Shot src={`${IMG}intervir-pendencia-enviar.webp`} w={573} h={84} alt="Rodapé do caso: Enviar indisponível e Ir para a pendência." />
-          </div>
-        </div>
       </Moment>
 
       <Moment n={3} id="continuar" name="Continuar" rule={INDEX[2][2]} term="Human oversight"
@@ -172,18 +133,6 @@ export default function Fundamentos() {
             <ArrowDown className="size-4 justify-self-center text-muted-foreground" aria-hidden />
             <Shot src={`${IMG}continuar-enviado.webp`} w={972} h={263} alt="O caso depois do envio: situação atual, próximo passo da Aurelia e quando volta para você." />
           </div>
-        </div>
-
-        <div className="grid gap-6">
-          <Claim title="Retorno em quatro condições definidas">
-            Nem todo retorno é uma decisão nova.
-          </Claim>
-          <Annotated src={`${IMG}continuar-retorno.webp`} w={968} h={259} className="max-w-4xl"
-            alt="Quando volta para você: as quatro condições, com Revisar e enviar ou Decidir."
-            marks={[
-              { x: 19.1, y: 17.8, w: 24.8, h: 30.1, kicker: 'Revisar e enviar', note: 'A Aurelia prepara; a concierge confere e envia.' },
-              { x: 23.1, y: 56.4, w: 41.8, h: 30.1, kicker: 'Decidir', note: 'Escolha nova, como trocar tratamento ou lugar. Destacada em âmbar.' },
-            ]} />
         </div>
 
         <div className="grid gap-8">
