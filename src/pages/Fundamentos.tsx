@@ -125,7 +125,7 @@ export default function Fundamentos() {
             <dl className="mt-5 grid gap-4 text-sm">
               <div className="grid gap-0.5"><dt className="font-medium text-foreground">Antes do envio efetivo</dt><dd>“Cancelar envio”, por 10 s, em qualquer visualização. Uma mensagem entregue não pode ser desfeita.</dd></div>
               <div className="grid gap-0.5"><dt className="font-medium text-foreground">Depois do envio</dt><dd>A responsabilidade passa à Aurelia. “Agir até” fica vazio e o caso mostra quando volta para você.</dd></div>
-              <div className="grid gap-0.5"><dt className="font-medium text-foreground">A qualquer momento</dt><dd>“Assumir caso” interrompe a Aurelia, que só prepara rascunhos. “Devolver à Aurelia” desfaz.</dd></div>
+              <div className="grid gap-0.5"><dt className="font-medium text-foreground">Durante o acompanhamento</dt><dd>A concierge pode assumir o caso, pausando as ações autônomas. Ao devolvê-lo à Aurelia, o acompanhamento é retomado.</dd></div>
             </dl>
           </Claim>
           <div className="grid gap-3">
