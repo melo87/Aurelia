@@ -32,7 +32,7 @@ const T = { transition: 'fill 450ms ease, stroke 450ms ease' };
 
 export interface Step { id: string; short: string; title: string; line: string; apart: number; focus: Group[] | 'all' }
 export const STEPS: Step[] = [
-  { id: 'sistema', short: 'Sistema', title: 'Uma estrutura', line: 'Perspectivas no alto, o caso no centro, o ciclo de trabalho na base.', apart: 0, focus: 'all' },
+  { id: 'sistema', short: 'Sistema', title: 'As três perspectivas abrem o mesmo caso.', line: '', apart: 0, focus: 'all' },
   { id: 'perspectivas', short: 'Perspectivas', title: 'Três perspectivas', line: 'Os mesmos casos, ordenados por prioridade, por tempo e por estado.', apart: 1, focus: ['views'] },
   { id: 'caso', short: 'Caso', title: 'Um caso', line: 'De qualquer perspectiva se chega ao mesmo caso. A síntese da Aurelia atravessa as três.', apart: 1, focus: ['beam', 'core'] },
   { id: 'momentos', short: 'Momentos', title: 'Três momentos', line: 'Entender o que subiu, intervir com julgamento, continuar com a Aurelia.', apart: 1, focus: ['cycle'] },
