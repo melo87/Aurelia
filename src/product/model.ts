@@ -136,7 +136,7 @@ function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveC
   if (step === 'reception') return { ...live, state: 'waiting', owner: 'aurelia', status: 'Aguardando a recepção', waitingOn: 'Recepção', messages,
     returnsWhen: 'Quando a recepção responder sobre o 315',
     brief: { situation: 'A Aurelia pediu à recepção o 315 para a Chiara Bianchi. Nada foi prometido aos Okafor.', human: 'Quando a recepção responder sobre o 315.' } };
-  if (step === 'ready') return { ...live, state: 'needs-you', owner: 'sofia', status: 'Recepção confirmou', messages,
+  if (step === 'ready') return { ...live, state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
     brief: { situation: 'A recepção confirmou a Chiara Bianchi no 315. A saída às 15:00 ainda é proposta: depende do aceite dos Okafor à meia diária (€190).', next: 'Enviar aos Okafor a oferta das 15:00, com a meia diária.', human: 'O envio é seu.' } };
   if (step === 'queued') return { ...live, state: 'needs-you', owner: 'sofia', status: 'Aguardando envio', queuedLeft: left, messages,
     brief: { situation: 'A mensagem aos Okafor está na fila de envio. Até sair, pode ser cancelada.' } };
