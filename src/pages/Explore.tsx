@@ -55,6 +55,7 @@ export default function Explore() {
     <SiteFrame title="Explorar" next={{ to: '/decide', label: 'Decidir o padrão' }}>
       <PageIntro title="Três conceitos, uma variável: a unidade de trabalho">
         <p>Mesmo cenário e mesmas regras nos três. Muda o objeto em torno do qual a concierge organiza o trabalho.</p>
+        <p className="mt-2 text-sm">Esboços da exploração, anteriores à decisão: o conceito A evoluiu para a Inbox da Aurelia.</p>
       </PageIntro>
 
       <section aria-label="Os três conceitos lado a lado" className="grid grid-cols-3 gap-x-6">
