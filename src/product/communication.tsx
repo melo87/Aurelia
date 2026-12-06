@@ -3,7 +3,7 @@
 // Each conversation ends in exactly one state: a composer (replying is available and authorised), waiting for a
 // reply, an approach still to define, or nothing recorded. Only the concierge sends to guests.
 import type { ReactNode } from 'react';
-import { ArrowRight, FlaskConical, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown, FlaskConical, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -21,28 +21,48 @@ const CHANNEL: Record<Channel, { label: string; icon: typeof Mail }> = {
 const name = (who: string) => (who === 'sofia' ? 'Você' : who === 'aurelia' ? 'Aurelia' : who);
 
 /* ─── One message: who, to whom, when, by which channel, and in what state ─── */
-export function MessageItem({ m }: { m: Message }) {
+// Read-only: a recorded message never looks like an editor (no field box). Collapsed (while a reply is being reviewed),
+// it keeps sender, time and a one-line preview; opening it shows the full original, never a mutable copy.
+export function MessageItem({ m, collapsed }: { m: Message; collapsed?: boolean }) {
   const out = m.direction === 'out';
+  const head = (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4 text-muted-foreground">
+      <b className="text-sm leading-5 font-medium text-foreground">{name(m.from)}</b>
+      <span>para {m.to === 'Sofia Marchetti' ? 'você' : m.to}</span>
+      <span className="tabular-nums">· {m.at}</span>
+      {out && <Badge variant="outline" className="h-4 px-1 py-0 font-normal">{m.from === 'sofia' ? 'Enviada por você' : 'Enviada pela Aurelia'}</Badge>}
+      {m.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}
+    </span>
+  );
+  const body = (
+    <div lang={m.lang} className={cn('text-sm leading-[22px] whitespace-pre-line', !out && 'rounded-md bg-muted px-3 py-2')} data-message-body>
+      {m.subject && <p className={cn('font-semibold', m.text && 'mb-1.5')}>{m.subject}</p>}
+      {m.text}
+    </div>
+  );
+  if (collapsed) return (
+    <li>
+      <details className="group/msg" data-message-collapsed>
+        <summary className="grid cursor-pointer list-none grid-cols-[24px_1fr_auto] items-start gap-2.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+          <Who who={m.from} size="md" />
+          <span className="grid min-w-0 gap-0.5">{head}
+            <span lang={m.lang} className="truncate text-sm leading-5 text-muted-foreground group-open/msg:hidden">{m.subject ? `${m.subject} · ` : ''}{m.text.replace(/\s+/g, ' ')}</span></span>
+          <ChevronDown className="mt-0.5 size-4 text-muted-foreground transition-transform group-open/msg:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-2 pl-[34px]">{body}</div>
+      </details>
+    </li>
+  );
   return (
-    <li className="grid grid-cols-[20px_1fr] gap-2.5">
-      <Who who={m.from} size="sm" />
-      <div className="grid min-w-0 gap-1">
-        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-          <b className="font-medium text-foreground">{name(m.from)}</b>
-          <span>para {m.to === 'Sofia Marchetti' ? 'você' : m.to}</span>
-          <span className="tabular-nums">· {m.at}</span>
-          {out && <Badge variant="outline" className="h-4 px-1 py-0 font-normal">{m.from === 'sofia' ? 'Enviada por você' : 'Enviada pela Aurelia'}</Badge>}
-          {m.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}
-        </span>
-        <div lang={m.lang} className={cn('rounded-md px-3 py-2 text-sm leading-[22px] whitespace-pre-line', out ? 'border bg-background' : 'bg-muted')} data-message-body>
-          {m.subject && <p className={cn('font-semibold', m.text && 'mb-1.5')}>{m.subject}</p>}
-          {m.text}
-        </div>
+    <li className="grid grid-cols-[24px_1fr] gap-2.5">
+      <Who who={m.from} size="md" />
+      <div className="grid min-w-0 gap-1.5">
+        {head}
+        {body}
       </div>
     </li>
   );
 }
-
 /* ─── The states a conversation can end in, besides a composer ─── */
 export function ConversationState({ kind, children }: { kind: 'waiting' | 'approach' | 'none'; children: ReactNode }) {
   const Icon = kind === 'waiting' ? Hourglass : kind === 'approach' ? ArrowRight : Inbox;
@@ -71,7 +91,7 @@ export function Composer({ to, channel, state, children, footer, lang }: {
   );
 }
 
-function Conversation({ title, channel, guest, messages, end }: { title: string; channel?: Channel; guest?: boolean; messages: Message[]; end: ReactNode }) {
+function Conversation({ title, channel, guest, messages, end, collapsed }: { title: string; channel?: Channel; guest?: boolean; messages: Message[]; end: ReactNode; collapsed?: boolean }) {
   const C = channel ? CHANNEL[channel] : null;
   return (
     <section className="grid gap-3" aria-label={`Conversa com ${title}`}>
@@ -79,7 +99,7 @@ function Conversation({ title, channel, guest, messages, end }: { title: string;
         {C ? <C.icon className="size-3.5" aria-hidden /> : <MessageSquare className="size-3.5" aria-hidden />}
         <span className="text-foreground">{title}</span>{guest ? '· hóspede' : '· fornecedor ou equipe'}{C && <span>· {C.label}</span>}
       </h3>
-      {messages.length > 0 && <ol className="grid gap-3">{messages.map((m, i) => <MessageItem key={i} m={m} />)}</ol>}
+      {messages.length > 0 && <ol className={cn('grid', collapsed ? 'gap-3' : 'gap-6')}>{messages.map((m, i) => <MessageItem key={i} m={m} collapsed={collapsed} />)}</ol>}
       {end}
     </section>
   );
@@ -89,7 +109,8 @@ function Conversation({ title, channel, guest, messages, end }: { title: string;
 const counterpart = (m: Message) => (m.direction === 'out' ? m.to : m.from);
 const waitingSince = (msgs: Message[]) => { const last = msgs.at(-1); return last?.direction === 'out' ? last.at : null; };
 
-export function CommunicationView({ c, composer, guestEnd, goIntervention }: {
+export function CommunicationView({ c, composer, guestEnd, goIntervention, collapseHistory }: {
+  collapseHistory?: boolean; // a reply is under review: earlier messages fold to sender, time and preview
   c: LiveCase;
   composer?: ReactNode;     // the case's own reply, when replying is available and authorised
   guestEnd?: ReactNode;     // the case's own state of the guest conversation, when it has one (a block, a rule)
@@ -120,11 +141,11 @@ export function CommunicationView({ c, composer, guestEnd, goIntervention }: {
 
   return (
     <div className="grid gap-6">
-      <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} end={guestEndNode} />
+      <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} end={guestEndNode} collapsed={collapseHistory} />
       {[...others].map(([who, msgs]) => {
         const since = waitingSince(msgs);
         return (
-          <Conversation key={who} title={who} channel={msgs[0].channel} messages={msgs}
+          <Conversation key={who} title={who} channel={msgs[0].channel} messages={msgs} collapsed={collapseHistory}
             end={since && c.state !== 'done' ? <ConversationState kind="waiting">Sem resposta desde {since}</ConversationState> : null} />
         );
       })}

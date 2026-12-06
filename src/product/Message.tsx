@@ -129,7 +129,11 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
   const [changing, setChanging] = useState(false);
   // Entering the review puts the editor first: its top in view, the draft as the protagonist.
   const editorRef = useRef<HTMLElement>(null);
-  useEffect(() => { if (chosen) editorRef.current?.scrollIntoView({ block: 'nearest' }); }, [chosen]);
+  useEffect(() => {
+    if (!chosen) return;
+    editorRef.current?.scrollIntoView({ block: 'nearest' });
+    editorRef.current?.focus({ preventScroll: true }); // keyboard and screen reader land on the message being reviewed
+  }, [chosen]);
   const useNoteHere = () => { if (!submit()) { onTab('intervencao'); setTimeout(() => document.getElementById('know')?.focus(), 200); } };
 
   return (
@@ -165,7 +169,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
       </section>
 
       {/* 2–4 · Result, review, divergences */}
-      <section ref={editorRef} aria-label="Mensagem" className="grid min-w-0 scroll-mt-4 content-start overflow-hidden rounded-lg border">
+      <section ref={editorRef} tabIndex={-1} aria-label="Mensagem" className="grid min-w-0 scroll-mt-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 content-start overflow-hidden rounded-lg border">
         <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
           <h3 className="text-sm font-semibold">Revisar mensagem</h3>
           <span className="flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3.5" aria-hidden />Rascunho da Aurelia</span>

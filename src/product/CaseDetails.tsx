@@ -8,7 +8,7 @@
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { FileText, FlaskConical, Hand, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, Sparkles, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -74,7 +74,8 @@ function Fact({ label, children, sub, tone, empty }: { label: string; children: 
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className={cn('grid text-sm leading-snug', empty ? 'text-muted-foreground' : 'font-semibold', tone === 'warning' && 'text-warning', tone === 'ai' && 'text-ai')}>
         <span className="flex items-center gap-1.5">{children}</span>
-        {sub && <span className="text-xs font-normal text-muted-foreground">{sub}</span>}
+        {/* The sub-line keeps its place even when empty, so the tabs below do not move between states. */}
+        <span className="text-xs font-normal text-muted-foreground" aria-hidden={sub ? undefined : true}>{sub ?? '\u00a0'}</span>
       </dd>
     </div>
   );
@@ -98,7 +99,7 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
   const owner = c.owner === 'sofia' ? 'Você' : 'Aurelia';
   return (
     <dl className={cn('flex flex-wrap gap-x-7 gap-y-2', className)} aria-label="Propriedades do caso">
-      <Fact label={c.state === 'done' ? 'Fechado por' : 'Responsável'} tone={c.owner === 'aurelia' ? 'ai' : undefined} sub={c.paused ? 'Aurelia pausada' : undefined}>
+      <Fact label={c.state === 'done' ? 'Fechado por' : 'Responsável'} tone={c.owner === 'aurelia' ? 'ai' : undefined}>
         {c.owner === 'sofia' ? <SofiaAvatar size="xs" /> : <AureliaAvatar size="xs" />}{owner}
       </Fact>
       {c.state === 'done'
@@ -129,7 +130,7 @@ export function CaseNotice({ c }: { c: LiveCase }) {
       <span>{safety}</span></p>;
   } else if (c.paused) {
     node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm"><Hand className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-      <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas; ela só prepara rascunhos.</span></p>;
+      <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas: ela não cobra nem envia nada; continua só preparando rascunhos para você revisar.</span></p>;
   } else if (c.dependency && open && !c.safety) {
     node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-sm text-warning"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span><span className="font-medium">{c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}</span></p>;
@@ -232,22 +233,36 @@ const GROUPS: { id: PropGroup; label: string }[] = [
 ];
 
 // Where the case stands while someone else holds it, or once it closed: the follow-up of every case, in one place.
+// Follow-up: one operational line first (the next action, or the result once closed), then only what adds to it.
+// Never the same time or action twice; never the dependency the header already names; a generic return condition
+// ("só se houver algo para decidir") is not repeated. The full history stays in Atividades.
 function Situation({ c }: { c: LiveCase }) {
-  const dep = c.state !== 'done' ? dependencyOf(c) : null;
-  const next = c.brief.next ?? (c.state === 'with-aurelia' || c.state === 'waiting' ? c.nextStep : undefined);
-  const followUp = c.id === 'hartley' && c.state === 'waiting'; // its follow-up names the next milestone
-  const back = followUp ? undefined : c.returnsWhen ?? (c.state !== 'done' ? c.brief.human : undefined);
+  const done = c.state === 'done';
+  const hartley = c.id === 'hartley' && c.state === 'waiting'; // its own follow-up names the next milestone
+  const named = c.state === 'waiting' && !!c.waitingOn && c.status.toLowerCase().includes(c.waitingOn.toLowerCase().replace(/^(a|o) /, ''));
+  const dep = !done && !named ? dependencyOf(c) : null;
+  const next = c.paused ? undefined : c.brief.next ?? (!c.headline && (c.state === 'with-aurelia' || c.state === 'waiting') ? c.nextStep : undefined);
+  const back = hartley || done ? undefined : (c.returnsWhen && !/^Só se houver/.test(c.returnsWhen) ? c.returnsWhen : undefined);
   const last = c.log[0];
+  const lastMeta = last && (done
+    ? `${last.who === 'aurelia' ? 'Concluído pela Aurelia' : 'Concluído'} · ${last.at}`
+    : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
+  const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? Sparkles : Hourglass;
   return (
-    <Block label={c.state === 'done' ? 'Resultado' : 'Situação atual'}>
-      <p className="text-sm leading-relaxed">{c.brief.situation}</p>
-      <dl className="grid divide-y border-t">
-        {dep && <Row label="Dependência">{dep}{c.dependency?.detail && <span className="block text-xs text-muted-foreground">{c.dependency.detail}</span>}</Row>}
-        {next && !c.paused && <Row label="Próximo passo da Aurelia">{next}</Row>}
-        {back && <Row label="Volta para você">{back}</Row>}
-        {last && <Row label="Última atividade"><span>{last.text}</span><span className="block text-xs tabular-nums text-muted-foreground">{last.at}</span></Row>}
-      </dl>
-      {followUp && <HartleyFollowUp />}
+    <Block label={done ? 'Resultado' : 'Situação atual'}>
+      <p className="flex items-start gap-2 text-sm" data-follow-up>
+        <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} aria-hidden />
+        <span className="grid gap-0.5"><span className={cn('leading-5', done ? 'font-semibold' : 'font-medium')}>{c.brief.situation}</span>
+          {lastMeta && <span className="text-xs leading-4 tabular-nums text-muted-foreground">{lastMeta}</span>}</span>
+      </p>
+      {(dep || next || back) && (
+        <dl className="grid divide-y border-t">
+          {dep && <Row label="Dependência">{dep}{c.dependency?.detail && <span className="block text-xs text-muted-foreground">{c.dependency.detail}</span>}</Row>}
+          {next && <Row label="Próximo passo da Aurelia">{next}</Row>}
+          {back && <Row label="Volta para você">{back}</Row>}
+        </dl>
+      )}
+      {hartley && <HartleyFollowUp />}
     </Block>
   );
 }
@@ -382,7 +397,7 @@ export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTa
       <div className="grid gap-8">
         {review && <HartleyReview expanded={expanded} onTab={onTab} />}
         {review && <h3 className="-mb-4 text-sm font-semibold">Histórico</h3>}
-        <HartleyComms c={c} />
+        <HartleyComms c={c} collapse={review && s.leadChosen} />
       </div>
     );
   }

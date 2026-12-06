@@ -121,8 +121,24 @@ export function ScopeFilters({ compact }: { compact: boolean }) {
     if (open && next.state && open.state !== next.state) { p.delete('caso'); p.delete('aba'); p.delete('expandido'); }
     setParams(p);
   };
+  // Compact, the five filters may not fit: the strip scrolls locally and fades at the edge that has more,
+  // so the hidden ones are perceptible (and every one stays reachable by keyboard).
+  const strip = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState<{ l: boolean; r: boolean }>({ l: false, r: false });
+  useLayoutEffect(() => {
+    const el = strip.current; if (!el) return;
+    const read = () => setMore({ l: el.scrollLeft > 1, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    read();
+    const ro = new ResizeObserver(read); ro.observe(el);
+    el.addEventListener('scroll', read, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener('scroll', read); };
+  }, [compact]);
+  const fade = more.l && more.r ? '[mask-image:linear-gradient(to_right,transparent,black_40px,black_calc(100%-40px),transparent)]'
+    : more.r ? '[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]'
+      : more.l ? '[mask-image:linear-gradient(to_right,transparent,black_40px)]' : '';
   return (
-    <div className="-mx-6 min-w-0 overflow-x-auto px-6 [scrollbar-width:thin]" data-scope-strip>
+    <div ref={strip} className={cn('-mx-6 min-w-0 overflow-x-auto px-6 [scrollbar-width:thin]', fade)} data-scope-strip data-more={more.r ? 'right' : more.l ? 'left' : undefined}
+      onFocus={(e) => (e.target as HTMLElement).scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}>
       <ToggleGroup type="single" value={scope.id} onValueChange={choose} aria-label="Escopo dos casos"
         className={cn('w-full gap-2 rounded-none', compact ? 'w-max' : 'grid grid-cols-5')}>
         {SCOPES.map((x) => {

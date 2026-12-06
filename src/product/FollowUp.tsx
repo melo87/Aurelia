@@ -40,7 +40,7 @@ export function HartleyFollowUp() {
         </AccordionItem>
         <AccordionItem value="fronts" className="border-b-0">
           <AccordionTrigger className="py-2.5 text-sm hover:no-underline">
-            <span className="flex items-center gap-2">Em andamento<span className="text-xs font-normal text-muted-foreground">{mine ? 'Pausado enquanto o caso é seu' : 'A Aurelia executa; cada passo entra na atividade'}</span></span>
+            <span className="flex items-center gap-2">Em andamento<span className="text-xs font-normal text-muted-foreground">{mine ? 'Retomam quando você devolver' : 'A Aurelia executa; cada passo entra na atividade'}</span></span>
           </AccordionTrigger>
           <AccordionContent>
             <ul className={cn('grid gap-3', mine && 'opacity-70')} aria-label="O que a Aurelia está acompanhando">

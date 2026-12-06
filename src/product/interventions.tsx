@@ -404,7 +404,7 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
       {OKAFOR_DRAFTS[option]}
     </Composer>
   );
-  return <CommunicationView c={c} composer={composer} />;
+  return <CommunicationView c={c} composer={composer} collapseHistory={!!option && !sent && step !== 'queued'} />;
 }
 
 /* ─── Hartley's two boats, in the shared grammar: one list for the choice, the review and the reading after sending ─── */
@@ -456,11 +456,11 @@ export function HartleyBrief() {
   );
 }
 
-export function HartleyComms({ c }: { c: LiveCase }) {
+export function HartleyComms({ c, collapse }: { c: LiveCase; collapse?: boolean }) {
   const { s, sendLeft } = useSession();
   const st = s.send.status;
   const composer = st === 'queued' && sendLeft !== null
     ? <SendWindow left={sendLeft} to="James Hartley" />
     : undefined;
-  return <CommunicationView c={c} composer={composer} />;
+  return <CommunicationView c={c} composer={composer} collapseHistory={collapse} />;
 }

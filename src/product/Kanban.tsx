@@ -82,7 +82,9 @@ function Card({ c, selected, moved, onOpen }: { c: LiveCase; selected: boolean; 
   const g = guestById(c.guestId);
   const compact = c.state === 'done';
   const special = c.queuedLeft !== null || (c.state === 'needs-you' && c.status !== 'Precisa de você');
-  const note = c.state === 'waiting' && c.waitingOn ? `Aguarda ${c.waitingOn}${c.owner === 'sofia' ? ' · com você' : ''}${c.paused ? ' · Aurelia pausada' : ''}` : c.state === 'with-aurelia' ? c.nextStep : null;
+  // The column already says the state: the card keeps only the nominal dependency (and a pause, which the column
+  // does not say). Who holds it stays in the owner line below.
+  const note = c.state === 'waiting' && c.waitingOn ? `${c.dependency?.label ?? c.waitingOn}${c.paused ? ' · Aurelia pausada' : ''}` : c.state === 'with-aurelia' ? c.nextStep : null;
   return (
     <li className={cn('relative grid min-w-0 gap-1 rounded-md border bg-card p-2.75 shadow-xs transition-[border-color,box-shadow] hover:border-foreground/25',
       selected && 'border-foreground/40 ring-[3px] ring-ring/20',

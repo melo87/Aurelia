@@ -138,7 +138,8 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
         <span className="grid min-w-0 gap-0.5">
           <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
           {compact && <span className="text-muted-foreground">{g.name}{` · ${place}`}</span>}
-          <span className="text-xs">{nature}</span>
+          {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}
+          {(!compact || risk || /conflito/i.test(c.kind)) && <span className="text-xs">{nature}</span>}
         </span>
       </TableCell>
       {!compact && (
