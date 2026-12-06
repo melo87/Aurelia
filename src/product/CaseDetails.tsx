@@ -8,7 +8,7 @@
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { FlaskConical, Hand, Link2, Lock, Maximize2, Minimize2, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { FileText, FlaskConical, Hand, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, Sparkles, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ import { requestOf, type Prop as PropData, type PropGroup } from '../data/cases'
 import { useNow, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
-import { KindBadge, STATE_ICON, StateBadge, useCaseSheet, type DetailTab } from './caseui';
+import { STATE_ICON, StatusLabel, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention, Outcome } from './interventions';
 import { CommunicationView } from './communication';
 import { HartleyIntervention, Underlined } from './Case';
@@ -31,6 +31,34 @@ import { CaseFooter } from './footer';
 // Where a case opens from anywhere (Recentes, links): the view she prefers, with the case next to it.
 export const pathOf = (c: { id: string }, view = '/aurelia') => `${view}?caso=${c.id}`;
 const dayMonth = (d: string) => { const x = new Date(d + 'T12:00'); return `${WEEKDAYS[x.getDay()]} ${x.getDate()} jun`; };
+
+/* ─── (1) State and nature: icon and words, as in the Inbox; safety keeps its mark while the case is open ─── */
+export function CaseKind({ c }: { c: LiveCase }) {
+  const risk = c.safety && c.state !== 'done';
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm" aria-label="Status e tipo do caso">
+      <StatusLabel c={c} />
+      <span aria-hidden className="text-muted-foreground">·</span>
+      {risk
+        ? <SafetyMark c={c} />
+        : <span className="text-muted-foreground">{c.kind}</span>}
+    </span>
+  );
+}
+
+// Safety is said once, in the case's kind; what is pending lives in its tooltip (and in the properties and the
+// problem list), never again as a red banner.
+function SafetyMark({ c }: { c: LiveCase }) {
+  const detail = c.dependency ? `${c.dependency.label}${c.dependency.detail ? ` · ${c.dependency.detail}` : ''}${c.whenNote ? `. ${c.whenNote.replace(/^Não/, 'Mesa não')}.` : ''}` : undefined;
+  const mark = <span className="flex items-center gap-1 font-medium text-destructive" data-safety tabIndex={detail ? 0 : undefined} aria-label={detail ? `Segurança · ${detail}` : undefined}><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>;
+  if (!detail) return mark;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{mark}</TooltipTrigger>
+      <TooltipContent className="max-w-72 text-pretty">{detail}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 /* ─── (2) Title and the stay ────────────────────────────────────────────────── */
 export function CaseTitle({ c, as: H = 'h2', className, title }: { c: LiveCase; as?: 'h1' | 'h2'; className?: string; title?: string }) {
@@ -94,17 +122,14 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
   );
 }
 
-// What must never disappear behind a tab: a safety risk, a critical dependency, a pause. One short line, with words.
+// What must never disappear behind a tab: a critical dependency or a pause. Safety is in the kind (SafetyMark). One short line, with words.
 export function CaseNotice({ c }: { c: LiveCase }) {
   const open = c.state !== 'done';
   let node: ReactNode = null;
-  if (c.safety && open && c.dependency) {
-    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-sm text-destructive"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span><span className="font-medium">Segurança · {c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}. {c.whenNote ? `${c.whenNote.replace(/^Não/, 'Mesa não')}.` : ''}</span></p>;
-  } else if (c.paused) {
+  if (c.paused) {
     node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm"><Hand className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas; ela só prepara rascunhos.</span></p>;
-  } else if (c.dependency && open) {
+  } else if (c.dependency && open && !c.safety) {
     node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-sm text-warning"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span><span className="font-medium">{c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}</span></p>;
   }
@@ -112,7 +137,8 @@ export function CaseNotice({ c }: { c: LiveCase }) {
 }
 
 /* ─── (4) The original request: one line, the full text and the services it asked for on demand ─── */
-const CHANNEL_LABEL = { 'e-mail': 'E-mail', app: 'App do hotel', 'formulário': 'Formulário', interno: 'Interno' } as const;
+export const CHANNEL_LABEL = { 'e-mail': 'E-mail', app: 'App do hotel', 'formulário': 'Formulário', interno: 'Interno' } as const;
+const CHANNEL_ICON = { 'e-mail': Mail, app: Smartphone, 'formulário': FileText, interno: FileText } as const;
 export function Origin({ c }: { c: LiveCase }) {
   const { all } = useCases();
   const { open } = useCaseSheet();
@@ -120,21 +146,24 @@ export function Origin({ c }: { c: LiveCase }) {
   const services = c.requestId ? all.filter((x) => x.requestId === c.requestId) : [];
   if (!r) {
     return (
-      <div className="flex items-center gap-2 border-y py-2.5 text-sm" aria-label="Solicitação original">
-        <span className="font-medium">Solicitação original</span><span className="text-xs text-muted-foreground">Não registrada nesta demonstração</span>
+      <div className="flex items-center gap-2 border-t py-2.5 text-sm" aria-label="Solicitação original">
+        <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden /><span className="font-medium">Solicitação original</span><span className="text-muted-foreground">Não registrada nesta demonstração</span>
       </div>
     );
   }
+  const Icon = CHANNEL_ICON[r.channel];
   return (
-    <Accordion type="single" collapsible className="border-y">
+    <Accordion type="single" collapsible className="border-t">
       <AccordionItem value="origem" className="border-b-0">
-        <AccordionTrigger className="items-center py-2 hover:no-underline">
-          <span className="grid gap-0.5">
-            <span className="text-sm font-medium">Solicitação original</span>
-            <span className="text-xs font-normal text-muted-foreground">{CHANNEL_LABEL[r.channel]} · {r.from} · {r.at}{services.length > 1 && ` · ${services.length} serviços no mesmo pedido`}</span>
+        <AccordionTrigger className="items-center py-2.5 hover:no-underline">
+          <span className="flex min-w-0 items-center gap-2 text-sm">
+            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="font-medium">Solicitação original</span>
+            <span className="truncate font-normal text-muted-foreground">{services.length > 1 ? `${services.length} serviços` : `${r.from} · ${r.at}`}</span>
           </span>
         </AccordionTrigger>
         <AccordionContent className="grid gap-3 pb-3">
+          <span className="text-xs text-muted-foreground">{CHANNEL_LABEL[r.channel]} · {r.from} · {r.at}{services.length > 1 && ` · ${services.length} serviços no mesmo pedido`}</span>
           <blockquote lang={r.lang} className="border-l-2 pl-3 leading-relaxed whitespace-pre-line">{c.id === 'hartley' ? <Underlined text={r.text} marks={relied} /> : r.text}</blockquote>
           <span className="text-xs text-muted-foreground">{c.id === 'hartley' ? 'Em destaque, o que a Aurelia usou. ' : ''}{r.lang === 'en' ? 'Em inglês, como recebido.' : 'Como recebido.'}</span>
           {services.length > 1 && (
@@ -163,12 +192,14 @@ export function Origin({ c }: { c: LiveCase }) {
   );
 }
 
-// The opening of Intervenção: what Aurelia read, in one or two sentences. Never repeated in another tab.
+// The opening of Intervenção: the problem Aurelia read and what she recommends, in plain text, no container.
+// What each alternative gains or loses stays on the alternatives, never repeated here.
 export function Analysis({ c }: { c: LiveCase }) {
+  const rec = c.brief.recommendation ?? c.recommendation;
   return (
     <section className="grid gap-1" aria-label="Análise da Aurelia">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-ai"><Sparkles className="size-3.5" aria-hidden />Análise da Aurelia</p>
-      <p className="text-sm leading-relaxed">{c.brief.situation}</p>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><Sparkles className="size-4" aria-hidden />Análise da Aurelia</p>
+      <p className="text-sm leading-relaxed">{c.brief.situation}{rec && <> Recomendo {rec[0].toLowerCase()}{rec.slice(1)}</>}</p>
     </section>
   );
 }
@@ -335,7 +366,7 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
   else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;
   else if (c.workspace === 'okafor') body = <OkaforIntervention />;
   else return <NotBuilt c={c} />;
-  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
+  return <div className="grid gap-4">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
 }
 
 /* ─── Comunicação ─────────────────────────────────────────────────────────── */
@@ -429,7 +460,7 @@ export function CasePanel() {
       <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
         <div className={cn('grid gap-3.5', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-4')}>
           <div className="flex items-center justify-between gap-3">
-            <span className="flex flex-wrap items-center gap-1.5"><KindBadge c={c} /><StateBadge c={c} /></span>
+            <CaseKind c={c} />
             <span className="-mr-2 flex shrink-0 items-center">
               <Tooltip>
                 <TooltipTrigger asChild>

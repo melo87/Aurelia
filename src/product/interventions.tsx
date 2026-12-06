@@ -3,12 +3,12 @@
 // Replies from the kitchen, the front desk and the guests are simulated, and say so where they appear.
 import type { ReactNode } from 'react';
 import {
-  Check, CheckCircle2, ChefHat, CircleX, FlaskConical, Hourglass, Inbox, Lock, Sparkles, Undo2,
+  Building2, Check, CheckCircle2, CircleCheck, CircleX, Clock, FlaskConical, Hourglass, Inbox, Lock, Sparkles, Undo2, X,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Field, FieldContent, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
@@ -62,36 +62,76 @@ export function Block({ label, children, aside }: { label: string; children: Rea
   );
 }
 
-// Alternatives as cards with their consequence visible before choosing. With onChange, a choice; without, a reading.
-// Aurelia's recommendation is marked on the option, in iris, never preselected.
-export interface Alternative { v: string; title: string; aside?: string; effect: string; suggested?: boolean; requires?: ReactNode }
-export function Alternatives({ options, value, onChange, disabled, label }: { options: Alternative[]; value?: string; onChange?: (v: string) => void; disabled?: boolean; label: string }) {
-  const body = (o: Alternative) => (
-    <FieldContent className="gap-1">
-      <FieldTitle className="w-full">
-        {o.title}
-        {o.aside && <span className="tabular-nums ml-auto text-sm font-semibold">{o.aside}</span>}
-      </FieldTitle>
-      <FieldDescription className="text-xs">{o.effect}</FieldDescription>
-      {(o.requires || o.suggested) && <span className="mt-0.5 flex flex-wrap items-center gap-2">{o.requires}{o.suggested && <span className="flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3" aria-hidden />Recomendada pela Aurelia</span>}</span>}
-    </FieldContent>
+// Alternatives: one card per option, the evidence and the choice in the same place. Every card has the same parts,
+// each only when the option has it: the selection control (only when there is something to choose), the title, the
+// value, Aurelia's suggestion (iris, never preselected), what it gains and loses, its conditions and dependencies,
+// and complementary information. Default border discreet; the one chosen by her, in the institutional green.
+export type Condition = { text: string; kind: 'authorization' | 'confirmation' | 'hold' | 'internal' };
+export interface Alternative {
+  v: string; title: string; label?: string; value?: string; suggested?: boolean;
+  pros?: string[]; cons?: string[]; conditions?: Condition[]; extra?: ReactNode;
+}
+const CONDITION_ICON = { authorization: Lock, confirmation: CircleCheck, hold: Clock, internal: Building2 } as const;
+
+function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
+  const lines = (o.pros?.length ?? 0) + (o.cons?.length ?? 0) > 0;
+  return (
+    <Field orientation="horizontal" className="items-start gap-3 !px-4 !py-3.5">
+      {radio && <span className="flex h-6 items-center">{radio}</span>}
+      <FieldContent className="gap-1.5">
+        <FieldTitle className="w-full items-center text-sm">
+          {o.title}
+          {o.suggested && <span className="flex items-center gap-1 text-xs font-normal text-ai"><Sparkles className="size-3.5" aria-hidden />Sugerida<span className="sr-only"> pela Aurelia</span></span>}
+          {o.value && <span className="tabular-nums ml-auto shrink-0 text-xl leading-6 font-semibold tracking-tight">{o.value}</span>}
+        </FieldTitle>
+        {lines && (
+          <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {o.pros?.map((t) => <span key={t} className="flex items-center gap-1.5"><Check className="size-3.5 shrink-0 text-success" aria-hidden /><span className="sr-only">A favor: </span>{t}</span>)}
+            {o.cons?.map((t) => <span key={t} className="flex items-center gap-1.5 text-muted-foreground"><X className="size-3.5 shrink-0 text-warning" aria-hidden /><span className="sr-only">Contra: </span>{t}</span>)}
+          </span>
+        )}
+        {o.conditions?.map((x) => {
+          const I = CONDITION_ICON[x.kind];
+          return <span key={x.text} className={cn('flex items-start gap-1.5 text-sm', x.kind === 'authorization' ? 'font-medium text-warning' : 'text-muted-foreground')}><I className="mt-0.5 size-3.5 shrink-0" aria-hidden />{x.text}</span>;
+        })}
+        {o.extra}
+      </FieldContent>
+    </Field>
   );
+}
+
+// With onChange, a choice (RadioGroup); without, a reading of the same cards. A single action is a card without a control.
+export function Alternatives({ options, value, onChange, disabled, label, labelledBy, dense, id = 'case-choice', idPrefix = 'alt' }: {
+  options: Alternative[]; value?: string; onChange?: (v: string) => void; disabled?: boolean; label?: string; labelledBy?: string; id?: string; idPrefix?: string;
+  dense?: boolean; // the same cards reduced to title, value and suggestion, where the evidence is already one tab away
+}) {
+  if (dense) options = options.map(({ v, title, label: l, value: x, suggested }) => ({ v, title, label: l, value: x, suggested }));
   if (!onChange) return (
-    <ul className="grid gap-2" aria-label={label}>
-      {options.map((o) => <li key={o.v} className="rounded-md border p-3"><Field orientation="horizontal" className="gap-3 !p-0">{body(o)}</Field></li>)}
+    <ul className="grid gap-2.5" aria-label={label} aria-labelledby={labelledBy}>
+      {options.map((o) => <li key={o.v} className="rounded-md border"><AlternativeBody o={o} /></li>)}
     </ul>
   );
   return (
-    <RadioGroup id="case-choice" value={value ?? ''} onValueChange={onChange} aria-label={label} className="gap-2" disabled={disabled}>
+    <RadioGroup id={id} value={value ?? ''} onValueChange={onChange} aria-label={label} aria-labelledby={labelledBy} className="gap-2.5" disabled={disabled}>
       {options.map((o) => (
-        <FieldLabel key={o.v} htmlFor={`alt-${o.v}`} className={cn('bg-background', !disabled && 'cursor-pointer hover:bg-accent/50')}>
-          <Field orientation="horizontal" className="gap-3 !p-2.5">
-            <RadioGroupItem value={o.v} id={`alt-${o.v}`} aria-label={o.title} />
-            {body(o)}
-          </Field>
+        <FieldLabel key={o.v} htmlFor={`${idPrefix}-${o.v}`} className={cn('bg-background', !disabled && 'cursor-pointer hover:bg-accent/50')}>
+          <AlternativeBody o={o} radio={<RadioGroupItem value={o.v} id={`${idPrefix}-${o.v}`} aria-label={o.label ?? o.title} />} />
         </FieldLabel>
       ))}
     </RadioGroup>
+  );
+}
+
+// The question the alternatives answer, and in one line who decides. Same heading wherever there is a decision.
+export function Decision({ id, title, description, children }: { id: string; title: string; description?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid gap-3" aria-labelledby={id}>
+      <div className="grid gap-0.5">
+        <h3 id={id} className="text-base font-semibold">{title}</h3>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -152,16 +192,13 @@ export function NakamuraIntervention() {
       </Block>
 
       {step === 'open' && (
-        <Block label="Como avançar" aside="Uma ação direta, sem alternativas">
-          <div className="grid gap-3 rounded-lg border border-primary/60 bg-primary/[0.03] p-3">
-            <div className="grid gap-0.5">
-              <span className="flex items-center gap-2 text-sm font-semibold"><ChefHat className="size-4" aria-hidden />Encaminhar ao chef de cozinha
-                <span className="ml-auto flex items-center gap-1 text-xs font-normal text-ai"><Sparkles className="size-3" aria-hidden />Recomendada pela Aurelia</span></span>
-              <span className="text-xs text-muted-foreground">As reservas não responderam. O pedido vai direto a quem decide o preparo. Interno: não vai ao hóspede.</span>
-            </div>
-            <p className="rounded-md bg-muted/50 px-3 py-2 text-sm leading-relaxed"><span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground"><AureliaAvatar size="xs" />Rascunho da Aurelia · para {CHEF}</span>{CHEF_REQUEST}</p>
-          </div>
-        </Block>
+        <Decision id="nakamura-action" title="Como avançar" description="Uma ação direta, sem alternativas.">
+          <Alternatives labelledBy="nakamura-action" options={[{
+            v: 'chef', title: 'Encaminhar ao chef de cozinha', suggested: true,
+            conditions: [{ kind: 'internal', text: 'Interno: não vai ao hóspede' }],
+            extra: <p className="grid gap-1 text-sm leading-relaxed"><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><AureliaAvatar size="xs" />Rascunho da Aurelia · para {CHEF}</span>{CHEF_REQUEST}</p>,
+          }]} />
+        </Decision>
       )}
 
       {step === 'escalated' && (
@@ -207,10 +244,13 @@ export function NakamuraComms({ c }: { c: LiveCase }) {
 
 /* ─── Okafor: two guests, one room, one afternoon ──────────────────────────── */
 const OPTIONS: (Alternative & { v: OkaforOption; checkout: number })[] = [
-  { v: 'partial', title: 'Saída às 12:30', aside: 'sem custo', effect: 'Quarto pronto às 14:00, antes da Chiara Bianchi. Os Okafor precisam aceitar.', checkout: 12.5, suggested: true },
-  { v: 'move', title: 'Saída às 15:00, Bianchi no 315', aside: '€190', effect: 'Exige a recepção trocar o quarto da Chiara Bianchi e o aceite da meia diária.', checkout: 15,
-    requires: <Badge variant="warning" className="font-normal"><Lock />Recepção e aceite da meia diária</Badge> },
-  { v: 'keep', title: 'Manter 11:00', aside: 'sem custo', effect: 'Bagagem guardada e lounge até o transfer. Não atende o pedido.', checkout: 11 },
+  { v: 'partial', title: 'Saída às 12:30', value: 'Sem custo', checkout: 12.5, suggested: true,
+    pros: ['Quarto pronto às 14:00, antes da Chiara Bianchi'], conditions: [{ kind: 'confirmation', text: 'Os Okafor precisam aceitar' }] },
+  { v: 'move', title: 'Saída às 15:00, Bianchi no 315', value: '€190', checkout: 15,
+    pros: ['Atende o horário pedido'],
+    conditions: [{ kind: 'authorization', text: 'Recepção troca o quarto da Chiara Bianchi' }, { kind: 'authorization', text: 'Aceite da meia diária pelos Okafor' }] },
+  { v: 'keep', title: 'Manter 11:00', value: 'Sem custo', checkout: 11,
+    pros: ['Bagagem guardada e lounge até o transfer'], cons: ['Não atende o pedido'] },
 ];
 const hh = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`;
 
@@ -267,11 +307,11 @@ export function OkaforIntervention() {
           next="Chiara Bianchi" nextAt={14.5} nextMoved={reception ? 'no 315 · confirmado pela recepção' : undefined} />
       </Block>
 
-      <Block label="Alternativas" aside="Você escolhe; os Okafor aceitam">
-        <Alternatives label="Como responder" options={OPTIONS} value={option} disabled={locked} onChange={(v) => progress('okafor', { option: v })} />
+      <Decision id="okafor-choice" title="Como responder" description="Você escolhe; os Okafor aceitam.">
+        <Alternatives labelledBy="okafor-choice" options={OPTIONS} value={option} disabled={locked} onChange={(v) => progress('okafor', { option: v })} />
         {locked && step !== 'done' && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" aria-hidden />Escolha registrada: {step === 'reception' ? 'a recepção já foi acionada' : 'a mensagem já foi preparada a partir dela'}.</span>}
         {!locked && option && <Button variant="link" size="sm" className="h-auto w-fit p-0 text-xs" onClick={() => progress('okafor', { option: undefined })}><Undo2 />Limpar escolha</Button>}
-      </Block>
+      </Decision>
 
       {proposal && (
         <Block label="Cenário proposto" aside={<Badge variant="outline" className="border-dashed font-normal"><Hourglass />Proposta · não confirmada</Badge>}>
@@ -342,24 +382,34 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
   return <CommunicationView c={c} composer={composer} />;
 }
 
+/* ─── Hartley's two boats, in the shared grammar: one list for the choice, the review and the reading after sending ─── */
+const longDay = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString('pt-BR', { weekday: 'long' })}, às ${d.getHours()}h`; };
+export function hartleyOptions(): Alternative[] {
+  const [optA, optB] = boatOptions;
+  return [
+    { v: 'B', title: 'Privativo', label: 'Privativo primeiro', value: eur(optB.priceEur), suggested: true,
+      pros: ['Exclusivo para o casal'], cons: [`${eur(optB.priceEur - budgetCapEur)} acima da preferência de preço`],
+      conditions: [{ kind: 'authorization', text: 'Autorização por escrito necessária' }, { kind: 'hold', text: `Pré-reserva gratuita e não vinculante até ${longDay(optB.holdUntil!)}` }] },
+    { v: 'A', title: 'Compartilhado', label: 'Compartilhado primeiro', value: eur(optA.priceEur),
+      pros: ['Dentro da preferência de preço'], cons: ['Não é privativo'],
+      conditions: [{ kind: 'confirmation', text: 'Requer confirmação do hóspede' }] },
+  ];
+}
+
 /* ─── Hartley, seen from the panel: where it stands, and the way into its workspace ─── */
 export function HartleyBrief() {
   const { s } = useSession();
-  const [optA, optB] = boatOptions;
   const edited = Object.values(s.edits).filter((x) => x.text !== x.base).length;
   const st = s.send.status;
   const pendingNote = !s.note && s.noteInput.trim();
-  const done = [s.note && 'Aniversário usado no caso', s.lead !== 'B' && 'Começar pela A', s.note && s.tone === 'surprise' && 'Aniversário como surpresa', edited > 0 && (edited === 1 ? '1 parágrafo editado' : `${edited} parágrafos editados`)].filter(Boolean) as string[];
-  const opts: Alternative[] = [optA, optB].map((o) => ({
-    v: o.id, title: `${o.id} · ${o.isPrivate ? 'Privativo' : 'Compartilhado'}`, aside: eur(o.priceEur),
-    effect: o.isPrivate ? `${eur(o.priceEur - budgetCapEur)} acima da preferência · em outro operador` : 'Até 12 pessoas a bordo · perde a privacidade',
-    requires: o.isPrivate ? <Badge variant="warning" className="font-normal"><Lock />Reserva bloqueada até autorização por escrito</Badge> : <Badge variant="outline" className="font-normal">Confirmação do hóspede</Badge>,
-  }));
+  const done = [s.note && 'Aniversário usado no caso', s.lead !== 'B' && 'Compartilhado primeiro', s.note && s.tone === 'surprise' && 'Aniversário como surpresa', edited > 0 && (edited === 1 ? '1 parágrafo editado' : `${edited} parágrafos editados`)].filter(Boolean) as string[];
+  const opts = hartleyOptions();
+  if (s.lead === 'A') opts.reverse();
   return (
     <div className="grid gap-5">
-      <Block label="Alternativas" aside="O hóspede escolhe">
-        <Alternatives label="Alternativas apresentadas ao hóspede" options={opts} />
-      </Block>
+      <Decision id="hartley-presented" title="Alternativas apresentadas" description="Na ordem da mensagem. O hóspede decide.">
+        <Alternatives labelledBy="hartley-presented" options={opts} />
+      </Decision>
       {(done.length > 0 || pendingNote) && (
         <Block label="Sua contribuição">
           <ul className="grid gap-1.5 text-sm">

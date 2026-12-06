@@ -1,6 +1,6 @@
 // /sistema — internal component sheet. Every specimen is the real component used by the product, in the real
 // tokens, so this page cannot drift from the implementation. Documented in DESIGN.md.
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, Layers, List, Maximize2, Search as SearchIcon, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -9,11 +9,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Kbd } from '@/components/ui/kbd';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -23,11 +21,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 import { useCases } from '../product/model';
-import { KeyFacts, CaseTitle, CaseNotice, Origin } from '../product/CaseDetails';
+import { CaseKind, KeyFacts, CaseTitle, CaseNotice, Origin } from '../product/CaseDetails';
 import { CaseFooter } from '../product/footer';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
-import { EmptyState } from '../product/interventions';
+import { Alternatives, EmptyState, hartleyOptions } from '../product/interventions';
 import { ConversationState } from '../product/communication';
 import { Term } from './case/Annotated';
 
@@ -179,22 +177,13 @@ export default function Sistema() {
             </div>
           </Block>
 
-          <Block title="Formulários" note="Contorno de controle com 3:1. Foco com anel floresta de 3 px. Escolhas com consequência usam cartões de rádio: título, valor e efeito ficam visíveis antes de escolher.">
+          <Block title="Formulários" note="Contorno de controle com 3:1. Foco com anel floresta de 3 px. Escolhas com consequência usam o componente de alternativas: um card por opção, com controle, título, sugestão da Aurelia em íris, valor, prós e limitações, condições. Borda discreta; a escolha em verde. Uma ação única é o mesmo card sem controle.">
             <div className="grid grid-cols-3 gap-6">
               <Spec label="Textarea · vazio"><Textarea placeholder="Algo sobre os Hartley que a Aurelia não tem como saber" /></Spec>
               <Spec label="Textarea · inválido"><Textarea aria-invalid defaultValue="Eles preferem champanhe" /></Spec>
               <Spec label="Textarea · desabilitado"><Textarea disabled defaultValue="Indisponível" /></Spec>
             </div>
-            <RadioGroup defaultValue="B" className="max-w-sm gap-2" aria-label="Começar por">
-              {[['B', 'B · Privativo', '€1.400', 'Acima da preferência; pede autorização por escrito'], ['A', 'A · Compartilhado', '€700', 'Dentro da preferência; uma resposta curta confirma']].map(([v, t, p, d]) => (
-                <FieldLabel key={v} htmlFor={`s-${v}`} className="cursor-pointer hover:bg-accent/50">
-                  <Field orientation="horizontal" className="gap-3 !p-3">
-                    <RadioGroupItem value={v} id={`s-${v}`} />
-                    <FieldContent className="gap-1"><FieldTitle className="w-full">{t}<span className="tabular-nums ml-auto font-semibold">{p}</span></FieldTitle><FieldDescription className="text-xs">{d}</FieldDescription></FieldContent>
-                  </Field>
-                </FieldLabel>
-              ))}
-            </RadioGroup>
+            <AlternativesSample />
           </Block>
 
           <Block title="Navegação e sobreposições">
@@ -319,10 +308,11 @@ function CasePatterns() {
       <div className="grid grid-cols-[574px_1fr] gap-6">
         <div className="grid content-start gap-0 self-start border-l bg-background" aria-label="Detalhes do caso (amostra)">
           <div className="grid gap-4 px-6 pt-4 pb-3">
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1"><CaseTitle c={n} /></div>
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1"><CaseKind c={n} /></div>
               <span className="flex items-center gap-1 text-muted-foreground"><Maximize2 className="size-4" aria-hidden /><X className="size-4" aria-hidden /></span>
             </div>
+            <CaseTitle c={n} />
             <KeyFacts c={n} />
             <Origin c={n} />
             <CaseNotice c={n} />
@@ -376,5 +366,16 @@ function CasePatterns() {
         </div>
       </div>
     </Block>
+  );
+}
+
+// The shared alternatives, as the Hartley case uses them: a choice of order, nothing preselected, and the read-only form.
+function AlternativesSample() {
+  const [v, setV] = useState('');
+  return (
+    <div className="grid grid-cols-2 gap-6">
+      <Spec label="Alternatives · escolha (RadioGroup), nada pré-selecionado"><div className="w-full"><Alternatives id="s-choice" idPrefix="s" label="Qual alternativa apresentar primeiro?" options={hartleyOptions()} value={v} onChange={setV} /></div></Spec>
+      <Spec label="Alternatives · leitura e dense (revisão)"><div className="grid w-full gap-3"><Alternatives label="Alternativas apresentadas" options={hartleyOptions().slice(0, 1)} /><Alternatives id="s-dense" idPrefix="sd" dense label="Revisão" options={hartleyOptions()} value="B" onChange={() => {}} /></div></Spec>
+    </div>
   );
 }

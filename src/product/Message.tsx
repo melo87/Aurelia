@@ -12,7 +12,7 @@ import { buildDraft, draft, type DraftParagraph } from '../data/scenario';
 import { NOTE_TEXT, useSession, type Edit } from '../session';
 import { GuestAvatar, ORDINAL, SofiaAvatar } from './shared';
 import type { DetailTab } from './caseui';
-import { HartleyIntent, useNote } from './Case';
+import { AnniversaryTone, HartleyIntent, useNote } from './Case';
 
 const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
 const isEdited = (e?: Edit) => !!e && e.text !== e.base;
@@ -147,7 +147,8 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
             </AlertDescription>
           </Alert>
         )}
-        <HartleyIntent idPrefix="rev" />
+        <HartleyIntent idPrefix="rev" label="Qual alternativa apresentar primeiro?" dense />
+        <AnniversaryTone idPrefix="rev" />
         <p className="text-xs text-muted-foreground">As duas alternativas serão apresentadas; o hóspede escolhe. Cada escolha reescreve o rascunho.</p>
         {s.note && <p className="grid gap-0.5 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><SofiaAvatar size="xs" />Contexto adicional · você</span><span className="text-foreground">{s.noteText || NOTE_TEXT}</span></p>}
       </section>
