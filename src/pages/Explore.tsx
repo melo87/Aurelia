@@ -73,6 +73,10 @@ export default function Explore() {
           </div>
         ))}
       </section>
+
+      <p className="max-w-3xl border-t pt-6 text-pretty text-muted-foreground">
+        <span className="font-medium text-foreground">Os custos não somem; a decisão os compensa.</span> O produto combina os três: a Timeline, herdeira do dossiê, recupera a estadia que a fila fragmenta, e o briefing vira a Síntese, ancorada nos dados de cada caso.
+      </p>
     </SiteFrame>
   );
 }
