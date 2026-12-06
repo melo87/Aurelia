@@ -115,7 +115,7 @@ function Legend() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Legenda">
       {item(<span className="flex size-4 items-center justify-center rounded-full border border-foreground/40 bg-background"><Clock className="size-2.5 text-foreground" /></span>, 'Prazo para agir')}
-      {item(<span className="h-3 w-5 rounded-sm border bg-muted" />, 'Estadia')}
+      {item(<span className="h-3 w-5 rounded-sm bg-muted" />, 'Estadia')}
       {item(<span className="h-0 w-5 border-t border-dashed border-foreground/50" />, 'Antecedência até a experiência')}
       {item(<Link2 className="size-3.5" />, 'Dependência')}
     </div>
@@ -159,7 +159,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
         <div aria-hidden className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0,1fr))` }}>
           {days.map((_, i) => <div key={i} className={cn('border-l', i === 0 && 'bg-muted/30')} />)}
         </div>
-        <div aria-hidden className={cn('absolute rounded-md border bg-muted', clippedLeft && 'rounded-l-none border-l-0', dense ? 'top-2.5 h-4' : 'top-[30px] h-6')}
+        <div aria-hidden className={cn('absolute rounded-md bg-muted', clippedLeft && 'rounded-l-none', dense ? 'top-2.5 h-4' : 'top-[30px] h-6')}
           style={{ left: `${from}%`, width: `${Math.max(1, to - from)}%` }} />
 
         {/* closed cases with a date: a small mark on the stay */}
@@ -205,7 +205,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
                     className={cn('absolute top-2 z-[1] flex size-5 -translate-x-1/2 items-center justify-center rounded-full border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c))}
                     style={{ left: `${pct(c.experience!.at)}%` }}><Icon className="size-3" aria-hidden /></button>
                 : <button type="button" onClick={() => onOpen(c.id)} aria-label={`${c.experience!.label}, ${dayTime(c.experience!.at)}: ${c.status} · Responsável: ${c.owner === 'sofia' ? 'Você' : 'Aurelia'}`}
-                    className={cn('absolute top-[28px] z-10 flex h-7 max-w-[170px] items-center gap-1 rounded-md border px-1.5 text-xs font-medium whitespace-nowrap shadow-xs outline-none transition-transform hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c), openId === c.id && 'ring-[3px] ring-ring/30')}
+                    className={cn('absolute top-[28px] z-10 flex h-7 max-w-[170px] items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap shadow-xs outline-none transition-transform hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c), openId === c.id && 'ring-[3px] ring-ring/30')}
                     style={{ left: `clamp(0px, calc(${pct(c.experience!.at)}% - 10px), calc(100% - 170px))` }}>
                     <Icon className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{c.experience!.label}</span>
                     {c.depends?.some((d) => d.guestId) && <Link2 className="size-3 shrink-0" aria-label="Com dependência" />}

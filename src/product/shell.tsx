@@ -1,12 +1,12 @@
-// The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar chooses the scope (which cases); the views
-// (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
+// The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar has one destination, Casos; the scope
+// (which cases) is chosen inside the workspace, and the views (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { BookOpen, Clock, FlaskConical, ShieldAlert } from 'lucide-react';
+import { BookOpen, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
-  SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
+  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
 } from '@/components/ui/sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -24,7 +24,7 @@ import { guestById } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
-import { SCOPES, STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
+import { STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 
@@ -56,23 +56,15 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
 
 function AppSidebar({ view }: { view: View }) {
   const { s } = useSession();
-  const { all, inState, byId } = useCases();
+  const { byId } = useCases();
   const { scope } = useScope();
-  const { id: openId, tab, expanded } = useCaseSheet();
-  const open = openId ? byId(openId) : undefined;
+  const { id: openId } = useCaseSheet();
   const home = PERSPECTIVES[s.perspective].path;
-  // Changing the scope keeps the open case when it belongs there; otherwise the case closes (the work is in the session).
-  const hrefOf = (x: (typeof SCOPES)[number]) => {
-    const base = scopeHref(home, x.id);
-    if (!open || (x.state && open.state !== x.state)) return base;
-    const q = new URLSearchParams(base.split('?')[1] ?? ''); q.set('caso', open.id); if (tab) q.set('aba', tab); if (expanded) q.set('expandido', '1');
-    return `${home}?${q}`;
-  };
   const inList = isPerspective(view);
   const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
 
   return (
-    <Sidebar variant="sidebar" collapsible="icon" aria-label="Navegação" className="[&_[data-slot=sidebar-inner]]:px-1.5 [&_[data-slot=sidebar-inner]]:py-2">
+    <Sidebar variant="inset" collapsible="icon" aria-label="Navegação" className="[&_[data-slot=sidebar-inner]]:px-1.5 [&_[data-slot=sidebar-inner]]:pt-2">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -90,23 +82,15 @@ function AppSidebar({ view }: { view: View }) {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* Escopos: qual conjunto de trabalho acompanhar. Abrem na visualização escolhida por último; as contagens
-            vêm do mesmo modelo que as views leem, então mudam com o que acontece na sessão. */}
+        {/* Uma entrada só: Casos, a superfície inicial. Os escopos (Todos, Precisa de você…) moram no workspace, numa
+            faixa compartilhada pelas três visualizações; aqui ficam só o destino e os casos recentes. */}
         <SidebarGroup>
-          <SidebarGroupLabel>Casos</SidebarGroupLabel>
           <SidebarMenu>
-            {SCOPES.map((x) => {
-              const n = x.state ? inState(x.state).length : all.length;
-              const active = inList && scope.id === x.id;
-              return (
-                <SidebarMenuItem key={x.id}>
-                  <SidebarMenuButton asChild isActive={active} tooltip={`${x.label} · ${n}`}>
-                    <Link to={hrefOf(x)} aria-current={active ? 'page' : undefined}><x.icon className={x.tone} /><span>{x.label}</span></Link>
-                  </SidebarMenuButton>
-                  <SidebarMenuBadge className={cn('tabular-nums', x.id === 'precisa' && n > 0 && 'bg-warning-muted text-warning')} aria-label={`${x.label}: ${n}`}>{n}</SidebarMenuBadge>
-                </SidebarMenuItem>
-              );
-            })}
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={inList} tooltip="Casos">
+                <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}><Layers /><span>Casos</span></Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
 
@@ -138,17 +122,15 @@ function AppSidebar({ view }: { view: View }) {
         )}
       </SidebarContent>
 
-      <SidebarFooter>
-        {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
-        <SidebarMenu>
+      <SidebarFooter className="gap-0 p-0">
+        {/* The environment, not the hotel: the demonstration control lives with the frame, out of the work area. */}
+        <SidebarMenu className="p-2">
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="sm" tooltip="Racional do projeto" className="text-muted-foreground">
-              <Link to={backToStudy()}><BookOpen /><span>Racional do projeto</span></Link>
-            </SidebarMenuButton>
+            <DemoControl />
           </SidebarMenuItem>
         </SidebarMenu>
-        <Separator className="group-data-[collapsible=icon]:hidden" />
-        <div className="flex items-center gap-2 rounded-md p-2 group-data-[collapsible=icon]:p-0">
+        {/* Same height as the case footer, so the two dividers line up across the screen. */}
+        <div data-sidebar-profile className="flex h-[65px] items-center gap-2 border-t px-2">
           <SofiaAvatar size="lg" />
           <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">Sofia Marchetti</span>
@@ -168,7 +150,7 @@ function SiteHeader() {
   const c = id && expanded ? byId(id) : undefined;
   // Where she is, in two words: the cases, and the scope (or, expanded, the case). Casos leads back to the view.
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-6">
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-6">
       <SidebarTrigger className="-ml-2 text-muted-foreground" aria-label="Recolher ou abrir a navegação" />
       <Breadcrumb>
         <BreadcrumbList>
@@ -185,7 +167,10 @@ function SiteHeader() {
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
         <ClockNow />
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-        <DemoControl />
+        {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
+        <Button variant="ghost" size="sm" asChild className="h-7 gap-1.5 px-2 font-normal text-muted-foreground">
+          <Link to={backToStudy()}><BookOpen className="size-3.5" />Racional do projeto</Link>
+        </Button>
       </div>
     </header>
   );
@@ -208,16 +193,16 @@ function DemoControl() {
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="h-7 gap-1.5 border-dashed px-2 text-xs"><FlaskConical className="size-3.5" />Demonstração</Button>
+          <SidebarMenuButton size="sm" tooltip="Demonstração" className="text-muted-foreground data-[state=open]:bg-sidebar-accent"><FlaskConical /><span>Demonstração</span></SidebarMenuButton>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 text-sm">
+        <PopoverContent side="right" align="end" sideOffset={8} className="w-80 text-sm">
           <div className="grid gap-3">
             <div className="grid gap-1">
               <p className="font-medium">Ambiente de demonstração</p>
               <p className="text-muted-foreground">Hotel, hóspedes e fornecedores são fictícios. Todos os casos abrem para consulta; Hartley, Nakamura e Okafor têm intervenção. Respostas de cozinha, recepção e hóspedes nesses dois últimos são simuladas, e a Aurelia só reconhece a nota sobre o aniversário dos Hartley.</p>
               <p className="text-muted-foreground">O que você faz fica guardado nesta aba.</p>
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button size="sm" variant="outline" onClick={() => (lost.length ? setConfirm(true) : restart())}>Recomeçar a demonstração</Button>
               <Button size="sm" variant="link" asChild className="px-0"><Link to="/">Sobre este estudo</Link></Button>
             </div>
