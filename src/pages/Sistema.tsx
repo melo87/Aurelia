@@ -21,12 +21,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 import { useCases } from '../product/model';
-import { CaseKind, KeyFacts, CaseTitle, CaseNotice, Origin } from '../product/CaseDetails';
+import { Analysis, CaseKind, KeyFacts, CaseTitle, CaseNotice, Origin, Situation } from '../product/CaseDetails';
 import { CaseFooter } from '../product/footer';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
-import { Alternatives, EmptyState, hartleyOptions } from '../product/interventions';
-import { ConversationState } from '../product/communication';
+import { Alternatives, DecisionRecord, EmptyState, Evidence, hartleyOptions } from '../product/interventions';
+import { ConversationState, MessageItem } from '../product/communication';
 import { Term } from './case/Annotated';
 
 // Brand and state live in separate groups: forest is the brand and the primary action, never "done".
@@ -207,6 +207,8 @@ export default function Sistema() {
 
           <CasePatterns />
 
+          <CaseGrammar />
+
           <Block title="Visualizações e linha do tempo" note="A troca de visualização é o ToggleGroup outline nativo, ao lado do título, à esquerda, onde o painel de detalhes nunca a cobre; leva junto o escopo e o caso aberto. Na Timeline, o prazo para agir fica acima da estadia, a experiência sobre ela, e a antecedência entre os dois é tracejada.">
             <Spec label="Troca de visualização">
               <ToggleGroup type="single" variant="outline" size="sm" defaultValue="inbox" aria-label="Visualização">
@@ -229,7 +231,7 @@ export default function Sistema() {
             </Accordion>
           </Block>
 
-          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial, e no rodapé a Demonstração; o Racional do projeto fica no cabeçalho. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto). Sidebar e ToggleGroup nativos do shadcn.">
+          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial, e no rodapé a Demonstração; o Racional do projeto fica no cabeçalho. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto; esmaecimento na borda quando há mais itens, e o item focado rola para a vista). Sidebar e ToggleGroup nativos do shadcn.">
             <ScopeList />
           </Block>
 
@@ -245,9 +247,9 @@ export default function Sistema() {
               <Card className="gap-0 py-0">
                 <CardHeader className="border-b px-5 py-4 [.border-b]:pb-4"><CardTitle>Comparação contra condições</CardTitle><CardDescription>Atende com check verde; não atende com X e texto em âmbar.</CardDescription></CardHeader>
                 <Table>
-                  <TableHeader><TableRow><TableHead className="pl-5">Condição</TableHead><TableHead>A</TableHead><TableHead>B</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead className="pl-5">Condição</TableHead><TableHead>Compartilhado</TableHead><TableHead>Privativo</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    <TableRow><TableCell className="pl-5 font-medium">Privativo</TableCell><TableCell><span className="flex items-center gap-1.5 font-medium text-warning"><X className="size-4" />Até 12</span></TableCell><TableCell><span className="flex items-center gap-1.5"><Check className="size-4 text-success" />Só os dois</span></TableCell></TableRow>
+                    <TableRow><TableCell className="pl-5 font-medium">Exclusivo para o casal</TableCell><TableCell><span className="flex items-center gap-1.5 font-medium text-warning"><X className="size-4" />Até 12</span></TableCell><TableCell><span className="flex items-center gap-1.5"><Check className="size-4 text-success" />Só os dois</span></TableCell></TableRow>
                   </TableBody>
                 </Table>
               </Card>
@@ -260,7 +262,7 @@ export default function Sistema() {
             <div className="grid gap-2">
               <span className="text-xs font-medium text-muted-foreground">Barra de envio · presa ao conteúdo que sai</span>
               <div className="flex items-center gap-4 rounded-xl border px-5 py-3">
-                <div className="grid flex-1 gap-0.5 text-sm"><span className="font-medium">1 parágrafo seu, o resto da Aurelia</span><span className="text-xs text-muted-foreground">Sai 10 s depois, com opção de cancelar.</span></div>
+                <div className="grid flex-1 gap-0.5 text-sm"><span className="font-medium">1 parágrafo seu, o resto da Aurelia</span><span className="text-xs text-muted-foreground">Revisão humana · sai após 10 s, cancelável</span></div>
                 <Button><Send />Enviar para James Hartley</Button>
               </div>
             </div>
@@ -304,7 +306,7 @@ function CasePatterns() {
   const { byId } = useCases();
   const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
   return (
-    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso, numa superfície só: drawer não modal de 574 px à direita (borda, sem sombra), expansível para a área inteira sem trocar de componente. Ordem fixa: título e estadia → três propriedades (Responsável, Agir até, data do serviço) → Solicitação original → aviso persistente (segurança, dependência, pausa) → abas em linha → rodapé com a situação e uma única ação.">
+    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso, numa superfície só: drawer não modal de 574 px à direita (borda, sem sombra), expansível para a área inteira sem trocar de componente. Ordem fixa: título e estadia → três propriedades (Responsável, Agir até, data do serviço) → Solicitação original → aviso persistente (segurança, dependência, pausa) → abas em linha (20 px entre si) → rodapé só quando há uma ação, com uma única ação. Casos passivos e concluídos não têm rodapé.">
       <div className="grid grid-cols-[574px_1fr] gap-6">
         <div className="grid content-start gap-0 self-start border-l bg-background" aria-label="Detalhes do caso (amostra)">
           <div className="grid gap-4 px-6 pt-4 pb-3">
@@ -316,12 +318,12 @@ function CasePatterns() {
             <KeyFacts c={n} />
             <Origin c={n} />
             <CaseNotice c={n} />
-            <Tabs defaultValue="intervencao">
-              <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b p-0"><TabsTrigger value="contexto" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Contexto</TabsTrigger><TabsTrigger value="atividades" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Atividades</TabsTrigger><TabsTrigger value="intervencao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Intervenção</TabsTrigger><TabsTrigger value="comunicacao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Comunicação</TabsTrigger></TabsList>
+            <Tabs defaultValue="intervencao" className="mt-2.5 gap-5">
+              <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0"><TabsTrigger value="contexto" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Contexto</TabsTrigger><TabsTrigger value="atividades" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Atividades</TabsTrigger><TabsTrigger value="intervencao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Intervenção</TabsTrigger><TabsTrigger value="comunicacao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Comunicação</TabsTrigger></TabsList>
               <TabsContent value="intervencao" className="pt-3 text-sm text-muted-foreground">A primeira aba depende do estado ao abrir: Intervenção quando precisa de você; Contexto (situação atual ou resultado) nos demais. Depois disso, não muda sozinha.</TabsContent>
             </Tabs>
           </div>
-          <CaseFooter c={byId('weiss-concerto') ?? h} tab="contexto" onTab={() => {}} expanded={false} />
+          <CaseFooter c={n} tab="intervencao" onTab={() => {}} expanded={false} />
         </div>
         <div className="grid content-start gap-6">
           <Spec label="Estado e responsável · derivados do que aconteceu no caso">
@@ -377,5 +379,64 @@ function AlternativesSample() {
       <Spec label="Alternatives · escolha (RadioGroup), nada pré-selecionado"><div className="w-full"><Alternatives id="s-choice" idPrefix="s" label="Qual alternativa apresentar primeiro?" options={hartleyOptions()} value={v} onChange={setV} /></div></Spec>
       <Spec label="Alternatives · leitura e dense (revisão)"><div className="grid w-full gap-3"><Alternatives label="Alternativas apresentadas" options={hartleyOptions().slice(0, 1)} /><Alternatives id="s-dense" idPrefix="sd" dense label="Revisão" options={hartleyOptions()} value="B" onChange={() => {}} /></div></Spec>
     </div>
+  );
+}
+
+// The shared grammar of a case after the systemic polish: the same pieces in Nakamura, Okafor and Hartley.
+function CaseGrammar() {
+  const { byId, all } = useCases();
+  const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
+  const passive = byId('weiss-concerto') ?? h;
+  const done = all.find((c) => c.state === 'done' && c.headline);
+  const pool = all.flatMap((c) => c.messages ?? []);
+  const sample = pool.find((m) => m.direction === 'in') ?? pool[0];
+  return (
+    <Block title="Casos: evidência, registros, avisos e acompanhamento" note="Uma gramática para todos os casos. Evidência e condições numa régua de ícones: só uma condição satisfeita é verde; um fato, mesmo de risco, é neutro. Uma decisão tomada volta como registro, nunca como rádio desabilitado. O aviso persistente diz uma vez o que bloqueia (segurança) ou o que está pausado (caso assumido). O acompanhamento abre com uma linha operacional e não repete hora, ação ou dependência já ditas.">
+      <div className="grid grid-cols-2 gap-6">
+        <div className="grid content-start gap-6">
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Evidence · seis tipos de linha, um ícone por tipo</span>
+            <ul className="grid gap-2.5">
+              <Evidence kind="fact" meta="Formulário · sex 18:20">Alergia grave a castanhas e oleaginosas</Evidence>
+              <Evidence kind="satisfied" meta="Recepção · ter 09:40">Recepção confirmou o 315 para a Chiara Bianchi</Evidence>
+              <Evidence kind="external">Aguardando o protocolo do chef por escrito</Evidence>
+              <Evidence kind="staff">Aguardando a recepção confirmar o 315</Evidence>
+              <Evidence kind="acceptance">Aguardando aceite dos Okafor</Evidence>
+              <Evidence kind="authorization">Autorização por escrito necessária</Evidence>
+            </ul>
+          </div>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">DecisionRecord · decisão tomada, lida de volta</span>
+            <DecisionRecord title="Apresentar ambas · Privativo primeiro" detail="Privativo €1.400 · Compartilhado €700. Ambas serão apresentadas ao hóspede, que decide." action={<Button variant="ghost" size="sm" className="-my-1 h-7 shrink-0">Alterar</Button>} />
+            <DecisionRecord title="Resposta escolhida · Saída às 12:30" value="Sem custo" detail="Proposta enviada aos Okafor · não confirmada" />
+          </div>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Aurelia sugere · abertura de Intervenção, só a leitura do passo atual</span>
+            <Analysis c={o} />
+          </div>
+        </div>
+        <div className="grid content-start gap-6">
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">CaseNotice · segurança e caso assumido (pausa)</span>
+            <CaseNotice c={n} />
+            <CaseNotice c={{ ...h, paused: true, safety: false }} />
+          </div>
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Acompanhamento · uma linha operacional; resultado quando concluído</span>
+            <Situation c={passive} />
+            {done && <Situation c={done} />}
+          </div>
+          {sample && (
+            <div className="grid gap-2">
+              <span className="text-xs font-medium text-muted-foreground">MessageItem · mensagens anteriores recolhíveis durante a revisão (avatar 24 px, 24 px entre mensagens)</span>
+              <ul className="grid gap-6">
+                <MessageItem m={sample} collapsed />
+                <MessageItem m={sample} />
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </Block>
   );
 }

@@ -236,7 +236,7 @@ const GROUPS: { id: PropGroup; label: string }[] = [
 // Follow-up: one operational line first (the next action, or the result once closed), then only what adds to it.
 // Never the same time or action twice; never the dependency the header already names; a generic return condition
 // ("só se houver algo para decidir") is not repeated. The full history stays in Atividades.
-function Situation({ c }: { c: LiveCase }) {
+export function Situation({ c }: { c: LiveCase }) {
   const done = c.state === 'done';
   const hartley = c.id === 'hartley' && c.state === 'waiting'; // its own follow-up names the next milestone
   const named = c.state === 'waiting' && !!c.waitingOn && c.status.toLowerCase().includes(c.waitingOn.toLowerCase().replace(/^(a|o) /, ''));

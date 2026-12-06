@@ -1,5 +1,5 @@
 // Autonomia proporcional ao risco: cinco mecanismos de controle e responsabilidade, não uma escala. Cada um diz
-// quem age, a regra e o exemplo do caso Hartley. Abaixo, a opção B atravessando os mecanismos, do rascunho à reserva.
+// quem age, a regra e o exemplo do caso Hartley. Abaixo, o Privativo atravessando os mecanismos, do rascunho à reserva.
 import { ArrowRight, Ban } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../../product/shared';
@@ -16,10 +16,10 @@ const MECHANISMS: { name: string; who: Who; whoLabel: string; rule: string; exam
     example: 'Alternativas verificadas, abordagem sugerida, rascunho da mensagem.' },
   { name: 'Decisão humana', who: 'sofia', whoLabel: 'Concierge',
     rule: 'Escolhe a abordagem e é a única que envia ao hóspede.',
-    example: 'Como apresentar A e B; o envio da mensagem.' },
+    example: 'Como apresentar o Privativo e o Compartilhado; o envio da mensagem.' },
   { name: 'Consentimento explícito', who: 'guest', whoLabel: 'Hóspede',
     rule: 'Escolhe a alternativa e autoriza o que excede o pedido.',
-    example: 'A, €700: confirmação. B, €1.400: autorização por escrito; até lá, a reserva da B fica bloqueada.' },
+    example: 'Compartilhado, €700: confirmação. Privativo, €1.400: autorização por escrito; até lá, a reserva do Privativo fica bloqueada.' },
   { name: 'Ações proibidas', who: 'none', whoLabel: 'Ninguém, neste cenário',
     rule: 'Fora da política do hotel: não dependem de autorização, não são permitidas.',
     example: 'Conceder desconto ou assumir os €400 de diferença.' },
@@ -34,7 +34,7 @@ function WhoMark({ who }: { who: Who }) {
 }
 
 const FLOW: [Who, string][] = [
-  ['ai', 'Aurelia verifica a B e redige'],
+  ['ai', 'Aurelia verifica o Privativo e redige'],
   ['sofia', 'Sofia revisa e envia'],
   ['guest', 'Hóspede autoriza €1.400 por escrito'],
   ['ai', 'Aurelia revalida e reserva'],
@@ -54,7 +54,7 @@ export function Autonomy() {
         ))}
       </ul>
       <figure className="grid gap-2 rounded-xl bg-muted/50 p-4">
-        <figcaption className="text-xs font-medium text-muted-foreground">Opção B, do rascunho à reserva</figcaption>
+        <figcaption className="text-xs font-medium text-muted-foreground">Privativo, do rascunho à reserva</figcaption>
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
           {FLOW.map(([who, text], i) => (
             <li key={text} className="flex items-center gap-2">

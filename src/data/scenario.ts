@@ -253,7 +253,7 @@ export const recommendation = {
   },
   doesNotChange: [
     'A preferência de até €1.000 e a diferença de €400',
-    'A B continua exigindo autorização expressa do hóspede',
+    'O Privativo continua exigindo autorização expressa do hóspede',
     'Sem verba do hotel: nada de desconto ou cortesia',
   ],
 };
@@ -305,7 +305,7 @@ export const draft = {
 export const pending = [
   { what: 'Resposta dos Hartley', detail: 'Enviada ter 09:24, por e-mail' },
   { what: 'Confirmação do spa', detail: 'Thermae Spa, pedida seg 17:40' },
-  { what: 'Pré-reserva da opção B', detail: 'Vence qui 18:00' },
+  { what: 'Pré-reserva do Privativo', detail: 'Vence qui 18:00' },
 ];
 
 export const aureliaDoing =
@@ -338,7 +338,7 @@ export const plan: PlanItem[] = [
     { when: 'O spa confirma', then: 'A Aurelia registra e a confirmação aparece em “Com a Aurelia”. Nada para você fazer.' },
     { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e chama você com as alternativas que verificou. Trocar tratamento ou lugar só com a sua decisão.' },
   ] },
-  { id: 'hold', title: 'Pré-reserva da opção B', waitingOn: 'Aguardando o operador', branches: [
+  { id: 'hold', title: 'Pré-reserva do Privativo', waitingOn: 'Aguardando o operador', branches: [
     { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00. Se o operador aceitar, é só margem: a mensagem e os prazos acima não mudam.' },
     { when: 'O operador recusa a extensão', then: 'Nada muda para os Hartley: a pré-reserva vence qui 18:00, como diz a mensagem, e os prazos acima continuam valendo.' },
     { when: 'A autorização chega depois de a pré-reserva vencer', then: 'A autorização não garante mais a vaga. A Aurelia revalida disponibilidade e valor antes de reservar; se o Privativo não estiver mais disponível nas condições autorizadas, volta para você.' },
@@ -356,7 +356,7 @@ export const workstreams: {
     back: { at: 'Quando responderem', type: 'send', why: 'ou qua 18:00, se não responderem' } },
   { id: 'spa', title: 'Tratamento no spa', status: 'Aguardando fornecedor', next: 'Cobrar o spa', nextAt: 'a cada 3 h',
     back: { at: 'qua 12:00', type: 'decide', why: 'se o spa não confirmar' } },
-  { id: 'hold', title: 'Pré-reserva da opção B', status: 'Pré-reservado', expires: 'vence qui 18:00', next: 'Pedir extensão até sex 12:00', nextAt: 'qua 10:00',
+  { id: 'hold', title: 'Pré-reserva do Privativo', status: 'Pré-reservado', expires: 'vence qui 18:00', next: 'Pedir extensão até sex 12:00', nextAt: 'qua 10:00',
     back: { at: 'Só se o Privativo ficar indisponível', type: 'decide' } },
 ];
 
