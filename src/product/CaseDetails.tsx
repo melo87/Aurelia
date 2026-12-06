@@ -40,9 +40,23 @@ export function CaseKind({ c }: { c: LiveCase }) {
       <StatusLabel c={c} />
       <span aria-hidden className="text-muted-foreground">·</span>
       {risk
-        ? <span className="flex items-center gap-1 font-medium text-destructive" data-safety><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>
+        ? <SafetyMark c={c} />
         : <span className="text-muted-foreground">{c.kind}</span>}
     </span>
+  );
+}
+
+// Safety is said once, in the case's kind; what is pending lives in its tooltip (and in the properties and the
+// problem list), never again as a red banner.
+function SafetyMark({ c }: { c: LiveCase }) {
+  const detail = c.dependency ? `${c.dependency.label}${c.dependency.detail ? ` · ${c.dependency.detail}` : ''}${c.whenNote ? `. ${c.whenNote.replace(/^Não/, 'Mesa não')}.` : ''}` : undefined;
+  const mark = <span className="flex items-center gap-1 font-medium text-destructive" data-safety tabIndex={detail ? 0 : undefined} aria-label={detail ? `Segurança · ${detail}` : undefined}><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>;
+  if (!detail) return mark;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{mark}</TooltipTrigger>
+      <TooltipContent className="max-w-72 text-pretty">{detail}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -108,17 +122,14 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
   );
 }
 
-// What must never disappear behind a tab: a safety risk, a critical dependency, a pause. One short line, with words.
+// What must never disappear behind a tab: a critical dependency or a pause. Safety is in the kind (SafetyMark). One short line, with words.
 export function CaseNotice({ c }: { c: LiveCase }) {
   const open = c.state !== 'done';
   let node: ReactNode = null;
-  if (c.safety && open && c.dependency) {
-    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-sm text-destructive"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span><span className="font-medium">Segurança · {c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}. {c.whenNote ? `${c.whenNote.replace(/^Não/, 'Mesa não')}.` : ''}</span></p>;
-  } else if (c.paused) {
+  if (c.paused) {
     node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm"><Hand className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas; ela só prepara rascunhos.</span></p>;
-  } else if (c.dependency && open) {
+  } else if (c.dependency && open && !c.safety) {
     node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-sm text-warning"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span><span className="font-medium">{c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}</span></p>;
   }

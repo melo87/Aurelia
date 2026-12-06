@@ -99,13 +99,13 @@ export default function Fundamentos() {
         open={[['Abrir o caso', 'caso'], ['Abrir a mensagem com a nota', 'mensagem']]}>
         <div className="grid gap-6">
           <Claim title="Cada alternativa viola uma condição e exige um consentimento diferente">
-            Nenhuma alternativa é selecionável pela concierge: a escolha é do hóspede.
+            A concierge escolhe só qual apresentar primeiro; as duas vão na mensagem e a escolha é do hóspede.
           </Claim>
-          <Annotated src={`${IMG}intervir-alternativas.webp`} w={549} h={171} className="max-w-4xl"
-            alt="Alternativas A e B lidas contra as condições do pedido, e o que cada uma exige para reservar."
+          <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={268} className="max-w-4xl"
+            alt="As duas alternativas, cada uma com a condição do pedido que viola e o consentimento que exige do hóspede."
             marks={[
-              { x: 7.7, y: 44.4, w: 77.8, h: 12.9, kicker: 'Condição violada', note: 'A deixa de ser privativa. B excede a preferência em €400.' },
-              { x: 4, y: 61.4, w: 92, h: 12.9, kicker: 'Consentimento', note: 'A: confirmação simples. B: autorização por escrito dos €1.400.' },
+              { x: 9.5, y: 19.3, w: 86.1, h: 19.4, kicker: 'Privativo', note: 'Excede a preferência em €400: exige autorização por escrito dos €1.400.' },
+              { x: 9.5, y: 72.3, w: 86.1, h: 19.4, kicker: 'Compartilhado', note: 'Deixa de ser privativo: basta a confirmação do hóspede.' },
             ]} />
         </div>
 
