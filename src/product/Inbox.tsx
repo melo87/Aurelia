@@ -38,7 +38,7 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
 const nextOf = (c: LiveCase) =>
   c.state === 'done' ? undefined
-    : c.state === 'needs-you' ? (c.brief.next ?? c.recommendation ?? c.brief.recommendation ?? c.needs ?? c.brief.human)
+    : c.state === 'needs-you' ? (c.brief.next ?? c.brief.recommendation ?? c.needs ?? c.brief.human)
       : (c.brief.next ?? c.nextStep ?? c.returnsWhen);
 
 export function Inbox() {

@@ -2,7 +2,7 @@
 // she did. Kept in sessionStorage so navigating, reloading or using the browser's Back never loses or
 // repeats work. Nothing here is a presentation state: it is the product's own memory of the shift.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { NOW, type Lead, type Tone } from './data/scenario';
+import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
 
 export const SEND_WINDOW_S = 10;
 export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
@@ -11,7 +11,9 @@ export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O J
 // the anniversary (a structural fact the prototype knows, not a reading of her words). kept = she chose to
 // keep her text after the approach changed.
 export type Edit = { text: string; base: string; fromMention: boolean; kept?: boolean };
-export type Send = { status: 'draft' } | { status: 'queued'; until: number } | { status: 'sent' };
+// body: the e-mail exactly as it left the review (Aurelia's text plus Sofia's edits), frozen when she presses Enviar.
+// What was sent is never rebuilt from the current draft.
+export type Send = { status: 'draft' } | { status: 'queued'; until: number; body?: string } | { status: 'sent'; body?: string };
 
 export interface Session {
   note: boolean;          // anniversary used in this case
@@ -55,6 +57,15 @@ export const initialSession: Session = {
   edits: {}, send: { status: 'draft' }, owned: false, clock: 0, lastPath: '/aurelia', perspective: 'inbox',
   recent: [], cases: {},
 };
+
+// The text of the Hartley e-mail as it stands: each paragraph, Sofia's edit when she made one, otherwise Aurelia's.
+export function hartleyBody(s: Pick<Session, 'note' | 'tone' | 'lead' | 'edits'>) {
+  return buildDraft(s).map((p) => {
+    const aurelia = p.parts.map((x) => x.text).join('');
+    const e = s.edits[p.id];
+    return e && e.text !== e.base ? e.text : aurelia;
+  }).join('\n\n');
+}
 
 export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
 // The one time reference of the simulation: the shift's date (scenario NOW) at the clock the session has reached.
@@ -159,7 +170,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setNow(t);
       setS((p) => {
         let n = p;
-        if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent' }, clock: 3 };
+        if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent', body: n.send.body }, clock: 3 };
         for (const [id, c] of Object.entries(n.cases)) {
           if (c.step === 'queued' && c.until && t >= c.until) {
             n = { ...n, cases: { ...n.cases, [id]: { ...c, step: c.next ?? 'sent', until: undefined, resume: undefined, next: undefined,
@@ -178,7 +189,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const reset = useCallback((to: Session = initialSession) => setS(to), []);
   const send = useCallback(() => {
     if (ref.current.send.status !== 'draft') return false;
-    const next: Session = { ...ref.current, send: { status: 'queued', until: Date.now() + SEND_WINDOW_S * 1000 }, clock: 3 };
+    const next: Session = { ...ref.current, send: { status: 'queued', until: Date.now() + SEND_WINDOW_S * 1000, body: hartleyBody(ref.current) }, clock: 3 };
     ref.current = next; // a double click in the same frame sees the queued state
     setS(next);
     return true;

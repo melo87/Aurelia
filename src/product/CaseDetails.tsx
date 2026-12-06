@@ -40,24 +40,15 @@ export function CaseKind({ c }: { c: LiveCase }) {
       <StatusLabel c={c} />
       <span aria-hidden className="text-muted-foreground">·</span>
       {risk
-        ? <SafetyMark c={c} />
+        ? <SafetyMark />
         : <span className="text-muted-foreground">{c.kind}</span>}
     </span>
   );
 }
 
-// Safety is said once, in the case's kind; what is pending lives in its tooltip (and in the properties and the
-// problem list), never again as a red banner.
-function SafetyMark({ c }: { c: LiveCase }) {
-  const detail = c.dependency ? `${c.dependency.label}${c.dependency.detail ? ` · ${c.dependency.detail}` : ''}${c.whenNote ? `. ${c.whenNote.replace(/^Não/, 'Mesa não')}.` : ''}` : undefined;
-  const mark = <span className="flex items-center gap-1 font-medium text-destructive" data-safety tabIndex={detail ? 0 : undefined} aria-label={detail ? `Segurança · ${detail}` : undefined}><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>;
-  if (!detail) return mark;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{mark}</TooltipTrigger>
-      <TooltipContent className="max-w-72 text-pretty">{detail}</TooltipContent>
-    </Tooltip>
-  );
+// The kind says it is a safety case; the specific risk and what is blocked live in the persistent notice (CaseNotice).
+function SafetyMark() {
+  return <span className="flex items-center gap-1 font-medium text-destructive" data-safety><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>;
 }
 
 /* ─── (2) Title and the stay ────────────────────────────────────────────────── */
@@ -93,7 +84,7 @@ function Fact({ label, children, sub, tone, empty }: { label: string; children: 
 export function dependencyOf(c: LiveCase): string | null {
   if (c.dependency) return c.dependency.label;
   if (c.state === 'waiting' && c.waitingOn) return `Resposta de ${c.waitingOn}`;
-  if (c.expires && c.state !== 'done') return `${c.expires.label === 'pré-reserva' ? 'Pré-reserva da B' : c.expires.label} vence ${dayTime(c.expires.at)}`;
+  if (c.expires && c.state !== 'done') return `${c.expires.label === 'pré-reserva' ? 'Pré-reserva do Privativo' : c.expires.label} vence ${dayTime(c.expires.at)}`;
   return c.depends?.find((d) => !d.caseId)?.label ?? null;
 }
 
@@ -122,11 +113,21 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
   );
 }
 
-// What must never disappear behind a tab: a critical dependency or a pause. Safety is in the kind (SafetyMark). One short line, with words.
+// What must never disappear behind a tab: a safety risk and what it blocks, a critical dependency or a pause.
+// One short line, with words; said here once and not repeated in the regions below.
+const SAFETY_NOTICE: Record<string, (c: LiveCase) => string | null> = {
+  nakamura: (c) => (c.state === 'done' ? null
+    : c.dependency?.detail?.startsWith('Recebido') ? 'Alergia grave a castanhas. Protocolo recebido: a mesa só é confirmada por você.'
+      : 'Alergia grave a castanhas. Mesa bloqueada até o chef enviar o protocolo por escrito.'),
+};
 export function CaseNotice({ c }: { c: LiveCase }) {
   const open = c.state !== 'done';
   let node: ReactNode = null;
-  if (c.paused) {
+  const safety = c.safety && open ? (SAFETY_NOTICE[c.id]?.(c) ?? null) : null;
+  if (safety) {
+    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-sm font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>{safety}</span></p>;
+  } else if (c.paused) {
     node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm"><Hand className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas; ela só prepara rascunhos.</span></p>;
   } else if (c.dependency && open && !c.safety) {
@@ -194,12 +195,14 @@ export function Origin({ c }: { c: LiveCase }) {
 
 // The opening of Intervenção: the problem Aurelia read and what she recommends, in plain text, no container.
 // What each alternative gains or loses stays on the alternatives, never repeated here.
+// Only the current step's reading: a step without a recommendation shows none, never an earlier one.
 export function Analysis({ c }: { c: LiveCase }) {
-  const rec = c.brief.recommendation ?? c.recommendation;
+  const rec = c.brief.recommendation;
+  const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
   return (
-    <section className="grid gap-1" aria-label="Análise da Aurelia">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><Sparkles className="size-4" aria-hidden />Análise da Aurelia</p>
-      <p className="text-sm leading-relaxed">{c.brief.situation}{rec && <> Recomendo {rec[0].toLowerCase()}{rec.slice(1)}</>}</p>
+    <section className="grid gap-1" aria-label="Aurelia sugere">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><Sparkles className="size-4" aria-hidden />Aurelia sugere</p>
+      <p className="text-sm leading-relaxed">{text}</p>
     </section>
   );
 }
@@ -232,18 +235,19 @@ const GROUPS: { id: PropGroup; label: string }[] = [
 function Situation({ c }: { c: LiveCase }) {
   const dep = c.state !== 'done' ? dependencyOf(c) : null;
   const next = c.brief.next ?? (c.state === 'with-aurelia' || c.state === 'waiting' ? c.nextStep : undefined);
-  const back = c.returnsWhen ?? (c.state !== 'done' ? c.brief.human : undefined);
+  const followUp = c.id === 'hartley' && c.state === 'waiting'; // its follow-up names the next milestone
+  const back = followUp ? undefined : c.returnsWhen ?? (c.state !== 'done' ? c.brief.human : undefined);
   const last = c.log[0];
   return (
     <Block label={c.state === 'done' ? 'Resultado' : 'Situação atual'}>
       <p className="text-sm leading-relaxed">{c.brief.situation}</p>
       <dl className="grid divide-y border-t">
         {dep && <Row label="Dependência">{dep}{c.dependency?.detail && <span className="block text-xs text-muted-foreground">{c.dependency.detail}</span>}</Row>}
-        {next && <Row label={c.paused ? 'Próximo passo' : 'Próximo passo da Aurelia'}>{c.paused ? 'Pausado enquanto o caso é seu' : next}</Row>}
+        {next && !c.paused && <Row label="Próximo passo da Aurelia">{next}</Row>}
         {back && <Row label="Volta para você">{back}</Row>}
         {last && <Row label="Última atividade"><span>{last.text}</span><span className="block text-xs tabular-nums text-muted-foreground">{last.at}</span></Row>}
       </dl>
-      {c.id === 'hartley' && c.state === 'waiting' && <HartleyFollowUp />}
+      {followUp && <HartleyFollowUp />}
     </Block>
   );
 }
@@ -348,13 +352,13 @@ export function ActivitySection({ c }: { c: LiveCase }) {
 // A case without a built intervention keeps the same structure: what the decision requires, or why nothing is needed.
 function NotBuilt({ c }: { c: LiveCase }) {
   if (c.state === 'done') return <Block label="Resultado"><Outcome title="Concluído pela Aurelia">{c.summary}</Outcome></Block>;
-  if (c.state === 'waiting') return <EmptyState kind="waiting" title={`Aguardando ${c.waitingOn}`}>Nenhuma ação sua até haver resposta. O acompanhamento está em Contexto.</EmptyState>;
+  if (c.state === 'waiting') return <EmptyState kind="waiting" title={`Aguardando ${c.waitingOn}`}>Nenhuma ação sua até haver resposta.</EmptyState>;
   if (c.state === 'with-aurelia') return <EmptyState kind="no-action" title="Nenhuma ação sua agora">A Aurelia executa dentro do que o hóspede pediu.</EmptyState>;
   return (
     <div className="grid gap-5">
       <Analysis c={c} />
       {c.needs && <Block label="Decisão necessária"><p className="text-sm">{c.needs}</p></Block>}
-      <EmptyState kind="not-simulated" title="Intervenção não simulada nesta demonstração">Hartley, Nakamura e Okafor têm o fluxo completo; este caso segue as mesmas regras de autorização.</EmptyState>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground" data-demo-limit><FlaskConical className="size-3.5" aria-hidden />Intervenção não simulada nesta demonstração.</p>
     </div>
   );
 }
@@ -397,8 +401,8 @@ export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ?
 
 function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
   return (
-    <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="gap-4">
-      <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b p-0">
+    <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="mt-2.5 gap-5">
+      <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0">
         {TABS.map((t) => (
           <TabsTrigger key={t.v} value={t.v}
             className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">

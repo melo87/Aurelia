@@ -164,7 +164,7 @@ export function HartleyIntervention({ c }: { c: LiveCase; onTab?: (t: DetailTab)
       <Note />
       <Decision id="int-choice-q" title="Qual alternativa apresentar primeiro?" description="Ambas serão apresentadas ao hóspede, que decide.">
         <HartleyIntent idPrefix="int" labelledBy="int-choice-q" />
-        <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Lock className="mt-0.5 size-3 shrink-0" aria-hidden />Nada é reservado antes da resposta. O privativo ainda exige revalidar a disponibilidade.</p>
+        <p className="text-xs text-muted-foreground">Nada é reservado antes da resposta. O Privativo ainda exige revalidar a disponibilidade.</p>
       </Decision>
     </div>
   );
