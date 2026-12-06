@@ -1,5 +1,6 @@
-// Autonomia proporcional ao risco: cinco mecanismos de controle e responsabilidade, não uma escala. Cada um diz
-// quem age, a regra e o exemplo do caso Hartley. Abaixo, o Privativo atravessando os mecanismos, do rascunho à reserva.
+// Autonomia proporcional ao risco. Primeiro o Privativo atravessando os mecanismos, do rascunho à reserva (quem
+// recomenda, quem decide a abordagem, quem envia, quem autoriza o valor, quem revalida e reserva). Abaixo, para
+// aprofundar, os cinco mecanismos de controle e responsabilidade, não uma escala: quem age, a regra e o exemplo.
 import { ArrowRight, Ban } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../../product/shared';
@@ -21,7 +22,7 @@ const MECHANISMS: { name: string; who: Who; whoLabel: string; rule: string; exam
     rule: 'Escolhe a alternativa e autoriza o que excede o pedido.',
     example: 'Compartilhado, €700: confirmação. Privativo, €1.400: autorização por escrito; até lá, a reserva do Privativo fica bloqueada.' },
   { name: 'Ações proibidas', who: 'none', whoLabel: 'Ninguém, neste cenário',
-    rule: 'Fora da política do hotel: não dependem de autorização, não são permitidas.',
+    rule: 'Fora da política do hotel: nenhuma autorização as libera.',
     example: 'Conceder desconto ou assumir os €400 de diferença.' },
 ];
 
@@ -34,36 +35,39 @@ function WhoMark({ who }: { who: Who }) {
 }
 
 const FLOW: [Who, string][] = [
-  ['ai', 'Aurelia verifica o Privativo e redige'],
-  ['sofia', 'Sofia revisa e envia'],
+  ['ai', 'Aurelia verifica o Privativo, recomenda a abordagem e redige'],
+  ['sofia', 'Sofia decide a abordagem, revisa e envia'],
   ['guest', 'Hóspede autoriza €1.400 por escrito'],
-  ['ai', 'Aurelia revalida e reserva'],
+  ['ai', 'Aurelia revalida a disponibilidade e reserva'],
 ];
 
 export function Autonomy() {
   return (
-    <div className="grid gap-6">
-      <ul className="grid grid-cols-5 gap-3" aria-label="Mecanismos de controle">
-        {MECHANISMS.map((m) => (
-          <li key={m.name} className={cn('grid content-start gap-3 rounded-xl border bg-card p-4 shadow-sm', m.who === 'none' && 'border-destructive/25 bg-destructive-muted/40')}>
-            <span className="flex items-center gap-2 text-xs text-muted-foreground"><WhoMark who={m.who} />{m.whoLabel}</span>
-            <span className={cn('font-semibold', m.who === 'none' && 'text-destructive')}>{m.name}</span>
-            <span className="text-sm text-pretty">{m.rule}</span>
-            <span className="border-t pt-3 text-sm text-pretty text-muted-foreground">{m.example}</span>
-          </li>
-        ))}
-      </ul>
-      <figure className="grid gap-2 rounded-xl bg-muted/50 p-4">
-        <figcaption className="text-xs font-medium text-muted-foreground">Privativo, do rascunho à reserva</figcaption>
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
+    <div className="grid gap-8">
+      <figure className="grid gap-3 rounded-xl border bg-card p-5 shadow-sm">
+        <figcaption className="text-sm font-medium">Privativo, do rascunho à reserva</figcaption>
+        <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-stretch gap-2">
           {FLOW.map(([who, text], i) => (
-            <li key={text} className="flex items-center gap-2">
-              {i > 0 && <ArrowRight className="size-4 text-muted-foreground" aria-hidden />}
-              <span className="flex items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5"><WhoMark who={who} />{text}</span>
+            <li key={text} className="contents">
+              {i > 0 && <ArrowRight className="size-4 self-center text-muted-foreground" aria-hidden />}
+              <span className="flex items-center gap-2.5 rounded-lg border bg-background px-3 py-2.5 text-pretty"><WhoMark who={who} /><span>{text}</span></span>
             </li>
           ))}
         </ol>
       </figure>
+      <div className="grid gap-3">
+        <h4 className="text-xs font-medium text-muted-foreground">Os cinco mecanismos, para aprofundar</h4>
+        <ul className="grid grid-cols-5 gap-3" aria-label="Mecanismos de controle">
+          {MECHANISMS.map((m) => (
+            <li key={m.name} className={cn('grid content-start gap-2 rounded-xl border p-4', m.who === 'none' && 'border-destructive/25 bg-destructive-muted/40')}>
+              <span className="flex items-center gap-2 text-xs text-muted-foreground"><WhoMark who={m.who} />{m.whoLabel}</span>
+              <span className={cn('text-sm font-semibold', m.who === 'none' && 'text-destructive')}>{m.name}</span>
+              <span className="text-sm text-pretty text-muted-foreground">{m.rule}</span>
+              <span className="border-t pt-2 text-xs text-pretty text-muted-foreground">{m.example}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

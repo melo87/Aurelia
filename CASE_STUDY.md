@@ -29,9 +29,9 @@ Os textos ficam em constantes no topo de cada arquivo (ou inline, quando aparece
 |---|---|---|
 | Visão geral | `src/pages/Home.tsx` | `HARTLEY` (os três cartões); tese e hero inline |
 | Explorar | `src/pages/Explore.tsx` | `CONCEPTS` (unidade, princípio, contexto ideal, trade-off), `ROWS` |
-| Decidir | `src/pages/Decide.tsx` | `WHY`, `COST`, `COLUMNS`, `BECAME` (o que cada conceito virou) |
+| Decidir | `src/pages/Decide.tsx` | Ordem: escolha → custo → complementaridade → Anatomia → matriz. `WHY`, `COST`, `COMPLEMENT`, `COLUMNS` |
 | Decidir · matriz | `src/pages/perspectives.tsx` | `CONTEXTS` (adequação por contexto) e `FitCell` |
-| Fundamentação | `src/pages/Fundamentos.tsx` | `INDEX` (as três regras), um bloco por momento (`Moment` → `Claim`), `RISKS`, `LIMITS` |
+| Fundamentação | `src/pages/Fundamentos.tsx` | `INDEX` (link curto e título completo de cada momento), um bloco por momento (`Moment` → `Claim`), `RISKS`, `LIMITS` |
 
 ## Anatomia da Aurelia · `src/components/anatomy/`
 

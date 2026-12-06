@@ -15,36 +15,35 @@ import { ApproachDemo, RiskDemo } from './case/Motion';
 
 const IMG = '/case/';
 
-const INDEX: [string, string, string][] = [
-  ['entender', 'Entender', 'A Inbox prioriza o que exige julgamento, na ordem de risco e prazo'],
-  ['intervir', 'Intervir', 'A concierge define a abordagem; o hóspede escolhe a alternativa'],
-  ['continuar', 'Continuar', 'Após o envio, a Aurelia assume o caso, com condições de retorno definidas'],
+// [âncora, momento, link curto do índice, título completo da seção]
+const INDEX: [string, string, string, string][] = [
+  ['entender', 'Entender', 'Priorizar o turno', 'A Inbox prioriza o que exige julgamento, na ordem de risco e prazo'],
+  ['intervir', 'Intervir', 'Definir a resposta', 'A concierge define a abordagem; o hóspede escolhe a alternativa'],
+  ['continuar', 'Continuar', 'Acompanhar o caso', 'Após o envio, a Aurelia assume o caso, com condições de retorno definidas'],
 ];
 
-function Moment({ n, id, name, rule, term, open, children }: { n: number; id: string; name: string; rule: string; term: string; open: [string, string][]; children: ReactNode }) {
+// The behaviour states the principle first; the field's terms come last, as a secondary reference.
+function Moment({ n, id, name, rule, terms, open, children }: { n: number; id: string; name: string; rule: string; terms: string[]; open: [string, string][]; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`h-${id}`} className="grid scroll-mt-20 gap-14">
       <div className="flex items-end justify-between gap-8 border-t pt-8">
-        <div className="grid gap-3">
-          <Lead id={`h-${id}`} kicker={`${n} · ${name}`} title={rule} />
-          <Term>{term}</Term>
-        </div>
+        <Lead id={`h-${id}`} kicker={`${n} · ${name}`} title={rule} />
         <div className="flex shrink-0 gap-2">
           {open.map(([label, scene]) => <Button key={scene} variant="outline" size="sm" asChild><Link to={`/aurelia?cena=${scene}`}>{label}<ArrowRight /></Link></Button>)}
         </div>
       </div>
       {children}
+      <p className="-mt-6 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">Termos de referência {terms.map((t) => <Term key={t}>{t}</Term>)}</p>
     </section>
   );
 }
 
-// Um argumento: título conceitual curto, uma evidência em uma linha e, quando ajuda, o termo da área.
-function Claim({ title, children, term, className }: { title: string; children?: ReactNode; term?: string; className?: string }) {
+// Um argumento: título conceitual curto e uma evidência em uma linha.
+function Claim({ title, children, className }: { title: string; children?: ReactNode; className?: string }) {
   return (
     <div className={cn('grid content-start gap-2', className)}>
       <h3 className="text-xl font-semibold tracking-tight text-balance">{title}</h3>
       {children && <div className="text-pretty text-muted-foreground">{children}</div>}
-      {term && <Term className="mt-1">{term}</Term>}
     </div>
   );
 }
@@ -55,9 +54,9 @@ const RISKS: [string, string][] = [
   ['Atenção dividida entre visualizações.', 'A Inbox é o padrão, e as três abrem os mesmos detalhes do caso.'],
 ];
 const LIMITS = [
-  'Apenas o caso Hartley é navegável de ponta a ponta. Nakamura e Okafor usam o mesmo modelo, com eventos simulados e sinalizados.',
-  'A síntese não aceita perguntas livres, e a busca é por palavras. Nenhuma mensagem é enviada de fato.',
-  'Hotel, hóspedes e fornecedores são fictícios. Sem teste com concierges.',
+  'Hartley é o percurso principal. Nakamura e Okafor também têm fluxos interativos, com respostas simuladas. Nenhuma mensagem é enviada de fato. O protótipo não foi testado com concierges.',
+  'A síntese não aceita perguntas livres, e a busca é por palavras.',
+  'Hotel, hóspedes e fornecedores são fictícios.',
 ];
 
 export default function Fundamentos() {
@@ -66,16 +65,16 @@ export default function Fundamentos() {
       <section aria-labelledby="fund" className="grid gap-8">
         <PageIntro title={<span id="fund">Três momentos, cada um com uma regra visível na interface</span>} />
         <nav aria-label="Momentos" className="grid grid-cols-3 gap-4">
-          {INDEX.map(([id, name, rule], i) => (
+          {INDEX.map(([id, name, short], i) => (
             <a key={id} href={`#${id}`} className="group grid content-start gap-1 rounded-xl border bg-card p-5 shadow-sm transition-colors outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <span className="text-sm font-medium text-primary">{i + 1} · {name}</span>
-              <span className="text-pretty">{rule}</span>
+              <span className="text-pretty">{short}</span>
             </a>
           ))}
         </nav>
       </section>
 
-      <Moment n={1} id="entender" name="Entender" rule={INDEX[0][2]} term="Exception-based management" open={[['Abrir o turno', 'turno']]}>
+      <Moment n={1} id="entender" name="Entender" rule={INDEX[0][3]} terms={['Exception-based management']} open={[['Abrir o turno', 'turno']]}>
         <div className="grid gap-6">
           <Claim title="Risco e urgência são sinais distintos">
             A Inbox apresenta primeiro as exceções. O trabalho em andamento e os casos concluídos continuam na mesma lista, abaixo.
@@ -95,7 +94,7 @@ export default function Fundamentos() {
 
       </Moment>
 
-      <Moment n={2} id="intervir" name="Intervir" rule={INDEX[1][2]} term="Mixed-initiative interaction"
+      <Moment n={2} id="intervir" name="Intervir" rule={INDEX[1][3]} terms={['Mixed-initiative interaction']}
         open={[['Abrir o caso', 'caso'], ['Abrir a mensagem com a nota', 'mensagem']]}>
         <div className="grid gap-6">
           <Claim title="Cada alternativa viola uma condição e exige um consentimento diferente">
@@ -118,15 +117,16 @@ export default function Fundamentos() {
 
       </Moment>
 
-      <Moment n={3} id="continuar" name="Continuar" rule={INDEX[2][2]} term="Human oversight"
+      <Moment n={3} id="continuar" name="Continuar" rule={INDEX[2][3]} terms={['Human oversight', 'Error recovery', 'Graduated autonomy', 'Human-in-the-loop']}
         open={[['Abrir o caso depois do envio', 'enviado']]}>
         <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-12">
-          <Claim title="Transferência de responsabilidade, reversível por 10 s" term="Error recovery">
-            <ol className="grid gap-3 text-foreground">
-              <li>Enviar abre uma janela de 10 s para cancelar, visível em qualquer visualização.</li>
-              <li>Depois, o caso passa à Aurelia: “Agir até” fica vazio e o caso mostra quando volta para você.</li>
-              <li>“Assumir caso” interrompe a atuação da Aurelia; ela passa apenas a preparar rascunhos.</li>
-            </ol>
+          <Claim title="O envio pode ser cancelado por 10 segundos.">
+            <p>Depois do envio, a Aurelia acompanha a resposta. A concierge pode reassumir o caso.</p>
+            <dl className="mt-5 grid gap-4 text-sm">
+              <div className="grid gap-0.5"><dt className="font-medium text-foreground">Antes do envio efetivo</dt><dd>“Cancelar envio”, por 10 s, em qualquer visualização. Uma mensagem entregue não pode ser desfeita.</dd></div>
+              <div className="grid gap-0.5"><dt className="font-medium text-foreground">Depois do envio</dt><dd>A responsabilidade passa à Aurelia. “Agir até” fica vazio e o caso mostra quando volta para você.</dd></div>
+              <div className="grid gap-0.5"><dt className="font-medium text-foreground">Durante o acompanhamento</dt><dd>A concierge pode assumir o caso, pausando as ações autônomas. Ao devolvê-lo à Aurelia, o acompanhamento é retomado.</dd></div>
+            </dl>
           </Claim>
           <div className="grid gap-3">
             <Shot src={`${IMG}continuar-janela-de-envio.webp`} w={573} h={64} alt="Aguardando envio: a mensagem ainda é sua e pode ser cancelada, com Cancelar envio." />
@@ -136,8 +136,8 @@ export default function Fundamentos() {
         </div>
 
         <div className="grid gap-8">
-          <Claim title="Autonomia proporcional ao risco" term="Graduated autonomy · Human-in-the-loop">
-            O risco, a reversibilidade e as autorizações determinam quem pode agir. Uma ação bloqueada espera uma autorização; uma ação proibida não depende de nenhuma.
+          <Claim title="Autonomia proporcional ao risco">
+            O risco, a reversibilidade e as autorizações determinam quem pode agir. Uma ação bloqueada aguarda autorização. A política do hotel impede conceder desconto ou cobrir a diferença de €400.
           </Claim>
           <Autonomy />
         </div>

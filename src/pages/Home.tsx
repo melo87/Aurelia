@@ -7,7 +7,7 @@ import { Lead, Shot, SiteFrame } from './Site';
 
 const HARTLEY = {
   asked: { label: 'O pedido', value: 'Barco privativo no domingo, de preferência até €1.000.', note: 'Esgotado.' },
-  exists: { label: 'As alternativas', options: [['A · compartilhado', '€700', 'deixa de ser privativo'], ['B · privativo', '€1.400', '€400 acima da preferência']], note: 'A escolha é do hóspede.' },
+  exists: { label: 'As alternativas', options: [['Compartilhado', '€700', 'deixa de ser privativo'], ['Privativo', '€1.400', '€400 acima da preferência']], note: 'A escolha é do hóspede.' },
   knows: { label: 'O contexto da concierge', value: 'Domingo é o 10º aniversário de casamento.', note: 'Altera a abordagem da mensagem.' },
 };
 
@@ -36,7 +36,7 @@ export default function Home() {
 
       <section aria-labelledby="manha" className="grid gap-10">
         <Lead id="manha" kicker="Caso de referência" title="Um pedido sem alternativa perfeita">
-          James e Claire Hartley, VIP, chegam sexta para quatro noites. O barco privativo de domingo esgotou; a Aurelia já verificou duas alternativas e preparou um rascunho.
+          Os Hartley chegam sexta. A Aurelia encontrou duas alternativas para o passeio de domingo e preparou uma resposta.
         </Lead>
         <div className="grid grid-cols-3 gap-4">
           <article className="grid content-start gap-3 rounded-xl border p-6">

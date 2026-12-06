@@ -6,13 +6,12 @@ export type Perspective = 'inbox' | 'timeline' | 'briefing';
 
 export type Fit = 'strong' | 'ok' | 'costly' | 'same';
 // Contextual fit, not a score: where each perspective adds the most, where it still helps, where it costs.
+// Four contexts, at least one where each concept would be the default.
 export const CONTEXTS: { context: string; fit: Record<Perspective, Fit> }[] = [
-  { context: 'Começar ou passar o turno', fit: { inbox: 'ok', timeline: 'ok', briefing: 'strong' } },
   { context: 'Operar o dia com 40 hóspedes', fit: { inbox: 'strong', timeline: 'costly', briefing: 'ok' } },
   { context: 'Priorizar por risco e prazo', fit: { inbox: 'strong', timeline: 'ok', briefing: 'ok' } },
   { context: 'Planejar a semana e as chegadas', fit: { inbox: 'costly', timeline: 'strong', briefing: 'ok' } },
-  { context: 'Pedidos ligados entre dias', fit: { inbox: 'costly', timeline: 'strong', briefing: 'ok' } },
-  { context: 'Retomar um caso complexo', fit: { inbox: 'ok', timeline: 'ok', briefing: 'strong' } },
+  { context: 'Começar ou passar o turno', fit: { inbox: 'ok', timeline: 'ok', briefing: 'strong' } },
 ];
 
 // Fit as a word with an icon, in neutral tones: contextual adequacy, not a traffic light.

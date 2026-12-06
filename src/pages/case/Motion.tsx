@@ -165,10 +165,7 @@ export function ApproachDemo({ controls }: { controls?: boolean }) {
       <div className="grid grid-cols-[300px_minmax(0,1fr)] items-start gap-6">
         {/* A intenção: os mesmos controles do produto, nas mesmas palavras. */}
         <section aria-label="Abordagem" className="grid gap-5 rounded-xl border bg-card p-5 shadow-sm">
-          <div className="grid gap-1">
-            <h4 className="text-sm font-semibold">Abordagem</h4>
-            <p className="text-xs text-muted-foreground">A intenção é definida antes do texto.</p>
-          </div>
+          <h4 className="text-sm font-semibold">Abordagem</h4>
           <Choice label="Apresentar primeiro" value={a.lead} onChange={(v) => set({ lead: v as Lead })}
             options={[['B', 'Privativo'], ['A', 'Compartilhado']]} suggested="B" />
           <Choice label="Aniversário de 10 anos" value={a.tone} onChange={(v) => set({ tone: v as Tone })}

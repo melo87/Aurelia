@@ -1,6 +1,6 @@
 // Explorar: the three concepts as they were explored (docs/concepts.md in the harness), redrawn as neutral
 // low-fidelity wireframes (public/concepts/wireframe-*.svg). Side by side, so the difference reads before the
-// text; then the same four facts for each, row by row. Each wireframe opens at full size.
+// text; then the same four facts for each, row by row. Each wireframe opens at full size. The outcome is left to Decidir.
 import { CalendarRange, Inbox, Maximize2, ScrollText, type LucideIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { PageIntro, SiteFrame } from './Site';
@@ -54,8 +54,7 @@ export default function Explore() {
   return (
     <SiteFrame title="Explorar" next={{ to: '/decide', label: 'Decidir o padrão' }}>
       <PageIntro title="Três conceitos, uma variável: a unidade de trabalho">
-        <p>Mesmo cenário e mesmas regras nos três. Muda o objeto em torno do qual a concierge organiza o trabalho.</p>
-        <p className="mt-2 text-sm">Esboços da exploração, anteriores à decisão: o conceito A evoluiu para a Inbox da Aurelia.</p>
+        <p>Esboços dos três conceitos para o mesmo turno.</p>
       </PageIntro>
 
       <section aria-label="Os três conceitos lado a lado" className="grid grid-cols-3 gap-x-6">
@@ -74,10 +73,6 @@ export default function Explore() {
           </div>
         ))}
       </section>
-
-      <p className="max-w-3xl border-t pt-6 text-pretty text-muted-foreground">
-        <span className="font-medium text-foreground">Os custos não somem; a decisão os compensa.</span> O produto combina os três: a Timeline, herdeira do dossiê, recupera a estadia que a fila fragmenta, e o briefing vira a Síntese, ancorada nos dados de cada caso.
-      </p>
     </SiteFrame>
   );
 }
