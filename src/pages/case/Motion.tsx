@@ -130,15 +130,15 @@ type Approach = { lead: Lead; tone: Tone };
 const APPROACH_STEPS: { label: string; a: Approach }[] = [
   { label: 'Sugestão da Aurelia', a: { lead: 'B', tone: 'mention' } },
   { label: 'Guardar a surpresa', a: { lead: 'B', tone: 'surprise' } },
-  { label: 'Começar pela A', a: { lead: 'A', tone: 'surprise' } },
+  { label: 'Compartilhado primeiro', a: { lead: 'A', tone: 'surprise' } },
   { label: 'De volta à sugestão', a: { lead: 'B', tone: 'mention' } },
 ];
 
 function noteFor(prev: Approach, next: Approach): { at: string; kicker: string; text: string } | null {
   if (prev.tone !== next.tone) return next.tone === 'mention'
-    ? { at: 'welcome', kicker: 'Mencionar', text: 'Os parabéns entram na saudação e na opção B, marcados como texto da Aurelia.' }
+    ? { at: 'welcome', kicker: 'Mencionar', text: 'Os parabéns entram na saudação e no Privativo, marcados como texto da Aurelia.' }
     : { at: 'welcome', kicker: 'Guardar como surpresa', text: 'A data sai da mensagem. A recepção recebe uma nota interna para a chegada.' };
-  if (prev.lead !== next.lead) return { at: next.lead === 'A' ? 'optA' : 'optB', kicker: `Começar pela ${next.lead}`, text: 'A ordem das opções acompanha a escolha. O conteúdo de cada opção não muda.' };
+  if (prev.lead !== next.lead) return { at: next.lead === 'A' ? 'optA' : 'optB', kicker: `${next.lead === 'A' ? 'Compartilhado' : 'Privativo'} primeiro`, text: 'A ordem das opções acompanha a escolha. O conteúdo de cada opção não muda.' };
   return null;
 }
 
@@ -169,11 +169,11 @@ export function ApproachDemo({ controls }: { controls?: boolean }) {
             <h4 className="text-sm font-semibold">Abordagem</h4>
             <p className="text-xs text-muted-foreground">A intenção é definida antes do texto.</p>
           </div>
-          <Choice label="Começar pela" value={a.lead} onChange={(v) => set({ lead: v as Lead })}
-            options={[['B', 'B · privativo'], ['A', 'A · compartilhado']]} suggested="B" />
+          <Choice label="Apresentar primeiro" value={a.lead} onChange={(v) => set({ lead: v as Lead })}
+            options={[['B', 'Privativo'], ['A', 'Compartilhado']]} suggested="B" />
           <Choice label="Aniversário de 10 anos" value={a.tone} onChange={(v) => set({ tone: v as Tone })}
             options={[['mention', 'Mencionar'], ['surprise', 'Surpresa']]} suggested="mention" />
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Sparkles className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />Sugestão da Aurelia: começar pela B e mencionar a data, com base na nota da Sofia.</p>
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Sparkles className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />Sugestão da Aurelia: abrir pelo Privativo e mencionar a data, com base na nota da Sofia.</p>
         </section>
 
         {/* O resultado: a mensagem, com a anotação na margem, na altura do parágrafo que mudou. */}

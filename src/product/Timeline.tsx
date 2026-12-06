@@ -193,11 +193,11 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
               {!dense && c.expires && c.state === 'needs-you' && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span tabIndex={0} aria-label={`Pré-reserva da B vence ${dayTime(c.expires.at)}`}
+                    <span tabIndex={0} aria-label={`Pré-reserva do Privativo vence ${dayTime(c.expires.at)}`}
                       className="absolute top-1 flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                       style={{ left: `${pct(c.expires.at)}%` }}><Lock className="size-2.5" aria-hidden /></span>
                   </TooltipTrigger>
-                  <TooltipContent>Pré-reserva da B vence {dayTime(c.expires.at)}</TooltipContent>
+                  <TooltipContent>Pré-reserva do Privativo vence {dayTime(c.expires.at)}</TooltipContent>
                 </Tooltip>
               )}
               {dense

@@ -101,11 +101,11 @@ export default function Fundamentos() {
           <Claim title="Cada alternativa viola uma condição e exige um consentimento diferente">
             A concierge escolhe só qual apresentar primeiro; as duas vão na mensagem e a escolha é do hóspede.
           </Claim>
-          <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={268} className="max-w-4xl"
+          <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={252} className="max-w-4xl"
             alt="As duas alternativas, cada uma com a condição do pedido que viola e o consentimento que exige do hóspede."
             marks={[
-              { x: 9.5, y: 19.3, w: 86.1, h: 19.4, kicker: 'Privativo', note: 'Excede a preferência em €400: exige autorização por escrito dos €1.400.' },
-              { x: 9.5, y: 72.3, w: 86.1, h: 19.4, kicker: 'Compartilhado', note: 'Deixa de ser privativo: basta a confirmação do hóspede.' },
+              { x: 8.8, y: 18.2, w: 87.5, h: 20.6, kicker: 'Privativo', note: 'Excede a preferência em €400: exige autorização por escrito dos €1.400.' },
+              { x: 8.8, y: 71.3, w: 87.5, h: 20.6, kicker: 'Compartilhado', note: 'Deixa de ser privativo: basta a confirmação do hóspede.' },
             ]} />
         </div>
 
@@ -124,14 +124,14 @@ export default function Fundamentos() {
           <Claim title="Transferência de responsabilidade, reversível por 10 s" term="Error recovery">
             <ol className="grid gap-3 text-foreground">
               <li>Enviar abre uma janela de 10 s para cancelar, visível em qualquer visualização.</li>
-              <li>Depois, o caso passa à Aurelia: “Agir até” dá lugar a “Volta para você”.</li>
+              <li>Depois, o caso passa à Aurelia: “Agir até” fica vazio e o caso mostra quando volta para você.</li>
               <li>“Assumir caso” interrompe a atuação da Aurelia; ela passa apenas a preparar rascunhos.</li>
             </ol>
           </Claim>
           <div className="grid gap-3">
-            <Shot src={`${IMG}continuar-janela-de-envio.webp`} w={573} h={64} alt="Aguardando envio, sai em 10 s, com Cancelar envio." />
+            <Shot src={`${IMG}continuar-janela-de-envio.webp`} w={573} h={64} alt="Aguardando envio: a mensagem ainda é sua e pode ser cancelada, com Cancelar envio." />
             <ArrowDown className="size-4 justify-self-center text-muted-foreground" aria-hidden />
-            <Shot src={`${IMG}continuar-enviado.webp`} w={972} h={263} alt="O caso depois do envio: situação atual, próximo passo da Aurelia e quando volta para você." />
+            <Shot src={`${IMG}continuar-enviado.webp`} w={972} h={323} alt="O caso depois do envio: situação atual, próximo passo da Aurelia, próximo marco e quando volta para você." />
           </div>
         </div>
 

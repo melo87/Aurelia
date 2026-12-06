@@ -38,7 +38,7 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
 const nextOf = (c: LiveCase) =>
   c.state === 'done' ? undefined
-    : c.state === 'needs-you' ? (c.brief.next ?? c.recommendation ?? c.brief.recommendation ?? c.needs ?? c.brief.human)
+    : c.state === 'needs-you' ? (c.brief.next ?? c.brief.recommendation ?? c.needs ?? c.brief.human)
       : (c.brief.next ?? c.nextStep ?? c.returnsWhen);
 
 export function Inbox() {
@@ -138,7 +138,8 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
         <span className="grid min-w-0 gap-0.5">
           <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
           {compact && <span className="text-muted-foreground">{g.name}{` · ${place}`}</span>}
-          <span className="text-xs">{nature}</span>
+          {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}
+          {(!compact || risk || /conflito/i.test(c.kind)) && <span className="text-xs">{nature}</span>}
         </span>
       </TableCell>
       {!compact && (

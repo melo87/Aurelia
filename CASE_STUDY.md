@@ -45,7 +45,7 @@ Os textos ficam em constantes no topo de cada arquivo (ou inline, quando aparece
 
 ## Imagens
 
-- `public/case/` · recortes reais do produto, 2x, nomeados `<página ou momento>-<assunto>.webp` (`visao-geral-workspace`, `entender-*`, `intervir-*`, `continuar-*`). Para recapturar depois de mudar o produto, rode o script de recortes do harness (`aurelia-harness/docs/handoff-visual/crops-v2.cjs [baseURL]`, que também gera `crops.json` com tamanhos e marcas) com o servidor aberto; as regiões de `Annotated` (`marks`) podem precisar de ajuste.
+- `public/case/` · recortes reais do produto, 2x, nomeados `<página ou momento>-<assunto>.webp` (`visao-geral-workspace`, `entender-*`, `intervir-*`, `continuar-*`). Para recapturar depois de mudar o produto, rode o script de recortes do harness (`aurelia-harness/docs/handoff-visual/crops-v4.cjs [baseURL]`, que também gera `crops.json` com tamanhos e marcas) com o servidor aberto; as regiões de `Annotated` (`marks`) podem precisar de ajuste.
 - `public/concepts/wireframe-*.svg` · os três conceitos em wireframe neutro, 960 × 720, editáveis à mão. Os originais estão em `aurelia-harness/docs/conceitos-originais/`.
 
 ## Verificação

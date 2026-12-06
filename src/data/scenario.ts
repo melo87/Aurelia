@@ -253,7 +253,7 @@ export const recommendation = {
   },
   doesNotChange: [
     'A preferência de até €1.000 e a diferença de €400',
-    'A B continua exigindo autorização expressa do hóspede',
+    'O Privativo continua exigindo autorização expressa do hóspede',
     'Sem verba do hotel: nada de desconto ou cortesia',
   ],
 };
@@ -297,7 +297,7 @@ export const draft = {
   to: 'James Hartley',
   // "Keep it a surprise": neutral message, plus an internal note for arrival.
   surpriseNote: 'Nota de chegada para a recepção: 10 anos de casamento no domingo. Não mencionar antes de domingo.',
-  sendConsequence: 'A Aurelia acompanha a resposta, mantém a pré-reserva da B até qui 18:00 e só volta a chamar você quando houver algo para enviar ou decidir.',
+  sendConsequence: 'A Aurelia acompanha a resposta, mantém a pré-reserva do Privativo até qui 18:00 e só volta a chamar você quando houver algo para enviar ou decidir.',
 };
 
 // ─── After sending (Moment 3) ───────────────────────────────────────────────
@@ -305,7 +305,7 @@ export const draft = {
 export const pending = [
   { what: 'Resposta dos Hartley', detail: 'Enviada ter 09:24, por e-mail' },
   { what: 'Confirmação do spa', detail: 'Thermae Spa, pedida seg 17:40' },
-  { what: 'Pré-reserva da opção B', detail: 'Vence qui 18:00' },
+  { what: 'Pré-reserva do Privativo', detail: 'Vence qui 18:00' },
 ];
 
 export const aureliaDoing =
@@ -313,7 +313,7 @@ export const aureliaDoing =
 
 /** When Sofia is needed again. `decide` = a judgment call; otherwise only to send what Aurelia prepared. */
 export const callbacks: { when: string; then: string; decide?: boolean }[] = [
-  { when: 'Quando os Hartley escolherem', then: 'A Aurelia confirma que a opção segue disponível, reserva e prepara a confirmação; você revisa e envia. Se escolherem a B sem autorizar o valor, ela prepara o pedido de autorização.' },
+  { when: 'Quando os Hartley escolherem', then: 'A Aurelia confirma que a opção segue disponível, reserva e prepara a confirmação; você revisa e envia. Se escolherem o Privativo sem autorizar o valor, ela prepara o pedido de autorização.' },
   { when: 'Se não responderem até qua 18:00', then: 'A Aurelia prepara um lembrete curto; você revisa e envia.' },
   { when: 'Se o spa não confirmar até qua 12:00', then: 'A Aurelia segue cobrando e traz alternativas. Trocar o tratamento ou o lugar é decisão sua.', decide: true },
   { when: 'Se recusarem as duas, se a opção escolhida não estiver mais disponível ou se não houver resposta até qui 12:00', then: 'O caso volta para a sua fila, com as alternativas que a Aurelia já verificou.', decide: true },
@@ -325,9 +325,9 @@ export interface PlanItem { id: string; title: string; waitingOn: string; branch
 /** Operational detail, collapsed by default. */
 export const plan: PlanItem[] = [
   { id: 'reply', title: 'Resposta dos Hartley', waitingOn: 'Aguardando James Hartley', branches: [
-    { when: 'Escolhem a B e autorizam €1.400', then: 'A Aurelia confirma com o operador que a B segue disponível pelo mesmo valor e só então reserva. Prepara a confirmação para você enviar.' },
-    { when: 'Escolhem a A', then: 'A resposta já é a confirmação. A Aurelia confirma que ainda há lugar, reserva a A, libera a pré-reserva da B e prepara a confirmação para você enviar.' },
-    { when: 'Escolhem a B sem autorizar o valor', then: 'A Aurelia não reserva. Prepara um pedido de autorização para você enviar.' },
+    { when: 'Escolhem o Privativo e autorizam €1.400', then: 'A Aurelia confirma com o operador que o Privativo segue disponível pelo mesmo valor e só então reserva. Prepara a confirmação para você enviar.' },
+    { when: 'Escolhem o Compartilhado', then: 'A resposta já é a confirmação. A Aurelia confirma que ainda há lugar, reserva o Compartilhado, libera a pré-reserva do Privativo e prepara a confirmação para você enviar.' },
+    { when: 'Escolhem o Privativo sem autorizar o valor', then: 'A Aurelia não reserva. Prepara um pedido de autorização para você enviar.' },
     { when: 'A opção escolhida não está mais disponível como foi oferecida', then: 'A Aurelia não reserva nem oferece outra coisa ao hóspede. Busca alternativas e volta para você decidir.' },
     { when: 'Recusam as duas ou pedem outra coisa', then: 'Volta para você, com alternativas já verificadas.' },
     { when: 'Sem resposta até qua 18:00', then: 'A Aurelia prepara um lembrete para você enviar.' },
@@ -338,11 +338,11 @@ export const plan: PlanItem[] = [
     { when: 'O spa confirma', then: 'A Aurelia registra e a confirmação aparece em “Com a Aurelia”. Nada para você fazer.' },
     { when: 'Sem resposta até qua 12:00', then: 'A Aurelia segue cobrando e chama você com as alternativas que verificou. Trocar tratamento ou lugar só com a sua decisão.' },
   ] },
-  { id: 'hold', title: 'Pré-reserva da opção B', waitingOn: 'Aguardando o operador', branches: [
+  { id: 'hold', title: 'Pré-reserva do Privativo', waitingOn: 'Aguardando o operador', branches: [
     { when: 'qua 10:00', then: 'A Aurelia pede a extensão da pré-reserva até sex 12:00. Se o operador aceitar, é só margem: a mensagem e os prazos acima não mudam.' },
     { when: 'O operador recusa a extensão', then: 'Nada muda para os Hartley: a pré-reserva vence qui 18:00, como diz a mensagem, e os prazos acima continuam valendo.' },
-    { when: 'A autorização chega depois de a pré-reserva vencer', then: 'A autorização não garante mais a vaga. A Aurelia revalida disponibilidade e valor antes de reservar; se a B não estiver mais disponível nas condições autorizadas, volta para você.' },
-    { when: 'Sempre', then: 'A Aurelia nunca confirma nem paga a B sem a autorização por escrito do hóspede.' },
+    { when: 'A autorização chega depois de a pré-reserva vencer', then: 'A autorização não garante mais a vaga. A Aurelia revalida disponibilidade e valor antes de reservar; se o Privativo não estiver mais disponível nas condições autorizadas, volta para você.' },
+    { when: 'Sempre', then: 'A Aurelia nunca confirma nem paga o Privativo sem a autorização por escrito do hóspede.' },
   ] },
 ];
 
@@ -356,13 +356,13 @@ export const workstreams: {
     back: { at: 'Quando responderem', type: 'send', why: 'ou qua 18:00, se não responderem' } },
   { id: 'spa', title: 'Tratamento no spa', status: 'Aguardando fornecedor', next: 'Cobrar o spa', nextAt: 'a cada 3 h',
     back: { at: 'qua 12:00', type: 'decide', why: 'se o spa não confirmar' } },
-  { id: 'hold', title: 'Pré-reserva da opção B', status: 'Pré-reservado', expires: 'vence qui 18:00', next: 'Pedir extensão até sex 12:00', nextAt: 'qua 10:00',
-    back: { at: 'Só se a B ficar indisponível', type: 'decide' } },
+  { id: 'hold', title: 'Pré-reserva do Privativo', status: 'Pré-reservado', expires: 'vence qui 18:00', next: 'Pedir extensão até sex 12:00', nextAt: 'qua 10:00',
+    back: { at: 'Só se o Privativo ficar indisponível', type: 'decide' } },
 ];
 
 /** The four conditions that bring the case back to Sofia. Always visible. */
 export const returns: { trigger: string; at: string; type: 'send' | 'decide'; then: string }[] = [
-  { trigger: 'Os Hartley escolhem', at: 'quando responderem', type: 'send', then: 'A Aurelia revalida, reserva e prepara a confirmação. Se escolherem a B sem autorizar o valor, prepara o pedido de autorização.' },
+  { trigger: 'Os Hartley escolhem', at: 'quando responderem', type: 'send', then: 'A Aurelia revalida, reserva e prepara a confirmação. Se escolherem o Privativo sem autorizar o valor, prepara o pedido de autorização.' },
   { trigger: 'Sem resposta', at: 'qua 18:00', type: 'send', then: 'A Aurelia prepara um lembrete curto.' },
   { trigger: 'O spa não confirma', at: 'qua 12:00', type: 'decide', then: 'A Aurelia traz alternativas verificadas. Trocar tratamento ou lugar é decisão sua.' },
   { trigger: 'Recusam as duas, a opção não está mais disponível ou não respondem', at: 'qui 12:00', type: 'decide', then: 'O caso volta para a sua fila, com alternativas já verificadas.' },
@@ -371,7 +371,7 @@ export const returns: { trigger: string; at: string; type: 'send' | 'decide'; th
 /** What Aurelia never does on this case, whatever happens. */
 export const limits = [
   'Enviar qualquer coisa ao hóspede sem você',
-  'Reservar a B sem autorização por escrito',
+  'Reservar o Privativo sem autorização por escrito',
   'Trocar o spa ou o tratamento sozinha',
   'Usar verba do hotel (desconto ou cortesia)',
 ];

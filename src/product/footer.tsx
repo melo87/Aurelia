@@ -11,13 +11,12 @@ import { CHEF } from '../data/cases';
 import { useSession } from '../session';
 import type { LiveCase, NakamuraStep, OkaforOption, OkaforStep } from './model';
 import type { DetailTab } from './caseui';
-import { dependencyOf } from './CaseDetails';
 import { goToPendingNote, useNote } from './Case';
 import { goToTarget, useHartleyDraft } from './Message';
 
 // Cancelar envio takes the place of Enviar: the second click of a double click on Enviar must not cancel it (e.detail > 1).
 // target: the id of a choice still to make. While none of its options is in view, the footer offers the way to it.
-type Foot = { label: string; value: ReactNode; tone?: 'warning'; action?: ReactNode; target?: string };
+type Foot = { label?: string; value?: ReactNode; tone?: 'warning'; action?: ReactNode; target?: string };
 const goToChoice = (id: string) => {
   const el = document.getElementById(id);
   el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
@@ -52,8 +51,8 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
     <footer className="shrink-0 border-t bg-background" aria-label="Ação do caso">
       <div className={cn('flex items-center justify-between gap-3 py-3.25', expanded ? 'mx-auto w-full max-w-[1020px] px-8.5' : 'px-6')}>
       <div className="grid min-w-0 gap-0.5" id="case-footer-status" role="status">
-        <span className="text-xs text-muted-foreground">{f.label}</span>
-        <span className={cn('text-sm font-medium', f.tone === 'warning' && 'text-warning')}>{f.value}</span>
+        {f.label && <span className="text-xs text-muted-foreground">{f.label}</span>}
+        {f.value && <span className={cn('text-sm font-medium', f.tone === 'warning' && 'text-warning')}>{f.value}</span>}
       </div>
       {(f.action || pointer) && (
         <div className="flex shrink-0 items-center gap-2">
@@ -66,14 +65,15 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
   );
 }
 
-function HartleyFoot({ c, tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }) {
-  const { s, update, send, cancelSend, sendLeft } = useSession();
+function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }) {
+  const { s, update, send, cancelSend } = useSession();
   const { pending } = useNote();
   const draft = useHartleyDraft();
   const st = s.send.status;
-  if (st === 'queued') return { label: 'Aguardando envio', value: `Sai em ${sendLeft} s · ainda é sua e pode ser cancelada`, tone: 'warning',
+  if (st === 'queued') return { label: 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', tone: 'warning',
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelSend(); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> } as Foot;
-  if (st === 'sent') return { label: c.paused ? 'Aguardando · com você' : 'Aguardando', value: `${dependencyOf(c)} · sem resposta, qua 18:00`,
+  // Waiting: the header and Contexto say on whom; the footer keeps only the control.
+  if (st === 'sent') return {
     action: s.owned
       ? <Button variant="outline" aria-pressed onClick={() => update({ owned: false })}><Undo2 />Devolver à Aurelia</Button>
       : <Button variant="outline" aria-pressed={false} onClick={() => update({ owned: true })}><Hand />Assumir caso</Button> } as Foot;
@@ -81,9 +81,9 @@ function HartleyFoot({ c, tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t
     const { pendings, keptConflicts, posOf, authorship } = draft;
     const open = pendings.length;
     return {
-      label: open ? 'Antes de enviar' : 'Revisão humana',
+      label: open ? 'Antes de enviar' : 'Revisão humana · sai após 10 s, cancelável',
       value: open ? `${pendings[0].what[0].toUpperCase()}${pendings[0].what.slice(1)}${open > 1 ? ` e mais ${open - 1}` : ''}`
-        : keptConflicts.length ? `O ${keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, da versão com o aniversário; a Aurelia não o revisou` : `${authorship} · sai 10 s depois, com opção de cancelar`,
+        : keptConflicts.length ? `O ${keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, da versão com o aniversário; a Aurelia não o revisou` : authorship,
       tone: open || keptConflicts.length ? 'warning' : undefined,
       action: <>
         {open > 0 && <Button variant="outline" onClick={() => goToTarget(pendings[0].target)} className="border-warning/50 text-warning hover:bg-warning-muted hover:text-warning">Ir para a pendência{open > 1 ? ` (1 de ${open})` : ''}<ArrowRight /></Button>}
@@ -101,20 +101,20 @@ function HartleyFoot({ c, tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t
   } as Foot;
 }
 
-function NakamuraFoot(): Foot {
+function NakamuraFoot(): Foot | null {
   const { s, progress } = useSession();
   const step = (s.cases.nakamura?.step ?? 'open') as NakamuraStep;
   if (step === 'open') return { label: 'Para', value: `${CHEF} · Interno`,
     action: <Button onClick={() => progress('nakamura', { step: 'escalated', event: { who: 'sofia', text: `Encaminhou ao ${CHEF}`, result: 'Aguardando o protocolo' } })}><Send />Encaminhar ao chef</Button> };
-  if (step === 'escalated') return { label: 'Aguardando', value: 'Protocolo do chef, por escrito · sem resposta, volta às 15:00' };
-  if (step === 'replied') return { label: 'Próxima ação', value: 'Protocolo recebido · a confirmação é sua',
+  if (step === 'escalated') return null; // informative only: the notice and Contexto say it
+  if (step === 'replied') return { label: 'Próxima ação', value: 'A confirmação é sua',
     action: <Button onClick={() => progress('nakamura', { step: 'confirmed', event: { who: 'sofia', text: 'Confirmou a mesa com o protocolo do chef', result: 'Concluído' } })}><Check />Confirmar a mesa com o protocolo</Button> };
-  return { label: 'Caso concluído', value: 'Sem pendências' };
+  return null;
 }
 
 const GUESTS = 'Chidi & Ada Okafor · App do hotel';
-function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }): Foot {
-  const { s, progress, queueCase, cancelCase, leftOf } = useSession();
+function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
+  const { s, progress, queueCase, cancelCase } = useSession();
   const p = s.cases.okafor;
   const step = (p?.step ?? 'open') as OkaforStep;
   const option = p?.option as OkaforOption | undefined;
@@ -129,30 +129,28 @@ function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => v
       ? { label: 'Revisão humana', value: 'Só você envia ao hóspede · sai 10 s depois, com opção de cancelar', action: sendBtn }
       : { label: 'Para', value: GUESTS, action: review };
   }
-  if (step === 'reception') return { label: 'Aguardando', value: 'Resposta da recepção sobre o 315' };
+  if (step === 'reception') return null;
   if (step === 'ready') return tab === 'comunicacao'
     ? { label: 'Revisão humana', value: 'A meia diária só é cobrada com o aceite dos Okafor', action: sendBtn }
     : { label: 'Para', value: GUESTS, action: review };
-  if (step === 'queued') return { label: 'Aguardando envio', value: `Sai em ${leftOf('okafor')} s · ainda pode ser cancelada`, tone: 'warning',
+  if (step === 'queued') return { label: 'Aguardando envio', value: 'Ainda pode ser cancelada', tone: 'warning',
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail <= 1) cancelCase('okafor'); }}><Undo2 />Cancelar envio</Button> };
-  if (step === 'sent') return { label: 'Aguardando', value: 'Resposta de Chidi & Ada Okafor' };
-  return { label: 'Caso concluído', value: 'Sem pendências' };
+  return null; // waiting on the Okafor or closed: nothing to do here, the header and Contexto say it
 }
 
-function generic(c: LiveCase): Foot {
-  if (c.state === 'done') return { label: 'Caso concluído', value: 'Sem pendências' };
-  if (c.state === 'waiting') return { label: 'Aguardando', value: dependencyOf(c) ?? `Resposta de ${c.waitingOn}` };
-  if (c.state === 'with-aurelia') return { label: 'Com a Aurelia', value: c.nextStep ?? c.brief.next ?? 'Acompanhamento' };
-  return { label: 'Próxima ação', value: 'Intervenção não simulada nesta demonstração' };
+// Passive and closed cases have no control: a footer would only repeat the header and Contexto.
+function generic(_c: LiveCase): Foot | null {
+  return null; // a decision not simulated in this demo: no footer, no fictitious action (the limit is said once, in Intervenção)
 }
 
 function HartleyFooter(p: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { return <Shell f={HartleyFoot(p)} expanded={p.expanded} />; }
-function NakamuraFooter({ expanded }: { expanded: boolean }) { return <Shell f={NakamuraFoot()} expanded={expanded} />; }
-function OkaforFooter(p: { tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { return <Shell f={OkaforFoot(p)} expanded={p.expanded} />; }
+function NakamuraFooter({ expanded }: { expanded: boolean }) { const f = NakamuraFoot(); return f ? <Shell f={f} expanded={expanded} /> : null; }
+function OkaforFooter(p: { tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = OkaforFoot(p); return f ? <Shell f={f} expanded={p.expanded} /> : null; }
 
 export function CaseFooter({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
   if (c.workspace === 'hartley') return <HartleyFooter c={c} tab={tab} onTab={onTab} expanded={expanded} />;
   if (c.workspace === 'nakamura') return <NakamuraFooter expanded={expanded} />;
   if (c.workspace === 'okafor') return <OkaforFooter tab={tab} onTab={onTab} expanded={expanded} />;
-  return <Shell f={generic(c)} expanded={expanded} />;
+  const f = generic(c);
+  return f ? <Shell f={f} expanded={expanded} /> : null;
 }

@@ -34,6 +34,7 @@ export interface CaseRecord {
   kind: string;            // nature of the occurrence, as a label
   safety?: boolean;
   summary: string;         // one line, to scan in a row or a card
+  headline?: string;       // passive cases: the result or the next concrete step, said first in the case
   base: CaseState;         // before anything happens in this session
   waitingOn?: string;      // who it waits on, when base = waiting
   nextStep?: string;       // Aurelia's next step, when it holds the case
@@ -128,9 +129,9 @@ const exceptionCases: CaseRecord[] = [
       { label: 'Prefere', value: 'Experiências tranquilas e íntimas', source: 'Pedido', group: 'hospede', nature: 'preferencia' },
       { label: 'Barco até', value: '€1.000', source: 'Pedido · preferência, não limite', group: 'hospede', nature: 'preferencia' },
       { label: 'Histórico', value: '2ª estadia · jun 2024 · e-mail, em inglês', source: 'Perfil', group: 'hospede' },
-      { label: 'Opção A', value: 'Compartilhado · €700 · até 12 pessoas', source: 'Operador', group: 'servico' },
-      { label: 'Opção B', value: 'Privativo em outro operador · €1.400', source: 'Operador', group: 'servico' },
-      { label: 'Autorização', value: 'A: confirmação do hóspede. B: autorização por escrito do valor', source: 'Política do hotel', group: 'politica' },
+      { label: 'Privativo', value: 'Em outro operador · €1.400', source: 'Operador', group: 'servico' },
+      { label: 'Compartilhado', value: '€700 · até 12 pessoas', source: 'Operador', group: 'servico' },
+      { label: 'Autorização', value: 'Privativo: autorização por escrito do valor. Compartilhado: confirmação do hóspede', source: 'Política do hotel', group: 'politica' },
     ],
     keywords: ['barco', 'passeio', 'lancha', 'cruzeiro', 'pôr do sol', 'boat', 'cruise', 'sunset', 'privativo', 'compartilhado', 'aniversário', 'pré-reserva', 'orçamento', 'autorização'],
     activity: [], // built live from the session (see model.ts)
@@ -181,20 +182,20 @@ const exceptionCases: CaseRecord[] = [
 // ─── With Aurelia, waiting on an outside party ──────────────────────────────
 const W = (guestId: string) => waitingOnSuppliers.find((w) => w.guestId === guestId)!;
 const supplierCases: CaseRecord[] = [
-  { id: 'hartley-spa', guestId: 'hartley', title: 'Tratamento no spa', kind: 'Spa', summary: 'Pedido ao Thermae Spa · cobrando a cada 3 h',
+  { id: 'hartley-spa', guestId: 'hartley', title: 'Tratamento no spa', kind: 'Spa', summary: 'Pedido ao Thermae Spa · cobrando a cada 3 h', headline: 'Aurelia cobra o Thermae Spa a cada 3 h.',
     base: 'waiting', waitingOn: 'Thermae Spa', nextStep: W('hartley').step, service: 'Spa · data a definir', whenLabel: 'Agendamento', requestId: HARTLEY_REQUEST,
     keywords: ['spa', 'massagem', 'tratamento', 'bem-estar', 'Thermae'],
     depends: [{ label: 'Faz parte da estadia com o barco de domingo', caseId: 'hartley' }],
     activity: [{ at: W('hartley').since, who: 'aurelia', text: 'Pediu o tratamento ao Thermae Spa' }] },
-  { id: 'patel-aula', guestId: 'patel', title: 'Aula de culinária privativa', kind: 'Experiência', summary: 'Aguardando a escola · cobra de novo às 11:00',
+  { id: 'patel-aula', guestId: 'patel', title: 'Aula de culinária privativa', kind: 'Experiência', summary: 'Aguardando a escola · cobra de novo às 11:00', headline: 'Aurelia volta a cobrar a escola às 11:00.',
     base: 'waiting', waitingOn: 'Escola de culinária', nextStep: W('patel').step, whenLabel: 'Aula', experience: { label: 'Aula de culinária', at: '2027-06-10T10:00' },
     keywords: ['aula', 'culinária', 'cozinha', 'experiência', 'cooking'],
     activity: [{ at: W('patel').since, who: 'aurelia', text: 'Pediu a aula privativa' }] },
-  { id: 'morgan-barco', guestId: 'morgan', title: 'Barco em família para Capri', kind: 'Experiência', summary: 'Orçamentos pedidos a 2 operadores',
+  { id: 'morgan-barco', guestId: 'morgan', title: 'Barco em família para Capri', kind: 'Experiência', summary: 'Orçamentos pedidos a 2 operadores', headline: 'Aurelia compara os orçamentos quando os 2 operadores responderem.',
     base: 'waiting', waitingOn: '2 operadores de barco', nextStep: 'Comparar os orçamentos quando chegarem', whenLabel: 'Passeio', experience: { label: 'Barco para Capri', at: '2027-06-11T09:30' },
     keywords: ['barco', 'passeio', 'lancha', 'Capri', 'família', 'boat'],
     activity: [{ at: W('morgan').since, who: 'aurelia', text: 'Pediu orçamentos a 2 operadores' }] },
-  { id: 'weiss-concerto', guestId: 'weiss', title: 'Ingressos para concerto em Ravello', kind: 'Experiência', summary: 'A Aurelia compra quando a bilheteria abrir, 10:00',
+  { id: 'weiss-concerto', guestId: 'weiss', title: 'Ingressos para concerto em Ravello', kind: 'Experiência', summary: 'A Aurelia compra quando a bilheteria abrir, 10:00', headline: 'Aurelia comprará os dois ingressos às 10:00.',
     base: 'with-aurelia', nextStep: 'Comprar 2 ingressos às 10:00, dentro do pedido', whenLabel: 'Concerto', experience: { label: 'Concerto em Ravello', at: '2027-06-14T21:00' },
     keywords: ['concerto', 'ingressos', 'música', 'Ravello', 'bilheteria', 'tickets'],
     activity: [{ at: W('weiss').since, who: 'aurelia', text: 'Agendou a compra para a abertura da bilheteria' }] },
@@ -235,6 +236,8 @@ const DONE_TITLES: Record<string, [string, string]> = {
   'ter 08:47': ['Horário do voo com o motorista', 'Transporte'],
   'ter 09:02': ['Horário no golfe', 'Experiência'],
 };
+// The result of a closed request, said as a result when the log line reads as an action.
+const DONE_RESULT: Record<string, string> = { 'ter 09:02': 'Golfe reservado para sábado, 8h30.' };
 const DAY: Record<string, string> = { ter: '08', qua: '09', qui: '10', sex: '11', 'sáb': '12', dom: '13', seg: '14' };
 // "qua 07:30" in the log text becomes the date of the experience; entries without a time have no date.
 const whenOf = (text: string) => {
@@ -256,7 +259,7 @@ const doneCases: CaseRecord[] = handledOvernight.map((l, i) => {
   const [title, kind] = DONE_TITLES[l.at] ?? [l.text, 'Pedido'];
   const at = whenOf(l.text);
   return {
-    id: `feito-${i + 1}`, guestId: l.guestId, title, kind, summary: l.text, base: 'done' as const, whenLabel: WHEN_LABEL[kind] ?? 'Data',
+    id: `feito-${i + 1}`, guestId: l.guestId, title, kind, summary: l.text, headline: DONE_RESULT[l.at], base: 'done' as const, whenLabel: WHEN_LABEL[kind] ?? 'Data',
     experience: at ? { label: title, at } : undefined,
     keywords: KIND_WORDS[kind] ?? [],
     depends: l.guestId === 'hartley' ? [{ label: 'Faz parte da estadia com o barco de domingo', caseId: 'hartley' }] : undefined,

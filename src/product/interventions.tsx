@@ -3,7 +3,7 @@
 // Replies from the kitchen, the front desk and the guests are simulated, and say so where they appear.
 import type { ReactNode } from 'react';
 import {
-  Building2, Check, CheckCircle2, CircleCheck, CircleX, Clock, FlaskConical, Hourglass, Inbox, Lock, Sparkles, Undo2, X,
+  Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, MessageCircle, Sparkles, Undo2, X,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -30,19 +30,46 @@ export function Simulate({ children, onClick, note }: { children: ReactNode; onC
   );
 }
 
-function Check3({ ok, children, meta }: { ok: boolean | null; children: ReactNode; meta?: ReactNode }) {
+// One line of evidence or of a condition, with one icon grammar for every case:
+// fact (neutral FileText: a fact, even a risk, is never "green") · satisfied (green CheckCircle: only a condition met) ·
+// external dependency (Hourglass, or Building2 for staff) · guest acceptance (MessageCircle) · authorization or an
+// effective block (Lock). The fact in 14/500, the source in 12/400.
+type Line = 'fact' | 'satisfied' | 'external' | 'staff' | 'acceptance' | 'authorization';
+const LINE: Record<Line, { icon: typeof Check; cls: string; sr: string }> = {
+  fact: { icon: FileText, cls: 'text-muted-foreground', sr: 'Evidência' },
+  satisfied: { icon: CheckCircle2, cls: 'text-success', sr: 'Condição satisfeita' },
+  external: { icon: Hourglass, cls: 'text-muted-foreground', sr: 'Pendente' },
+  staff: { icon: Building2, cls: 'text-muted-foreground', sr: 'Pendente com a equipe' },
+  acceptance: { icon: MessageCircle, cls: 'text-muted-foreground', sr: 'Depende do aceite' },
+  authorization: { icon: Lock, cls: 'text-warning', sr: 'Autorização' },
+};
+export function Evidence({ kind, children, meta }: { kind: Line; children: ReactNode; meta?: ReactNode }) {
+  const L = LINE[kind];
   return (
-    <li className="grid grid-cols-[16px_1fr] items-start gap-2 text-sm">
-      {ok === true ? <Check className="mt-0.5 size-4 text-success" aria-label="Verificado" />
-        : ok === false ? <CircleX className="mt-0.5 size-4 text-warning" aria-label="Em aberto" />
-          : <Hourglass className="mt-0.5 size-4 text-muted-foreground" aria-label="Aguardando" />}
-      <span className="grid leading-snug">{children}{meta && <span className="text-xs text-muted-foreground">{meta}</span>}</span>
+    <li className="grid grid-cols-[16px_1fr] items-start gap-2 text-sm" data-line={kind}>
+      <L.icon className={cn('mt-0.5 size-4', L.cls)} aria-label={L.sr} />
+      <span className="grid leading-5"><span className="font-medium">{children}</span>{meta && <span className="text-xs leading-4 text-muted-foreground">{meta}</span>}</span>
     </li>
   );
 }
 
+// A decision already taken, read back: one compact line, never a disabled radio, never "Sugerida". The choice is
+// history; it does not say that the service is confirmed. action: the existing way to change it, where there is one.
+export function DecisionRecord({ title, detail, value, action, id }: { title: ReactNode; detail?: ReactNode; value?: string; action?: ReactNode; id?: string }) {
+  return (
+    <div id={id} className="flex items-start gap-2.5 rounded-md border px-3 py-3 text-sm" data-decision-record>
+      <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="flex items-baseline gap-3"><span className="font-semibold">{title}</span>{value && <span className="tabular-nums ml-auto shrink-0 font-medium">{value}</span>}</span>
+        {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
+      </span>
+      {action}
+    </div>
+  );
+}
+
 // A guarded action: visibly unavailable, with the reason next to it. Never a button that seems to work and doesn't.
-function Guarded({ label, reason, icon }: { label: string; reason: string; icon?: ReactNode }) {
+export function Guarded({ label, reason, icon }: { label: string; reason: string; icon?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <Button size="sm" variant="outline" disabled aria-describedby="guard-reason">{icon ?? <Lock />}{label}</Button>
@@ -71,18 +98,18 @@ export interface Alternative {
   v: string; title: string; label?: string; value?: string; suggested?: boolean;
   pros?: string[]; cons?: string[]; conditions?: Condition[]; extra?: ReactNode;
 }
-const CONDITION_ICON = { authorization: Lock, confirmation: CircleCheck, hold: Clock, internal: Building2 } as const;
+const CONDITION_ICON = { authorization: Lock, confirmation: MessageCircle, hold: Hourglass, internal: Building2 } as const;
 
 function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
   const lines = (o.pros?.length ?? 0) + (o.cons?.length ?? 0) > 0;
   return (
-    <Field orientation="horizontal" className="items-start gap-3 !px-4 !py-3.5">
+    <Field orientation="horizontal" className="items-start gap-3 !p-3">
       {radio && <span className="flex h-6 items-center">{radio}</span>}
       <FieldContent className="gap-1.5">
-        <FieldTitle className="w-full items-center text-sm">
+        <FieldTitle className="w-full items-center text-sm leading-5 font-semibold">
           {o.title}
           {o.suggested && <span className="flex items-center gap-1 text-xs font-normal text-ai"><Sparkles className="size-3.5" aria-hidden />Sugerida<span className="sr-only"> pela Aurelia</span></span>}
-          {o.value && <span className="tabular-nums ml-auto shrink-0 text-xl leading-6 font-semibold tracking-tight">{o.value}</span>}
+          {o.value && <span className="tabular-nums ml-auto shrink-0 text-sm leading-5 font-medium">{o.value}</span>}
         </FieldTitle>
         {lines && (
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -182,17 +209,17 @@ export function NakamuraIntervention() {
     <div className="grid gap-5">
       <Block label="Problema identificado">
         <ul className="grid gap-2">
-          <Check3 ok meta="Formulário de pré-chegada">Alergia grave a castanhas · Aiko, 9 anos</Check3>
-          <Check3 ok meta={<>Cardápio do dia · <span className="italic">dado simulado</span></>}>3 dos 7 tempos levam castanhas ou traços</Check3>
-          <Check3 ok={step === 'replied' || step === 'confirmed' ? true : step === 'escalated' ? null : false}
-            meta={step === 'open' ? 'Pedido às 08:40, cobrado às 09:05' : step === 'escalated' ? 'Encaminhado ao chef' : `Por escrito, ${CHEF}`}>
+          <Evidence kind="fact" meta="Formulário de pré-chegada">Alergia grave a castanhas · Aiko, 9 anos</Evidence>
+          <Evidence kind="fact" meta={<>Cardápio do dia · <span className="italic">dado simulado</span></>}>3 dos 7 tempos levam castanhas ou traços</Evidence>
+          <Evidence kind={step === 'replied' || step === 'confirmed' ? 'satisfied' : 'external'}
+            meta={step === 'open' ? 'Pedido às 08:40, cobrado às 09:05 · pendente' : step === 'escalated' ? 'Encaminhado ao chef · pendente' : `Recebido por escrito, ${CHEF}`}>
             Protocolo de alérgenos da cozinha
-          </Check3>
+          </Evidence>
         </ul>
       </Block>
 
       {step === 'open' && (
-        <Decision id="nakamura-action" title="Como avançar" description="Uma ação direta, sem alternativas.">
+        <Decision id="nakamura-action" title="Como avançar">
           <Alternatives labelledBy="nakamura-action" options={[{
             v: 'chef', title: 'Encaminhar ao chef de cozinha', suggested: true,
             conditions: [{ kind: 'internal', text: 'Interno: não vai ao hóspede' }],
@@ -203,7 +230,7 @@ export function NakamuraIntervention() {
 
       {step === 'escalated' && (
         <Block label="Próxima ação">
-          <EmptyState kind="waiting" title="Aguardando o chef, por escrito">O caso continua com você. Sem resposta até 15:00, volta para a sua fila com a opção de trocar a mesa.</EmptyState>
+          <EmptyState kind="waiting" title="Aguardando o chef, por escrito">O caso fica com você por ser de segurança. Sem resposta até 15:00, volta para a sua fila com a opção de trocar a mesa.</EmptyState>
           <Simulate onClick={() => progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true } })}
             note="Dado simulado: nesta demonstração não há cozinha real. A resposta é inventada.">Simular resposta do chef</Simulate>
         </Block>
@@ -211,10 +238,10 @@ export function NakamuraIntervention() {
 
       {step === 'replied' && (
         <Block label="Próxima ação">
-          <div className="grid gap-3 rounded-lg border p-4">
-            <span className="flex items-center gap-2 text-sm font-semibold"><CheckCircle2 className="size-4 text-success" aria-hidden />Protocolo recebido<Badge variant="outline" className="h-5 gap-1 border-dashed px-1.5 font-normal"><FlaskConical className="size-3" />simulado</Badge></span>
-            <p className="text-sm text-muted-foreground">{CHEF_REPLY}</p>
-            <span className="text-xs text-muted-foreground">Confirmar a mesa com este protocolo é decisão sua.</span>
+          <div className="grid gap-2 rounded-md border p-3">
+            <span className="flex items-center gap-2 text-sm font-semibold"><FileText className="size-4 text-muted-foreground" aria-hidden />Protocolo do chef, por escrito<Badge variant="outline" className="h-5 gap-1 border-dashed px-1.5 font-normal"><FlaskConical className="size-3" />simulado</Badge></span>
+            <p className="text-sm leading-5">{CHEF_REPLY}</p>
+            <span className="text-xs text-muted-foreground">{CHEF} · confirmar a mesa com este protocolo é decisão sua.</span>
           </div>
         </Block>
       )}
@@ -223,9 +250,6 @@ export function NakamuraIntervention() {
         <Block label="Resultado"><Outcome title="Mesa confirmada com o protocolo do chef">A reserva segue marcada com o alerta. Nada foi dito aos Nakamura sobre segurança além do que a cozinha confirmou.</Outcome></Block>
       )}
 
-      {(step === 'open' || step === 'escalated') && (
-        <Block label="Restrições e autorizações"><Guarded label="Confirmar a mesa" reason="Bloqueado até o protocolo escrito do chef: nenhuma garantia ao hóspede sem ele" /></Block>
-      )}
     </div>
   );
 }
@@ -245,12 +269,12 @@ export function NakamuraComms({ c }: { c: LiveCase }) {
 /* ─── Okafor: two guests, one room, one afternoon ──────────────────────────── */
 const OPTIONS: (Alternative & { v: OkaforOption; checkout: number })[] = [
   { v: 'partial', title: 'Saída às 12:30', value: 'Sem custo', checkout: 12.5, suggested: true,
-    pros: ['Quarto pronto às 14:00, antes da Chiara Bianchi'], conditions: [{ kind: 'confirmation', text: 'Os Okafor precisam aceitar' }] },
+    pros: ['Quarto pronto às 14:00, antes da chegada de Chiara'], conditions: [{ kind: 'confirmation', text: 'Aguardando aceite dos Okafor' }] },
   { v: 'move', title: 'Saída às 15:00, Bianchi no 315', value: '€190', checkout: 15,
     pros: ['Atende o horário pedido'],
-    conditions: [{ kind: 'authorization', text: 'Recepção troca o quarto da Chiara Bianchi' }, { kind: 'authorization', text: 'Aceite da meia diária pelos Okafor' }] },
+    conditions: [{ kind: 'internal', text: 'Recepção confirma a mudança da Chiara Bianchi para o 315' }, { kind: 'authorization', text: 'Aguardando aceite da meia diária de €190' }] },
   { v: 'keep', title: 'Manter 11:00', value: 'Sem custo', checkout: 11,
-    pros: ['Bagagem guardada e lounge até o transfer'], cons: ['Não atende o pedido'] },
+    pros: ['Horário original, bagagem guardada e lounge até o transfer'], cons: ['Não atende o pedido'] },
 ];
 const hh = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`;
 
@@ -298,7 +322,6 @@ export function OkaforIntervention() {
   const reception = option === 'move' && ['ready', 'queued', 'sent', 'done'].includes(step);
   const closed = step === 'done';
   const proposal = chosen && !closed && option !== 'keep';
-  const guestPending = step === 'sent' ? null : false;
 
   return (
     <div className="grid gap-5">
@@ -307,9 +330,11 @@ export function OkaforIntervention() {
           next="Chiara Bianchi" nextAt={14.5} nextMoved={reception ? 'no 315 · confirmado pela recepção' : undefined} />
       </Block>
 
-      <Decision id="okafor-choice" title="Como responder" description="Você escolhe; os Okafor aceitam.">
-        <Alternatives labelledBy="okafor-choice" options={OPTIONS} value={option} disabled={locked} onChange={(v) => progress('okafor', { option: v })} />
-        {locked && step !== 'done' && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" aria-hidden />Escolha registrada: {step === 'reception' ? 'a recepção já foi acionada' : 'a mensagem já foi preparada a partir dela'}.</span>}
+      <Decision id="okafor-choice" title="Como responder" description={locked ? undefined : 'Você escolhe a proposta; o aceite é dos Okafor.'}>
+        {locked && chosen
+          ? <DecisionRecord title={`Resposta escolhida · ${chosen.title}`} value={chosen.value}
+              detail={step === 'done' ? 'Aceita pelos Okafor' : step === 'reception' ? 'Recepção acionada · nada prometido aos Okafor' : step === 'sent' ? 'Proposta enviada aos Okafor · não confirmada' : 'Proposta aos Okafor · não confirmada'} />
+          : <Alternatives labelledBy="okafor-choice" options={OPTIONS} value={option} onChange={(v) => progress('okafor', { option: v })} />}
         {!locked && option && <Button variant="link" size="sm" className="h-auto w-fit p-0 text-xs" onClick={() => progress('okafor', { option: undefined })}><Undo2 />Limpar escolha</Button>}
       </Decision>
 
@@ -320,15 +345,15 @@ export function OkaforIntervention() {
               next="Chiara Bianchi" nextAt={14.5} nextMoved={option === 'move' ? (reception ? 'no 315 · confirmado pela recepção' : 'iria para o 315 · proposto') : undefined} />
             <ul className="grid gap-2" aria-label="Condições da proposta">
               {option === 'move' && (
-                <Check3 ok={reception ? true : step === 'reception' ? null : false}
+                <Evidence kind={reception ? 'satisfied' : 'staff'}
                   meta={reception ? 'Confirmado pela recepção · dado simulado' : step === 'reception' ? 'Pedido à recepção · pendente' : 'Pendente · ainda não pedido'}>
-                  Recepção confirma o 315 para a Chiara Bianchi
-                </Check3>
+                  {reception ? 'Recepção confirmou o 315 para a Chiara Bianchi' : 'Aguardando a recepção confirmar o 315 para a Chiara Bianchi'}
+                </Evidence>
               )}
-              <Check3 ok={guestPending}
+              <Evidence kind={option === 'move' ? 'authorization' : 'acceptance'}
                 meta={step === 'sent' ? 'Oferta enviada · aguardando o aceite' : option === 'move' ? 'Pendente · condição financeira, independente da recepção' : 'Pendente · depende da resposta dos Okafor'}>
-                {option === 'move' ? 'Okafor aceitam a meia diária de €190' : 'Okafor aceitam a saída às 12:30'}
-              </Check3>
+                {option === 'move' ? 'Aguardando aceite da meia diária de €190' : 'Aguardando aceite dos Okafor'}
+              </Evidence>
             </ul>
           </div>
         </Block>
@@ -355,7 +380,7 @@ export function OkaforIntervention() {
           )}
         </Block>
       )}
-      {!locked && <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Lock className="mt-0.5 size-3 shrink-0" aria-hidden />A confirmação da recepção não substitui o aceite financeiro dos Okafor. Nada é prometido antes das duas.</p>}
+      {!locked && option === 'move' && <p className="text-xs text-muted-foreground">A confirmação da recepção não substitui o aceite financeiro dos Okafor. Nada é prometido antes das duas.</p>}
       {step === 'done' && <Block label="Resultado"><Outcome title="Caso concluído">{option === 'keep' ? 'Saída às 11:00, com bagagem e lounge.' : option === 'move' ? 'Saída às 15:00 com a meia diária aceita. A Chiara Bianchi fica no 315.' : 'Saída às 12:30. A governança prepara o 214 até as 14:00.'}</Outcome></Block>}
     </div>
   );
@@ -370,7 +395,7 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
   const sent = step === 'sent' || step === 'done';
   const waitingReception = option === 'move' && (step === 'open' || step === 'reception');
   let composer: ReactNode;
-  if (!option) composer = <ConversationState kind="approach">Escolha a resposta em <Button variant="link" className="h-auto p-0" onClick={() => onTab('intervencao')}>Intervenção</Button>: o rascunho é escrito a partir dela.</ConversationState>;
+  if (!option) composer = <ConversationState kind="approach">Nenhuma resposta escolhida. <Button variant="link" className="h-auto p-0" onClick={() => onTab('intervencao')}>Ir para Intervenção</Button></ConversationState>;
   else if (step === 'queued' && left !== null) composer = <SendWindow left={left} to="Chidi Okafor" />;
   else if (!sent) composer = (
     <Composer to="Chidi & Ada Okafor" channel="app" state="draft" lang="en" footer={waitingReception
@@ -379,7 +404,7 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
       {OKAFOR_DRAFTS[option]}
     </Composer>
   );
-  return <CommunicationView c={c} composer={composer} />;
+  return <CommunicationView c={c} composer={composer} collapseHistory={!!option && !sent && step !== 'queued'} />;
 }
 
 /* ─── Hartley's two boats, in the shared grammar: one list for the choice, the review and the reading after sending ─── */
@@ -396,6 +421,14 @@ export function hartleyOptions(): Alternative[] {
   ];
 }
 
+// The Hartley decision read back, the same words in Intervenção, Comunicação and after sending.
+export function HartleyRecord({ action }: { action?: ReactNode }) {
+  const { s } = useSession();
+  const opts = hartleyOptions();
+  if (s.lead === 'A') opts.reverse();
+  return <DecisionRecord title={`Apresentar ambas · ${opts[0].title} primeiro`} detail={`${opts.map((o) => `${o.title} ${o.value}`).join(' · ')}. Ambas serão apresentadas ao hóspede, que decide.`} action={action} />;
+}
+
 /* ─── Hartley, seen from the panel: where it stands, and the way into its workspace ─── */
 export function HartleyBrief() {
   const { s } = useSession();
@@ -403,12 +436,10 @@ export function HartleyBrief() {
   const st = s.send.status;
   const pendingNote = !s.note && s.noteInput.trim();
   const done = [s.note && 'Aniversário usado no caso', s.lead !== 'B' && 'Compartilhado primeiro', s.note && s.tone === 'surprise' && 'Aniversário como surpresa', edited > 0 && (edited === 1 ? '1 parágrafo editado' : `${edited} parágrafos editados`)].filter(Boolean) as string[];
-  const opts = hartleyOptions();
-  if (s.lead === 'A') opts.reverse();
   return (
     <div className="grid gap-5">
-      <Decision id="hartley-presented" title="Alternativas apresentadas" description="Na ordem da mensagem. O hóspede decide.">
-        <Alternatives labelledBy="hartley-presented" options={opts} />
+      <Decision id="hartley-presented" title="Qual alternativa apresentar primeiro?">
+        <HartleyRecord />
       </Decision>
       {(done.length > 0 || pendingNote) && (
         <Block label="Sua contribuição">
@@ -419,17 +450,17 @@ export function HartleyBrief() {
         </Block>
       )}
       {st !== 'draft' && <Block label="Resultado">{st === 'sent'
-        ? <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta. O acompanhamento está em Contexto.</Outcome>
-        : <p className="text-sm text-muted-foreground">A mensagem está na fila de envio e ainda pode ser cancelada.</p>}</Block>}
+        ? <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta.</Outcome>
+        : <p className="text-sm text-muted-foreground">A mensagem está na fila de envio.</p>}</Block>}
     </div>
   );
 }
 
-export function HartleyComms({ c }: { c: LiveCase }) {
+export function HartleyComms({ c, collapse }: { c: LiveCase; collapse?: boolean }) {
   const { s, sendLeft } = useSession();
   const st = s.send.status;
   const composer = st === 'queued' && sendLeft !== null
     ? <SendWindow left={sendLeft} to="James Hartley" />
     : undefined;
-  return <CommunicationView c={c} composer={composer} />;
+  return <CommunicationView c={c} composer={composer} collapseHistory={collapse} />;
 }
