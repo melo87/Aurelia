@@ -1,7 +1,7 @@
 // Shared vocabulary of the product: formatters, people, and the few compositions every surface reuses.
 // Everything visual here is a composition of shadcn/ui components (see DESIGN.md). Nothing is styled from scratch.
 import type { ReactNode } from 'react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { NOW, exceptions, guestById, isToday, minutesLeft, rankExceptions } from '../data/scenario';
 import { useSession } from '../session';
@@ -53,6 +53,7 @@ export function AureliaAvatar({ size = 'sm', className }: { size?: Size; classNa
 export function SofiaAvatar({ size = 'sm', className }: { size?: Size; className?: string }) {
   return (
     <Avatar className={cn(SIZES[size], className)} aria-hidden>
+      <AvatarImage src="/people/sofia-marchetti.webp" alt="" className="object-cover" />
       <AvatarFallback className={cn('bg-foreground font-medium tracking-tight text-background', TEXT[size])}>SM</AvatarFallback>
     </Avatar>
   );

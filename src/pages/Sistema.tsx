@@ -159,7 +159,7 @@ export default function Sistema() {
             </Spec>
           </Block>
 
-          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco íris com o símbolo), Sofia (disco tinta com iniciais), hóspedes (disco neutro).">
+          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco íris com o símbolo), Sofia (foto da concierge; disco tinta com iniciais enquanto carrega), hóspedes (disco neutro).">
             <Spec label="Avatares">
               <span className="flex items-center gap-2 text-sm"><AureliaAvatar size="md" />Aurelia</span>
               <span className="flex items-center gap-2 text-sm"><SofiaAvatar size="md" />Sofia</span>
