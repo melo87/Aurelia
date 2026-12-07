@@ -103,12 +103,12 @@ export function Inbox() {
           {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só. */}
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-10 pl-0 font-normal text-muted-foreground">Caso</TableHead>
+              <TableHead className="h-10 pl-3 font-normal text-muted-foreground">Caso</TableHead>
               {!compact && <TableHead className="h-10 w-[17%] font-normal text-muted-foreground">Hóspede</TableHead>}
               <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[27%]' : 'w-[19%]')}>Status</TableHead>
               <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[18%]' : 'w-[11%]')}>Responsável</TableHead>
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[16%] pr-0' : 'w-[10%]')}>Agir até</TableHead>
-              {!compact && <TableHead className="h-10 w-[21%] pr-0 font-normal text-muted-foreground">Próxima ação</TableHead>}
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[16%] pr-3' : 'w-[10%]')}>Agir até</TableHead>
+              {!compact && <TableHead className="h-10 w-[21%] pr-3 font-normal text-muted-foreground">Próxima ação</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -134,7 +134,7 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
   const next = nextOf(c);
   return (
     <TableRow className="group/row relative align-top" data-state={selected ? 'selected' : undefined} data-case={c.id}>
-      <TableCell className="py-3.5 align-top pl-0 whitespace-normal">
+      <TableCell className="py-3.5 align-top pl-3 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
           <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
           {compact && <span className="text-muted-foreground">{g.name}{` · ${place}`}</span>}
@@ -149,8 +149,8 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
       )}
       <TableCell className="py-3.5 align-top whitespace-normal"><StatusLabel c={c} /></TableCell>
       <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>
-      <TableCell className={cn('py-3.5 align-top', compact && 'pr-0')}><Due c={c} align="start" actOnly /></TableCell>
-      {!compact && <TableCell className="py-3.5 align-top pr-0 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-2" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
+      <TableCell className={cn('py-3.5 align-top', compact && 'pr-3')}><Due c={c} align="start" actOnly /></TableCell>
+      {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-2" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
     </TableRow>
   );
 }
