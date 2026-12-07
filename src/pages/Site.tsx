@@ -6,6 +6,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { AureliaBrand } from '@/components/aurelia-brand';
 
 const links: [string, string][] = [
   ['/', 'Visão geral'], ['/explore', 'Explorar'], ['/decide', 'Decidir'], ['/fundamentos', 'Fundamentação'],
@@ -24,9 +25,8 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
           step lives in the sticky footer ("A seguir"), always in reach without scrolling to the end of the page. */}
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-8">
-          <Link to="/" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>A</span>
-            <span className="font-semibold tracking-tight">Aurelia</span>
+          <Link to="/" aria-label="Aurelia · Visão geral" className="flex items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <AureliaBrand />
           </Link>
           <nav aria-label="Seções" className="flex items-center gap-1">
             {links.map(([to, label], i) => (

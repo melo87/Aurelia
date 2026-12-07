@@ -27,6 +27,7 @@ import { useCases } from './model';
 import { STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 // The case-study page she left from (SiteFrame records it), or the overview.
 const backToStudy = () => { try { return sessionStorage.getItem('aurelia.study') || '/'; } catch { return '/'; } };
@@ -70,9 +71,9 @@ function AppSidebar({ view }: { view: View }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Aurelia · Palazzo Lumen">
               <Link to={home} aria-label="Aurelia · casos">
-                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground" aria-hidden>A</span>
-                <span className="grid flex-1 text-left leading-tight">
-                  <span className="font-semibold tracking-tight">Aurelia</span>
+                <span className="flex aspect-square size-8 items-center justify-center text-primary" aria-hidden><AureliaMark className="!size-6" /></span>
+                <span className="grid flex-1 gap-1 text-left leading-tight">
+                  <span className="text-[18px] leading-none font-medium tracking-[-0.03em] text-primary">Aurelia</span>
                   <span className="truncate text-xs text-muted-foreground">Palazzo Lumen · Amalfi</span>
                 </span>
               </Link>

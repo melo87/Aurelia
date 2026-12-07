@@ -18,6 +18,7 @@ import { Autonomy } from './case/Autonomy';
 import { CasesDemo } from './case/CasesDemo';
 import { ApproachDemo, Note, RiskDemo } from './case/Motion';
 import { AureliaMark } from '@/components/aurelia-mark';
+import { AureliaBrand } from '@/components/aurelia-brand';
 
 const SECTIONS: [string, string][] = [
   ['fundacao', 'Fundação'], ['tabela', 'Tabela'], ['autonomia', 'Autonomia'], ['fundamentos', 'Fundamentos de IA'], ['motion', 'Motion'],
@@ -36,7 +37,7 @@ export default function Laboratorio() {
       <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-8">
           <span className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>A</span>
+            <AureliaBrand wordmark={false} />
             <span className="font-semibold tracking-tight">Laboratório</span>
             <Badge variant="outline" className="font-normal text-muted-foreground">referência interna</Badge>
           </span>

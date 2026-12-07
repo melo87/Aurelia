@@ -29,6 +29,7 @@ import { Alternatives, DecisionRecord, EmptyState, Evidence, hartleyOptions } fr
 import { ConversationState, MessageItem } from '../product/communication';
 import { Term } from './case/Annotated';
 import { AureliaMark } from '@/components/aurelia-mark';
+import { AureliaBrand } from '@/components/aurelia-brand';
 
 // Brand and state live in separate groups: forest is the brand and the primary action, never "done".
 const BRAND: [string, string, string][] = [
@@ -88,7 +89,7 @@ export default function Sistema() {
         <div className="mx-auto max-w-6xl px-10 py-10">
           <header className="flex items-end justify-between gap-6 pb-6">
             <div>
-              <p className="flex items-center gap-2 font-semibold tracking-tight"><span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">A</span>Aurelia</p>
+              <AureliaBrand />
               <h1 className="mt-1 text-3xl font-semibold tracking-tight">Sistema de interface</h1>
               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Folha interna de componentes. Fundação única de todo o projeto, produto e case study: shadcn/ui (Radix, estilo new-york, Lucide, Inter, Tailwind). Cada exemplo é o componente em uso. Regras em DESIGN.md.</p>
             </div>
@@ -122,7 +123,7 @@ export default function Sistema() {
               <p className="tabular-nums text-xl font-semibold">€1.400 · 18:00 · números tabulares</p>
               <p className="text-4xl font-semibold tracking-tight">Título do case study · 36/600</p>
               <p className="text-lg text-muted-foreground">Abertura do case study · 18/400</p>
-              <p className="flex items-center gap-2 font-semibold tracking-tight"><span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">A</span>Aurelia · marca</p>
+              <span className="flex items-center gap-6"><AureliaBrand /><span className="flex items-center gap-2 text-ai"><AureliaMark className="size-6" /><span className="text-[18px] leading-none font-medium tracking-[-0.03em]">Aurelia</span></span></span>
             </div>
           </Block>
 
