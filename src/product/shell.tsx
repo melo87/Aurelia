@@ -48,7 +48,7 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
   const { expanded } = useCaseSheet();
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '15rem' } as CSSProperties}>
+      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '16rem' } as CSSProperties}>
         <AppSidebar view={view} />
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
           <SiteHeader />
@@ -133,6 +133,13 @@ function AppSidebar({ view }: { view: View }) {
       <SidebarFooter className="gap-0 p-0">
         {/* The environment, not the hotel: the demonstration control lives with the frame, out of the work area. */}
         <SidebarMenu className="p-2">
+          {/* The way back to the case study, beside the environment control: the product is one stop of the
+              presentation, not a dead end. It returns to the page she came from. */}
+          <SidebarMenuItem>
+            <SidebarMenuButton size="sm" asChild tooltip="Voltar ao Racional do projeto" className="text-muted-foreground">
+              <Link to={backToStudy()}><BookOpen /><span>Voltar ao Racional do projeto</span></Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <DemoControl />
           </SidebarMenuItem>
@@ -174,11 +181,6 @@ function SiteHeader() {
         <SearchButton />
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
         <ClockNow />
-        <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-        {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
-        <Button variant="ghost" size="sm" asChild className="h-7 gap-1.5 px-2 font-normal text-muted-foreground">
-          <Link to={backToStudy()}><BookOpen className="size-3.5" />Racional do projeto</Link>
-        </Button>
       </div>
     </header>
   );
