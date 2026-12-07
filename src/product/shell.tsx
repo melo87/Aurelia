@@ -35,11 +35,20 @@ const backToStudy = () => { try { return sessionStorage.getItem('aurelia.study')
 export type View = Perspective | 'case' | 'message' | 'page';
 export const isPerspective = (v: View): v is Perspective => v in PERSPECTIVES;
 
+const STATE_SHORT: Record<string, string> = { 'needs-you': 'Precisa de você', 'with-aurelia': 'Em andamento', waiting: 'Aguardando', done: 'Concluído' };
+
+// Na lateral, o nome curto do pedido (o completo fica no tooltip e no caso).
+const SHORT_TITLE: Record<string, string> = {
+  'Mesa do chef hoje à noite': 'Mesa do chef', 'Barco ao pôr do sol no domingo': 'Barco ao pôr do sol', 'Helicóptero para Nápoles': 'Helicóptero',
+  'Mesa no Da Adolfo na sexta': 'Mesa no Da Adolfo', 'Aula de culinária privativa': 'Aula de culinária', 'Ingressos para concerto em Ravello': 'Ingressos em Ravello',
+  'Barco em família para Capri': 'Barco para Capri',
+};
+
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
   const { expanded } = useCaseSheet();
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '13.5rem' } as CSSProperties}>
+      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '15rem' } as CSSProperties}>
         <AppSidebar view={view} />
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
           <SiteHeader />
@@ -77,17 +86,6 @@ function AppSidebar({ view }: { view: View }) {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          {/* O ambiente de trabalho: o hotel, com monograma neutro. Só identifica; sem seletor, porque não há outro. */}
-          <SidebarMenuItem>
-            <div aria-label="Workspace: Palazzo Lumen, Concierge" title="Palazzo Lumen · Concierge"
-              className="flex items-center gap-2 rounded-lg border bg-background p-2 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-medium text-muted-foreground" aria-hidden>PL</span>
-              <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="text-sm font-medium">Palazzo Lumen</span>
-                <span className="text-xs text-muted-foreground">Concierge</span>
-              </span>
-            </div>
-          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
@@ -119,8 +117,8 @@ function AppSidebar({ view }: { view: View }) {
                       <Link to={pathOf(c!, home)} aria-current={here ? 'true' : undefined}>
                         <Icon className={cn(risk ? 'text-destructive' : c!.state === 'needs-you' ? 'text-warning' : c!.state === 'done' ? 'text-success' : c!.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} />
                         <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-                          <span className="truncate">{guestById(c!.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · {c!.title}</span>
-                          <span className={cn('truncate text-xs', c!.state === 'needs-you' ? 'text-warning' : 'text-muted-foreground')}>{risk ? `Segurança · ${c!.status}` : c!.status}</span>
+                          <span className="truncate">{SHORT_TITLE[c!.title] ?? c!.title}</span>
+                          <span className="truncate text-xs text-muted-foreground">{guestById(c!.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · {risk ? 'Segurança' : c!.paused ? 'Aurelia pausada' : STATE_SHORT[c!.state]}</span>
                         </span>
                       </Link>
                     </SidebarMenuButton>
@@ -144,7 +142,7 @@ function AppSidebar({ view }: { view: View }) {
           <SofiaAvatar size="lg" />
           <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">Sofia Marchetti</span>
-            <span className="truncate text-xs text-muted-foreground">Concierge · turno da manhã</span>
+            <span className="truncate text-xs text-muted-foreground">Concierge · Palazzo Lumen</span>
           </span>
         </div>
       </SidebarFooter>
