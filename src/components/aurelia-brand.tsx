@@ -8,7 +8,7 @@ export function AureliaBrand({ className, wordmark = true }: { className?: strin
   return (
     <span className={cn('flex items-center gap-2 text-primary', className)}>
       <AureliaMark className="size-6" />
-      {wordmark && <span className="font-brand text-[18px] leading-none font-medium tracking-[-0.02em]">Aurelia</span>}
+      {wordmark && <span className="font-brand text-[18px] leading-none font-semibold tracking-[-0.02em]">Aurelia</span>}
     </span>
   );
 }
