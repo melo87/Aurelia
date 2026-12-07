@@ -69,15 +69,24 @@ function AppSidebar({ view }: { view: View }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="Aurelia · Palazzo Lumen">
+            {/* A plataforma: a marca Aurelia, sem container. */}
+            <SidebarMenuButton size="lg" asChild tooltip="Aurelia">
               <Link to={home} aria-label="Aurelia · casos">
                 <span className="flex aspect-square size-8 items-center justify-center text-primary" aria-hidden><AureliaMark className="!size-6" /></span>
-                <span className="grid flex-1 gap-1 text-left leading-tight">
-                  <span className="text-[18px] leading-none font-medium tracking-[-0.03em] text-primary">Aurelia</span>
-                  <span className="truncate text-xs text-muted-foreground">Palazzo Lumen · Amalfi</span>
-                </span>
+                <span className="text-[18px] leading-none font-medium tracking-[-0.03em] text-primary">Aurelia</span>
               </Link>
             </SidebarMenuButton>
+          </SidebarMenuItem>
+          {/* O ambiente de trabalho: o hotel, com monograma neutro. Só identifica; sem seletor, porque não há outro. */}
+          <SidebarMenuItem>
+            <div aria-label="Workspace: Palazzo Lumen, Concierge" title="Palazzo Lumen · Concierge"
+              className="flex items-center gap-2 rounded-lg border bg-background p-2 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-medium text-muted-foreground" aria-hidden>PL</span>
+              <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="text-sm font-medium">Palazzo Lumen</span>
+                <span className="text-xs text-muted-foreground">Concierge</span>
+              </span>
+            </div>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
