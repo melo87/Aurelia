@@ -35,7 +35,7 @@ import { AureliaBrand } from '@/components/aurelia-brand';
 const BRAND: [string, string, string][] = [
   ['primary', 'Forest · identidade e ação principal', 'bg-primary'],
   ['primary-foreground', 'Texto sobre forest', 'bg-primary-foreground'],
-  ['annotation', 'Nota de design (case study): cinza, com contorno tracejado no destaque', 'bg-annotation'],
+  ['annotation', 'Nota de design (case study): verde da marca claro, com contorno tracejado no destaque', 'bg-annotation'],
 ];
 // Stone, the official shadcn base color, unchanged except for --input (3:1 contrast for form controls).
 const NEUTRAL: [string, string, string][] = [
@@ -237,7 +237,7 @@ export default function Sistema() {
             <ScopeList />
           </Block>
 
-          <Block title="Camada de explicação (case study)" note="Anotações de design usam a superfície cinza --annotation, destaque em contorno cinza tracejado, e texto em parágrafo; a interface aparece em recortes reais. Uma região por vez, perto do elemento. Termos técnicos em inglês só como legenda de um argumento em português.">
+          <Block title="Camada de explicação (case study)" note="Anotações de design usam a superfície verde clara --annotation, destaque em contorno verde tracejado, e texto em parágrafo; a interface aparece em recortes reais. Uma região por vez, perto do elemento. Termos técnicos em inglês só como legenda de um argumento em português.">
             <Spec label="Anotação e termo">
               <Note kicker="Prazo para agir">Ter 18:00. A pré-reserva vence qui 18:00.</Note>
               <Term>Exception-based management</Term>

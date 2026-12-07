@@ -48,12 +48,13 @@ function useSequence(count: number, dwell: number) {
   return { ref, step, playing, play, go };
 }
 
-// The annotation layer: gray paper, no outline, never a colour of the product, always beside what it explains.
+// The annotation layer: the voice of the case, in a pale tint of the brand green, no outline, never the AI violet,
+// always beside what it explains.
 export function Note({ children, kicker, caret = 'left', className }: { children: ReactNode; kicker?: string; caret?: 'left' | 'right' | 'side' | 'none'; className?: string }) {
   return (
     <span className={cn('relative block rounded-md bg-annotation px-3 py-2 text-sm leading-snug text-annotation-foreground', className)}>
       {caret !== 'none' && <span aria-hidden className={cn('absolute size-2.5 rotate-45 bg-annotation', caret === 'side' ? 'top-3 -left-1' : caret === 'left' ? '-top-1 left-5' : '-top-1 right-5')} />}
-      {kicker && <span className="mb-0.5 block text-xs font-medium text-muted-foreground">{kicker}</span>}
+      {kicker && <span className="mb-0.5 block text-xs font-medium text-annotation-foreground/75">{kicker}</span>}
       {children}
     </span>
   );

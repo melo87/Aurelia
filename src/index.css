@@ -105,9 +105,9 @@
 
   /* Só no case study: a camada de anotação de design, que não pode parecer interface. 06/12: cinza, não tinta
      preta; o destaque é um contorno cinza tracejado, nunca um anel sólido. */
-  --annotation: oklch(0.965 0.002 75);              /* superfície da nota */
-  --annotation-foreground: oklch(0.37 0.01 58);     /* texto da nota, ~9:1 */
-  --annotation-line: oklch(0.62 0.01 58);           /* contorno tracejado, guias e borda da nota */
+  --annotation: oklch(0.962 0.016 173.8);          /* superfície da nota: o verde da marca bem claro (#e8f6f1) */
+  --annotation-foreground: oklch(0.333 0.053 173.8); /* texto da nota: o verde da marca, 10,6:1 */
+  --annotation-line: oklch(0.58 0.065 173.8);       /* contorno tracejado e guias, 4:1 sobre branco */
 
   --sidebar: oklch(0.985 0.001 106.423);
   --sidebar-foreground: oklch(0.147 0.004 49.25);
