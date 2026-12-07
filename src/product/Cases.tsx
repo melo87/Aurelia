@@ -4,7 +4,7 @@
 // states and everything Sofia did live in the session, not in a view.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, CalendarRange, Clock, Columns3, List, LogIn, LogOut, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarRange, Clock, Columns3, List, LogIn, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
@@ -15,6 +15,7 @@ import { CLOCK, PERSPECTIVES, type Perspective } from '../session';
 import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
 import { useCases } from './model';
 import { SCOPES, useCaseSheet, useScope, type ScopeId } from './caseui';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
 const HINT: Record<Perspective, string> = {
@@ -197,7 +198,7 @@ export function ShiftSynthesis() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="h-6 gap-1 rounded-md bg-ai-muted px-2 text-xs text-ai hover:bg-ai-muted/70 hover:text-ai data-[state=open]:ring-1 data-[state=open]:ring-ai/30 [&_svg:not([class*='size-'])]:size-3.5" title="O que a Aurelia lê em todos os casos agora">
-          <Sparkles />Síntese
+          <AureliaMark />Síntese
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[420px] p-0" aria-label="Síntese da Aurelia">

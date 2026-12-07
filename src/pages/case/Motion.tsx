@@ -4,13 +4,14 @@
 // Toca uma vez quando entra na tela; em repouso (e sem movimento) fica a composição estática completa.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { Mail, RotateCcw, Sparkles } from 'lucide-react';
+import { Mail, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { buildDraft, draft, type Lead, type Tone } from '../../data/scenario';
 import { CaseRow, CasesTable, TODAY, type Spot } from './CasesDemo';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -177,7 +178,7 @@ export function ApproachDemo({ controls, essential }: { controls?: boolean; esse
             options={[['B', 'Privativo'], ['A', 'Compartilhado']]} suggested="B" />
           <Choice label="Aniversário de 10 anos" value={a.tone} onChange={(v) => set({ tone: v as Tone })}
             options={[['mention', 'Mencionar'], ['surprise', 'Surpresa']]} suggested="mention" />
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Sparkles className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />Sugestão da Aurelia: abrir pelo Privativo e mencionar a data, com base na nota da Sofia.</p>
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><AureliaMark className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />Sugestão da Aurelia: abrir pelo Privativo e mencionar a data, com base na nota da Sofia.</p>
         </section>
 
         {/* O resultado: a mensagem, com a anotação na margem, na altura do parágrafo que mudou. */}
@@ -227,7 +228,7 @@ function Choice({ label, value, onChange, options, suggested }: { label: string;
       <ToggleGroup type="single" variant="outline" size="sm" value={value} onValueChange={(v) => v && onChange(v)} className="w-full">
         {options.map(([v, l]) => (
           <ToggleGroupItem key={v} value={v} className="flex-1 gap-1 text-xs">
-            {l}{v === suggested && <Sparkles className="size-3 text-ai" aria-label="sugerido pela Aurelia" />}
+            {l}{v === suggested && <AureliaMark className="size-3 text-ai" aria-label="sugerido pela Aurelia" />}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

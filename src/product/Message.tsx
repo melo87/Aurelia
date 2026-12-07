@@ -3,7 +3,7 @@
 // review and edit in place → resolve divergences where they are. Sending is the footer's one action.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Languages, Pencil, Sparkles, Undo2 } from 'lucide-react';
+import { AlertTriangle, Languages, Pencil, Undo2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +14,7 @@ import { GuestAvatar, ORDINAL, SofiaAvatar } from './shared';
 import type { DetailTab } from './caseui';
 import { AnniversaryTone, HartleyIntent, useNote } from './Case';
 import { HartleyRecord } from './interventions';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
 const isEdited = (e?: Edit) => !!e && e.text !== e.base;
@@ -172,7 +173,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
       <section ref={editorRef} tabIndex={-1} aria-label="Mensagem" className="grid min-w-0 scroll-mt-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 content-start overflow-hidden rounded-lg border">
         <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
           <h3 className="text-sm font-semibold">Revisar mensagem</h3>
-          <span className="flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3.5" aria-hidden />Rascunho da Aurelia</span>
+          <span className="flex items-center gap-1 text-xs text-ai"><AureliaMark className="size-3.5" aria-hidden />Rascunho da Aurelia</span>
         </div>
         {chosen ? (
           <>

@@ -2,7 +2,7 @@
 // tokens, so this page cannot drift from the implementation. Documented in DESIGN.md.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, Layers, List, Maximize2, Search as SearchIcon, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, Layers, List, Maximize2, Search as SearchIcon, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -28,6 +28,7 @@ import { Note } from './case/Motion';
 import { Alternatives, DecisionRecord, EmptyState, Evidence, hartleyOptions } from '../product/interventions';
 import { ConversationState, MessageItem } from '../product/communication';
 import { Term } from './case/Annotated';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 // Brand and state live in separate groups: forest is the brand and the primary action, never "done".
 const BRAND: [string, string, string][] = [
@@ -47,7 +48,7 @@ const STATE: [string, string, string][] = [
   ['success', 'Feito ou confirmado · verde próprio, não o da marca', 'bg-success'],
   ['warning', 'Âmbar · atenção: condição quebrada, prazo < 3 h, divergência', 'bg-warning'],
   ['destructive', 'Risco: segurança do hóspede, erro, ação destrutiva', 'bg-destructive'],
-  ['ai', 'Íris · atuação da Aurelia, sempre com a faísca e o nome', 'bg-ai'],
+  ['ai', 'Íris · atuação da Aurelia, sempre com o símbolo e o nome', 'bg-ai'],
 ];
 const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted']];
 
@@ -106,7 +107,7 @@ export default function Sistema() {
               <Badge variant="success"><Check />Confirmado</Badge>
               <Badge variant="warning"><Clock />em 1 h 50</Badge>
               <Badge variant="destructive"><ShieldAlert />Segurança</Badge>
-              <Badge variant="ai"><Sparkles />Aurelia</Badge>
+              <Badge variant="ai"><AureliaMark />Aurelia</Badge>
               <Badge variant="outline"><Hourglass />Aguardando</Badge>
             </Spec>
           </Block>
@@ -157,7 +158,7 @@ export default function Sistema() {
             </Spec>
           </Block>
 
-          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco íris com faísca), Sofia (disco tinta com iniciais), hóspedes (disco neutro).">
+          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco íris com o símbolo), Sofia (disco tinta com iniciais), hóspedes (disco neutro).">
             <Spec label="Avatares">
               <span className="flex items-center gap-2 text-sm"><AureliaAvatar size="md" />Aurelia</span>
               <span className="flex items-center gap-2 text-sm"><SofiaAvatar size="md" />Sofia</span>
@@ -223,7 +224,7 @@ export default function Sistema() {
               <span className="h-0 w-16 border-t border-dashed border-foreground/40" />
               <span className="flex h-7 items-center gap-1 rounded-md border border-warning/50 bg-warning-muted px-1.5 text-xs font-medium text-warning"><CircleAlert className="size-3.5" />Barco ao pôr do sol</span>
               <span className="flex h-7 items-center gap-1 rounded-md border border-destructive/50 bg-destructive-muted px-1.5 text-xs font-medium text-destructive"><ShieldAlert className="size-3.5" />Mesa do chef</span>
-              <span className="flex h-7 items-center gap-1 rounded-md border border-ai/30 bg-ai-muted px-1.5 text-xs font-medium text-ai"><Sparkles className="size-3.5" />Com a Aurelia</span>
+              <span className="flex h-7 items-center gap-1 rounded-md border border-ai/30 bg-ai-muted px-1.5 text-xs font-medium text-ai"><AureliaMark className="size-3.5" />Com a Aurelia</span>
               <span className="flex size-4 items-center justify-center rounded-full bg-success text-white"><Check className="size-2.5" /></span><span className="text-xs text-muted-foreground">serviço confirmado</span>
             </Spec>
             <Accordion type="single" collapsible className="max-w-xl rounded-lg border px-4">
@@ -255,7 +256,7 @@ export default function Sistema() {
               </Card>
               <Card className="gap-3 border-ai/20 bg-ai-muted/60 py-5">
                 <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><AureliaAvatar size="sm" />Voz da Aurelia</CardTitle></CardHeader>
-                <CardContent className="px-5 text-sm">Sugestões da Aurelia ficam em superfície íris, com a faísca e o nome. A contribuição humana fica em cartão branco, ao lado e antes, porque é a causa.</CardContent>
+                <CardContent className="px-5 text-sm">Sugestões da Aurelia ficam em superfície íris, com o símbolo e o nome. A contribuição humana fica em cartão branco, ao lado e antes, porque é a causa.</CardContent>
               </Card>
             </div>
             <Separator />
@@ -362,7 +363,7 @@ function CasePatterns() {
             </Command>
           </div>
           <Card className="gap-2 border-ai/20 bg-ai-muted/60 py-4">
-            <CardHeader className="px-5"><CardTitle className="flex items-center gap-2 text-sm"><Sparkles className="size-4 text-ai" aria-hidden />Síntese da Aurelia</CardTitle></CardHeader>
+            <CardHeader className="px-5"><CardTitle className="flex items-center gap-2 text-sm"><AureliaMark className="size-4 text-ai" aria-hidden />Síntese da Aurelia</CardTitle></CardHeader>
             <CardContent className="px-5 text-sm">Popover ao lado do seletor, em qualquer visualização: uma frase, o que mudou desde o início do turno, números que levam à visualização. Não responde perguntas livres.</CardContent>
           </Card>
         </div>
