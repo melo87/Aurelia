@@ -37,7 +37,7 @@ export const STEPS: Step[] = [
   { id: 'caso', short: 'Caso', title: 'Um caso', line: 'De qualquer perspectiva se chega ao mesmo caso. A síntese da Aurelia atravessa as três.', apart: 1, focus: ['beam', 'core'] },
   { id: 'momentos', short: 'Momentos', title: 'Três momentos', line: 'Entender o que subiu, intervir com julgamento, continuar com a Aurelia.', apart: 1, focus: ['cycle'] },
   { id: 'responsabilidade', short: 'Quem está com o caso', title: 'Quem está com o caso', line: 'A Aurelia executa por trás do caso. Uma exceção o devolve à concierge, que decide e o devolve.', apart: 1, focus: ['cycle', 'core'] },
-  { id: 'completa', short: 'Completa', title: 'A Aurelia opera. A concierge julga.', line: 'Toda perspectiva chega ao mesmo caso, e todo caso circula entre a Aurelia e a concierge.', apart: 0, focus: 'all' },
+  { id: 'completa', short: 'Completa', title: 'A Aurelia opera. A concierge assume a exceção.', line: 'Toda perspectiva chega ao mesmo caso, e todo caso circula entre a Aurelia e a concierge.', apart: 0, focus: 'all' },
 ];
 const DWELL = [2200, 3200, 3800, 3000, 5000, 0];
 

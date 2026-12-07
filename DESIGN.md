@@ -75,7 +75,7 @@ Texto sobre branco acima de 4,5:1 em todas as cores de estado; contorno de contr
 | Meta e cabeçalho de painel | `text-xs` (12), `text-muted-foreground` | prazos relativos, "Perfil" |
 | Números | `tabular-nums` | €1.400, 18:00 |
 | Mensagem ao hóspede | `text-sm leading-relaxed`, `lang="en"` | corpo do e-mail |
-| Título do case study | `text-4xl font-semibold tracking-tight` | A Aurelia opera. A concierge julga. |
+| Título do case study | `text-4xl font-semibold tracking-tight` | A Aurelia opera. A concierge assume a exceção. |
 | Abertura do case study | `text-lg text-muted-foreground` | parágrafo de abertura |
 | Título de seção do case study | `text-2xl font-semibold tracking-tight` | Prazo para agir não é a data da experiência |
 | Anotação de design | `Note`: `text-sm` sobre `--annotation` | "Ter 18:00. A pré-reserva vence qui 18:00." |

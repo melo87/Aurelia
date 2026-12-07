@@ -18,7 +18,7 @@ export default function Home() {
         <div className="grid gap-6">
           <div className="grid gap-4">
             <span className="text-sm font-medium text-primary">Aurelia · concierge com agentes de IA para hotéis de luxo</span>
-            <h1 id="tese" className="text-6xl leading-none font-semibold tracking-tight text-balance">A Aurelia opera. A concierge julga.</h1>
+            <h1 id="tese" className="text-6xl leading-none font-semibold tracking-tight text-balance">A Aurelia opera. A concierge assume a exceção.</h1>
           </div>
           <p className="max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
             Uma concierge acompanha 40 hóspedes. Agentes de IA executam transfers, reservas e contatos com fornecedores. A interface prioriza o que exige julgamento, autorização ou um contexto que só a concierge tem.
