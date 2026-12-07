@@ -3,7 +3,7 @@
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { BookOpen, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
   SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
@@ -137,7 +137,7 @@ function AppSidebar({ view }: { view: View }) {
               presentation, not a dead end. It returns to the page she came from. */}
           <SidebarMenuItem>
             <SidebarMenuButton size="sm" asChild tooltip="Voltar ao Racional do projeto" className="text-muted-foreground">
-              <Link to={backToStudy()}><BookOpen /><span>Voltar ao Racional do projeto</span></Link>
+              <Link to={backToStudy()}><ArrowLeft /><span>Voltar ao Racional do projeto</span></Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
