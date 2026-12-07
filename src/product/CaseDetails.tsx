@@ -127,13 +127,13 @@ export function CaseNotice({ c }: { c: LiveCase }) {
   let node: ReactNode = null;
   const safety = c.safety && open ? (SAFETY_NOTICE[c.id]?.(c) ?? null) : null;
   if (safety) {
-    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-sm font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-xs leading-5 font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden />
       <span>{safety}</span></p>;
   } else if (c.paused) {
-    node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm"><Hand className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+    node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-xs leading-5"><Hand className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" aria-hidden />
       <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas: ela não cobra nem envia nada; continua só preparando rascunhos para você revisar.</span></p>;
   } else if (c.dependency && open && !c.safety) {
-    node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-sm text-warning"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+    node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-xs leading-5 text-warning"><Lock className="mt-[3px] size-3.5 shrink-0" aria-hidden />
       <span><span className="font-medium">{c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}</span></p>;
   }
   return node ? <div role="note" aria-label="Aviso do caso">{node}</div> : null;
