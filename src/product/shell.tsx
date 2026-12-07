@@ -103,7 +103,7 @@ function AppSidebar({ view }: { view: View }) {
                 presentation, not a dead end. It returns to the page she came from. */}
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Voltar ao Racional do projeto">
-                <Link to={backToStudy()}><ArrowLeft /><span>Voltar ao Racional do projeto</span></Link>
+                <Link to={backToStudy()} aria-label="Voltar ao Racional do projeto"><ArrowLeft /><span>Racional do projeto</span></Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
