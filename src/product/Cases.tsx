@@ -75,12 +75,13 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
     <Compact.Provider value={compact}>
       <div ref={ref} className="flex min-h-0 min-w-0 flex-1 flex-col" data-compact={compact ? 'true' : 'false'}>
         <header className="grid min-w-0 gap-3.5 px-6 pt-6 pb-5">
-          {/* The cases are the title; the count of the scope is local and says so. The views organise the same cases. */}
-          <div className="flex items-baseline justify-between gap-4">
+          {/* The cases are the title; the views (same cases, three arrangements) sit on its line, to the right.
+              The scope count stays for screen readers only: the scope strip already shows every count. */}
+          <div className="flex items-center justify-between gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">Casos</h1>
-            <span className="tabular-nums text-xs text-muted-foreground" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
+            <span className="sr-only" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
+            <ViewSwitch view={view} />
           </div>
-          <ViewSwitch view={view} />
           {/* The shift's indicators are global (every case, whatever the scope), labelled as such. The synthesis is the
               Aurelia reading all of them: a capability of the workspace, not a fourth view. */}
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
