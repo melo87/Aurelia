@@ -116,18 +116,19 @@ export function KeyFacts({ c, className }: { c: LiveCase; className?: string }) 
 }
 
 // What must never disappear behind a tab: a safety risk and what it blocks, a critical dependency or a pause.
-// One short line, with words; said here once and not repeated in the regions below.
+// One short line, with words (it must fit the 574 px drawer on one line, so the tabs below never move between states);
+// said here once and not repeated in the regions below.
 const SAFETY_NOTICE: Record<string, (c: LiveCase) => string | null> = {
   nakamura: (c) => (c.state === 'done' ? null
     : c.dependency?.detail?.startsWith('Recebido') ? 'Alergia grave a castanhas. Protocolo recebido: a mesa só é confirmada por você.'
-      : 'Alergia grave a castanhas. Mesa bloqueada até o chef enviar o protocolo por escrito.'),
+      : 'Alergia grave a castanhas. Mesa bloqueada até o protocolo escrito do chef.'),
 };
 export function CaseNotice({ c }: { c: LiveCase }) {
   const open = c.state !== 'done';
   let node: ReactNode = null;
   const safety = c.safety && open ? (SAFETY_NOTICE[c.id]?.(c) ?? null) : null;
   if (safety) {
-    node = <p className="flex items-start gap-2 min-h-14 rounded-md bg-destructive-muted px-3 py-2 text-xs leading-5 font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden />
+    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-xs leading-5 font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden />
       <span>{safety}</span></p>;
   } else if (c.paused) {
     node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-xs leading-5"><Hand className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" aria-hidden />

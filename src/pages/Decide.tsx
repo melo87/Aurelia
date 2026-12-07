@@ -1,5 +1,6 @@
-// Decidir: the thesis beside the Anatomia da Aurelia in the first fold, then the choice in three columns (why, cost,
-// compensation), then the fit by context, where another concept would be the default. Each argument is made once.
+// Decidir: the thesis beside the Anatomia da Aurelia in the first fold, then the choice in three columns (what it
+// solves, what the concierge gains, how the product compensates), then the fit by context, where another concept
+// would be the default. Each argument is made once.
 import { Link } from 'react-router';
 import { ArrowRight, CalendarRange, Inbox, ScrollText, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -10,12 +11,13 @@ import { cn } from '@/lib/utils';
 import { Lead, SiteFrame } from './Site';
 import { CONTEXTS, FitCell, type Perspective } from './perspectives';
 
-// The choice in three short columns: why, what it costs, how the product compensates. Not a one-to-one map from
-// the three concepts to the three views.
+// The choice in three short columns: what it solves, what the concierge gains, and how the product compensates
+// what the list leaves out (the cost is said there, once). Not a one-to-one map from the three concepts to the views.
+// Plain words for a reader without the project's context (Léo, 07/12).
 const CHOICE: [string, string][] = [
-  ['Por que a Inbox', 'O que exige minha ação agora?'],
-  ['Custo aceito', 'A fila fragmenta a visão contínua da estadia.'],
-  ['Compensação', 'Timeline, Kanban e Síntese complementam a fila.'],
+  ['O que ela resolve', 'Responde à pergunta que a concierge faz o turno inteiro: o que precisa de mim agora?'],
+  ['O que a concierge ganha', 'Atenção só onde ela faz diferença: umas seis exceções por turno, em vez de 40 estadias para varrer.'],
+  ['Como o produto compensa', 'A lista separa os pedidos de um mesmo hóspede. A Timeline os reúne na estadia, o Kanban agrupa os casos por estado e a Síntese resume o turno.'],
 ];
 
 // Columns of the fit table: the concepts as explored, not the product's views.
@@ -39,9 +41,9 @@ export default function Decide() {
         <section aria-label="Anatomia da Aurelia"><Anatomy /></section>
       </section>
 
-      {/* The choice, its cost and how the product compensates it, each said once */}
+      {/* The choice, its gain and how the product compensates its cost, each said once */}
       <section aria-labelledby="deliberada" className="grid gap-6 border-t pt-10">
-        <Lead id="deliberada" title="Uma escolha deliberada" />
+        <Lead id="deliberada" title="A decisão: priorizar a exceção." />
         <div className="grid grid-cols-3 gap-8">
           {CHOICE.map(([t, line]) => (
             <div key={t} className="grid content-start gap-1.5">
