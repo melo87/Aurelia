@@ -148,7 +148,7 @@ export function ScopeFilters({ compact }: { compact: boolean }) {
             <ToggleGroupItem key={x.id} value={x.id as ScopeId} aria-label={`${x.label}: ${n}`} data-scope={x.id}
               className={cn(
                 'rounded-lg border bg-background text-foreground shadow-none first:rounded-lg last:rounded-lg hover:bg-muted/60 hover:text-foreground data-[state=on]:border-foreground/15 data-[state=on]:bg-muted',
-                compact ? 'h-8 gap-1.5 px-3 text-sm' : 'h-auto flex-col items-start justify-start gap-1 px-4 py-3 text-left',
+                compact ? 'h-8 flex-none gap-1.5 px-3 text-sm' : 'h-auto flex-col items-start justify-start gap-1 px-4 py-3 text-left',
               )}>
               <x.icon className={cn('size-4', x.tone)} aria-hidden />
               {compact
