@@ -43,7 +43,7 @@ Base **Stone** oficial do shadcn, em oklch, sem alteração nos neutros. Fora de
 | `--primary` | `oklch(0.333 0.053 173.8)` (forest) | identidade; ação principal. Nunca sinônimo de "feito" |
 | `--input` | `oklch(0.67 0.012 56.259)` | contorno de controle a 3:1 (o Stone original fica abaixo) |
 | `--destructive` | `oklch(0.505 0.2 27.5)` | escurecido para 6:1 em texto; mais saturado (06/12) |
-| `--annotation` / `-foreground` / `-line` | `oklch(0.965 0.002 75)` / `oklch(0.37 0.01 58)` / `oklch(0.62 0.01 58)` | anotações de design no case study, em cinza: nota em superfície cinza com borda fina, destaque em contorno cinza tracejado (nunca anel sólido ou tinta preta); nunca no produto |
+| `--annotation` / `-foreground` / `-line` | `oklch(0.965 0.002 75)` / `oklch(0.37 0.01 58)` / `oklch(0.62 0.01 58)` | anotações de design no case study, em cinza: nota em superfície cinza sem contorno, destaque em contorno cinza tracejado (nunca anel sólido ou tinta preta); nunca no produto |
 
 ### Estado
 
