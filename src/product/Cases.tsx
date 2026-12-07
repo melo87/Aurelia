@@ -80,7 +80,7 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
           <div className="flex items-center justify-between gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">Casos</h1>
             <span className="sr-only" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
-            <ViewSwitch view={view} />
+            <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground" aria-hidden>Visualização</span><ViewSwitch view={view} /></div>
           </div>
           {/* The shift's indicators are global (every case, whatever the scope), labelled as such. The synthesis is the
               Aurelia reading all of them: a capability of the workspace, not a fourth view. */}

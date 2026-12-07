@@ -81,7 +81,7 @@ function AppSidebar({ view }: { view: View }) {
             {/* A plataforma: a marca Aurelia, sem container. */}
             <SidebarMenuButton size="lg" asChild tooltip="Aurelia">
               <Link to={home} aria-label="Aurelia · casos">
-                <span className="flex aspect-square size-8 items-center justify-center text-primary" aria-hidden><AureliaMark className="!size-6" /></span>
+                <span className="flex size-6 shrink-0 items-center justify-center text-primary group-data-[collapsible=icon]:size-8" aria-hidden><AureliaMark className="!size-6" /></span>
                 <span className="text-[18px] leading-none font-medium tracking-[-0.03em] text-primary">Aurelia</span>
               </Link>
             </SidebarMenuButton>
