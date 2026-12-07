@@ -99,6 +99,13 @@ function AppSidebar({ view }: { view: View }) {
                 <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}><Layers /><span>Casos</span></Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            {/* The way back to the case study, right under Casos (Léo, 07/12): the product is one stop of the
+                presentation, not a dead end. It returns to the page she came from. */}
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Voltar ao Racional do projeto">
+                <Link to={backToStudy()} aria-label="Voltar ao Racional do projeto"><ArrowLeft /><span>Racional do projeto</span></Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
 
@@ -133,13 +140,6 @@ function AppSidebar({ view }: { view: View }) {
       <SidebarFooter className="gap-0 p-0">
         {/* The environment, not the hotel: the demonstration control lives with the frame, out of the work area. */}
         <SidebarMenu className="p-2">
-          {/* The way back to the case study, beside the environment control: the product is one stop of the
-              presentation, not a dead end. It returns to the page she came from. */}
-          <SidebarMenuItem>
-            <SidebarMenuButton size="sm" asChild tooltip="Voltar ao Racional do projeto" className="text-muted-foreground">
-              <Link to={backToStudy()} aria-label="Voltar ao Racional do projeto"><ArrowLeft /><span>Voltar ao Racional</span></Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <DemoControl />
           </SidebarMenuItem>
