@@ -146,7 +146,7 @@ function AppSidebar({ view }: { view: View }) {
         </SidebarMenu>
         {/* Same height as the case footer, so the two dividers line up across the screen. */}
         <div data-sidebar-profile className="flex h-[65px] items-center gap-2 border-t px-2">
-          <SofiaAvatar size="lg" />
+          <SofiaAvatar size="lg" photo />
           <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">Sofia Marchetti</span>
             <span className="truncate text-xs text-muted-foreground">Concierge · Palazzo Lumen</span>

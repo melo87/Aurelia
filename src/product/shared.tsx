@@ -50,10 +50,11 @@ export function AureliaAvatar({ size = 'sm', className }: { size?: Size; classNa
     </Avatar>
   );
 }
-export function SofiaAvatar({ size = 'sm', className }: { size?: Size; className?: string }) {
+// photo: only the profile in the sidebar shows her face; lists and records keep SM (no repeated faces down a column).
+export function SofiaAvatar({ size = 'sm', className, photo = false }: { size?: Size; className?: string; photo?: boolean }) {
   return (
     <Avatar className={cn(SIZES[size], className)} aria-hidden>
-      <AvatarImage src="/people/sofia-marchetti.webp" alt="" className="object-cover" />
+      {photo && <AvatarImage src="/people/sofia-marchetti.webp" alt="" className="object-cover" />}
       <AvatarFallback className={cn('bg-foreground font-medium tracking-tight text-background', TEXT[size])}>SM</AvatarFallback>
     </Avatar>
   );
