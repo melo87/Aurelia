@@ -34,7 +34,7 @@ import { AureliaMark } from '@/components/aurelia-mark';
 const BRAND: [string, string, string][] = [
   ['primary', 'Forest · identidade e ação principal', 'bg-primary'],
   ['primary-foreground', 'Texto sobre forest', 'bg-primary-foreground'],
-  ['annotation', 'Tinta das anotações de design (case study)', 'bg-annotation'],
+  ['annotation', 'Nota de design (case study): cinza, com contorno tracejado no destaque', 'bg-annotation'],
 ];
 // Stone, the official shadcn base color, unchanged except for --input (3:1 contrast for form controls).
 const NEUTRAL: [string, string, string][] = [
@@ -50,7 +50,7 @@ const STATE: [string, string, string][] = [
   ['destructive', 'Risco: segurança do hóspede, erro, ação destrutiva', 'bg-destructive'],
   ['ai', 'Íris · atuação da Aurelia, sempre com o símbolo e o nome', 'bg-ai'],
 ];
-const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted']];
+const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted'], ['ai-border', 'bg-ai-border'], ['ai-accent', 'bg-ai-accent']];
 
 function Swatches({ label, items }: { label: string; items: [string, string, string][] }) {
   return (
@@ -224,7 +224,7 @@ export default function Sistema() {
               <span className="h-0 w-16 border-t border-dashed border-foreground/40" />
               <span className="flex h-7 items-center gap-1 rounded-md border border-warning/50 bg-warning-muted px-1.5 text-xs font-medium text-warning"><CircleAlert className="size-3.5" />Barco ao pôr do sol</span>
               <span className="flex h-7 items-center gap-1 rounded-md border border-destructive/50 bg-destructive-muted px-1.5 text-xs font-medium text-destructive"><ShieldAlert className="size-3.5" />Mesa do chef</span>
-              <span className="flex h-7 items-center gap-1 rounded-md border border-ai/30 bg-ai-muted px-1.5 text-xs font-medium text-ai"><AureliaMark className="size-3.5" />Com a Aurelia</span>
+              <span className="flex h-7 items-center gap-1 rounded-md border border-ai-border bg-ai-muted px-1.5 text-xs font-medium text-ai"><AureliaMark className="size-3.5" />Com a Aurelia</span>
               <span className="flex size-4 items-center justify-center rounded-full bg-success text-white"><Check className="size-2.5" /></span><span className="text-xs text-muted-foreground">serviço confirmado</span>
             </Spec>
             <Accordion type="single" collapsible className="max-w-xl rounded-lg border px-4">
@@ -236,7 +236,7 @@ export default function Sistema() {
             <ScopeList />
           </Block>
 
-          <Block title="Camada de explicação (case study)" note="Anotações de design usam a tinta --annotation e texto em parágrafo; a interface aparece em recortes reais. Uma região por vez, perto do elemento. Termos técnicos em inglês só como legenda de um argumento em português.">
+          <Block title="Camada de explicação (case study)" note="Anotações de design usam a superfície cinza --annotation, destaque em contorno cinza tracejado, e texto em parágrafo; a interface aparece em recortes reais. Uma região por vez, perto do elemento. Termos técnicos em inglês só como legenda de um argumento em português.">
             <Spec label="Anotação e termo">
               <Note kicker="Prazo para agir">Ter 18:00. A pré-reserva vence qui 18:00.</Note>
               <Term>Exception-based management</Term>
@@ -254,7 +254,7 @@ export default function Sistema() {
                   </TableBody>
                 </Table>
               </Card>
-              <Card className="gap-3 border-ai/20 bg-ai-muted/60 py-5">
+              <Card className="gap-3 border-ai-border bg-ai-muted/60 py-5">
                 <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><AureliaAvatar size="sm" />Voz da Aurelia</CardTitle></CardHeader>
                 <CardContent className="px-5 text-sm">Sugestões da Aurelia ficam em superfície íris, com o símbolo e o nome. A contribuição humana fica em cartão branco, ao lado e antes, porque é a causa.</CardContent>
               </Card>
@@ -362,7 +362,7 @@ function CasePatterns() {
               </CommandList>
             </Command>
           </div>
-          <Card className="gap-2 border-ai/20 bg-ai-muted/60 py-4">
+          <Card className="gap-2 border-ai-border bg-ai-muted/60 py-4">
             <CardHeader className="px-5"><CardTitle className="flex items-center gap-2 text-sm"><AureliaMark className="size-4 text-ai" aria-hidden />Síntese da Aurelia</CardTitle></CardHeader>
             <CardContent className="px-5 text-sm">Popover ao lado do seletor, em qualquer visualização: uma frase, o que mudou desde o início do turno, números que levam à visualização. Não responde perguntas livres.</CardContent>
           </Card>

@@ -30,7 +30,7 @@ const FILTERS: { v: Filter; label: string }[] = [
 const TONE: Record<CaseState | 'safety', string> = {
   safety: 'border-destructive/50 bg-destructive-muted text-destructive',
   'needs-you': 'border-warning/50 bg-warning-muted text-warning',
-  'with-aurelia': 'border-ai/30 bg-ai-muted text-ai',
+  'with-aurelia': 'border-ai-border bg-ai-muted text-ai',
   waiting: 'border-border bg-background text-foreground',
   done: 'border-success/40 bg-success-muted text-success',
 };

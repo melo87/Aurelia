@@ -19,11 +19,11 @@ export function Annotated({ src, alt, w, h, marks, place = 'below', className, f
         <img src={src} alt={alt} width={w} height={h} loading="lazy" className="block h-auto w-full" />
         {marks.map((m, i) => (
           <span key={i} aria-hidden>
-            <span className="absolute rounded-md ring-2 ring-annotation ring-offset-2 ring-offset-background"
+            <span className="absolute rounded-md outline-[1.5px] outline-offset-[3px] outline-dashed outline-annotation-line"
               style={{ left: `${m.x}%`, top: `${m.y}%`, width: `${m.w}%`, height: `${m.h}%` }} />
             {right
-              ? <span className="absolute right-0 border-t border-dashed border-annotation/50" style={{ left: `calc(${m.x + m.w}% + 4px)`, top: `${m.y + m.h / 2}%` }} />
-              : <span className="absolute bottom-0 border-l border-dashed border-annotation/50" style={{ left: `${m.x + m.w / 2}%`, top: `calc(${m.y + m.h}% + 4px)` }} />}
+              ? <span className="absolute right-0 border-t border-dashed border-annotation-line/70" style={{ left: `calc(${m.x + m.w}% + 4px)`, top: `${m.y + m.h / 2}%` }} />
+              : <span className="absolute bottom-0 border-l border-dashed border-annotation-line/70" style={{ left: `${m.x + m.w / 2}%`, top: `calc(${m.y + m.h}% + 4px)` }} />}
           </span>
         ))}
       </div>
@@ -31,7 +31,7 @@ export function Annotated({ src, alt, w, h, marks, place = 'below', className, f
         <figcaption className="relative">
           {marks.map((m, i) => (
             <div key={i} className="absolute inset-x-0 flex -translate-y-1/2 items-center" style={{ top: `${m.y + m.h / 2}%` }}>
-              <span aria-hidden className="-ml-4 mr-1 w-3 shrink-0 border-t border-dashed border-annotation/50" />
+              <span aria-hidden className="-ml-4 mr-1 w-3 shrink-0 border-t border-dashed border-annotation-line/70" />
               <Note kicker={m.kicker} caret="none" className="flex-1">{m.note}</Note>
             </div>
           ))}
@@ -42,7 +42,7 @@ export function Annotated({ src, alt, w, h, marks, place = 'below', className, f
             const cx = m.x + m.w / 2;
             return (
               <div key={i} className="relative col-start-1 pt-2" style={{ gridRowStart: row + 1, marginLeft: `${left}%`, width: `${NOTE_W}%` }}>
-                <span aria-hidden className="absolute top-0 h-2 border-l border-dashed border-annotation/50" style={{ left: `${((cx - left) / NOTE_W) * 100}%` }} />
+                <span aria-hidden className="absolute top-0 h-2 border-l border-dashed border-annotation-line/70" style={{ left: `${((cx - left) / NOTE_W) * 100}%` }} />
                 <Note kicker={m.kicker} caret="none">{m.note}</Note>
               </div>
             );

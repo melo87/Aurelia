@@ -43,7 +43,7 @@ Base **Stone** oficial do shadcn, em oklch, sem alteração nos neutros. Fora de
 | `--primary` | `oklch(0.333 0.053 173.8)` (forest) | identidade; ação principal. Nunca sinônimo de "feito" |
 | `--input` | `oklch(0.67 0.012 56.259)` | contorno de controle a 3:1 (o Stone original fica abaixo) |
 | `--destructive` | `oklch(0.505 0.2 27.5)` | escurecido para 6:1 em texto; mais saturado (06/12) |
-| `--annotation` / `-foreground` | `oklch(0.216 0.006 56.043)` / branco | tinta das anotações de design no case study; nunca no produto |
+| `--annotation` / `-foreground` / `-line` | `oklch(0.965 0.002 75)` / `oklch(0.37 0.01 58)` / `oklch(0.62 0.01 58)` | anotações de design no case study, em cinza: nota em superfície cinza com borda fina, destaque em contorno cinza tracejado (nunca anel sólido ou tinta preta); nunca no produto |
 
 ### Estado
 
@@ -54,8 +54,10 @@ Um sentido por cor, igual em todas as superfícies. A cor nunca é o único sina
 | `--success` | `oklch(0.49 0.14 150.5)` | feito ou confirmado | serviço confirmado, condição atendida, Concluídos |
 | `--warning` | `oklch(0.555 0.163 49)` (âmbar vivo) | atenção: condição quebrada, prazo < 3 h, autorização por escrito | Precisa de você, X na comparação, pendências |
 | `--destructive` | ver acima | risco: segurança do hóspede, erro, ação destrutiva | badge Segurança, Recomeçar |
-| `--ai` | `oklch(0.454 0.105 290.6)` (íris mineral, #574a8c, 7,6:1) | atuação da Aurelia, sempre com o símbolo e o nome. Sem gradiente, brilho ou efeito holográfico | avatar, sugestão, síntese, Com a Aurelia |
-| `--ai-muted` | `oklch(0.957 0.011 303)` (#f2eff7) | superfície da Aurelia | chip Síntese, sugestão, trecho alterado |
+| `--ai` | `oklch(0.457 0.118 300.1)` (íris mineral, #62458e, 7,6:1) | atuação da Aurelia, sempre com o símbolo e o nome. Sem gradiente, brilho ou efeito holográfico | avatar, sugestão, síntese, Com a Aurelia |
+| `--ai-muted` | `oklch(0.958 0.014 304.1)` (#f3eff9) | superfície da Aurelia | chip Síntese, sugestão, trecho alterado |
+| `--ai-border` | `oklch(0.881 0.037 304.7)` (#ddd2ec) | contorno de superfícies da Aurelia | chip Síntese, cartão de sugestão |
+| `--ai-accent` | `oklch(0.625 0.106 303.5)` (#9577bc) | decoração e gráfico; nunca texto (3,7:1) | Anatomia, marcas em ilustração |
 
 Texto sobre branco acima de 4,5:1 em todas as cores de estado; contorno de controle 3:1. `--border` é só decorativo: nunca é o único limite de um controle.
 
@@ -119,7 +121,7 @@ Regras de uso:
 | Sidebar | Sidebar nativo, `variant="inset"` (13,5 rem, fundo `sidebar`; a área de trabalho é um bloco com cantos `rounded-xl` e 8 px de respiro, também com a lateral recolhida), `collapsible="icon"`. Uma entrada principal só, **Casos** (Layers), a superfície inicial; sem Home nem Dashboard. Os escopos moram no workspace (ver ToggleGroup). Recentes como navegação secundária. Rodapé: Demonstração (FlaskConical, abre o painel do ambiente) e o perfil da concierge numa faixa de 65 px, a mesma altura do rodapé do caso, para os dois divisores ficarem na mesma linha. |
 | Breadcrumb | No cabeçalho de 48 px: *Casos / escopo*; com o caso expandido, *Casos / título do caso*, e Casos recolhe para a visualização. |
 | Progress | Janela de cancelamento do envio (10 s), em âmbar. É a única contagem visível: status, rodapé e atividade dizem "Aguardando envio" sem repetir os segundos. |
-| Símbolo da Aurelia | `src/components/aurelia-mark.tsx`: quatro pétalas em X, `currentColor`, mesma API de um ícone Lucide. Substitui a faísca genérica de IA. Sempre ao lado do nome ou de um rótulo; nunca sozinho, nunca com gradiente ou brilho. |
+| Símbolo da Aurelia | `src/components/aurelia-mark.tsx`: quatro pétalas em hélice (desenho do Léo, 32×32), `currentColor`, mesma API de um ícone Lucide. Substitui a faísca genérica de IA. Sempre ao lado do nome ou de um rótulo; nunca sozinho, nunca com gradiente ou brilho. |
 | Avatar | Três autores, sempre distintos: Aurelia (disco íris com o símbolo), Sofia (disco tinta, SM), hóspede (disco neutro com iniciais). |
 | Tooltip | Nome de um marcador da Timeline (serviço confirmado, vencimento da pré-reserva) e de controles recolhidos. |
 
@@ -203,8 +205,8 @@ Português no produto; mensagens ao hóspede em inglês. Frases curtas, sem defe
 As páginas `/`, `/explore`, `/decide` e `/fundamentos` usam a mesma fundação do produto: componentes de `src/components/ui`, tokens de `src/index.css`, Inter, Lucide. A composição é narrativa e muda com o argumento de cada seção. Onde mexer em cada peça: [CASE_STUDY.md](CASE_STUDY.md).
 
 - Moldura comum em `src/pages/Site.tsx`: `SiteFrame`, `Lead`, `Shot` (recorte real, sem marcadores numerados).
-- **Camada de explicação** (`src/pages/case/`): substitui os marcadores numerados. `Annotated` destaca uma região do recorte real com contorno em `--annotation` e põe a nota ao lado ou abaixo dela; `Motion` (`RiskDemo`, `ApproachDemo`) mostra causa e efeito numa réplica estática da Inbox (`CasesDemo`): uma região por vez, o resto atenuado só quando a comparação pede, transições curtas. Toca uma vez ao entrar na tela (uma demonstração por vez na página) e termina na composição estática; com `prefers-reduced-motion`, só a composição final. Nenhum controle exigido do leitor além de "Rever".
-- Distinção tipográfica: a interface aparece como recorte ou réplica; o comentário de design, como `Note` (tinta `--annotation`, texto corrido). Termos de interação humano–IA (`Term`) são legenda de um argumento em português, nunca título.
+- **Camada de explicação** (`src/pages/case/`): substitui os marcadores numerados. `Annotated` destaca uma região do recorte real com contorno cinza tracejado (`--annotation-line`) e põe a nota ao lado ou abaixo dela; `Motion` (`RiskDemo`, `ApproachDemo`) mostra causa e efeito numa réplica estática da Inbox (`CasesDemo`): uma região por vez, o resto atenuado só quando a comparação pede, transições curtas. Toca uma vez ao entrar na tela (uma demonstração por vez na página) e termina na composição estática; com `prefers-reduced-motion`, só a composição final. Nenhum controle exigido do leitor além de "Rever".
+- Distinção tipográfica: a interface aparece como recorte ou réplica; o comentário de design, como `Note` (superfície cinza `--annotation`, texto corrido). Termos de interação humano–IA (`Term`) são legenda de um argumento em português, nunca título.
 - Títulos dizem uma ideia completa, compreensível sem contexto anterior.
 - Os três conceitos originais aparecem como wireframes neutros (`public/concepts/wireframe-*.svg`).
 - `/laboratorio` é referência interna (fora da navegação), feita das mesmas peças.
