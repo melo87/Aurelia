@@ -106,11 +106,11 @@ export default function Fundamentos() {
             </div>
             <div className="grid gap-5">
               <Claim title="Prazo para agir não é a data da experiência" />
-              <Annotated src={`${IMG}entender-timeline.webp`} w={1166} h={293}
+              <Annotated src={`${IMG}entender-timeline.webp`} w={1166} h={289}
                 alt="Timeline: na linha dos Hartley, o prazo para agir na terça e o barco no domingo."
                 marks={[
-                  { x: 28.5, y: 77.8, w: 8.3, h: 8.2, kicker: 'Prazo para agir', note: `Ter 18:00. A pré-reserva vence qui 18:00, e o hóspede precisa de cerca de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese).` },
-                  { x: 76.9, y: 86, w: 12.8, h: 12.3, kicker: 'Experiência', note: 'Dom 19:00. Por isso a mensagem precisa sair hoje.' },
+                  { x: 27.1, y: 78.5, w: 9.1, h: 8.3, kicker: 'Prazo para agir', note: `Ter 18:00. A pré-reserva vence qui 18:00, e o hóspede precisa de cerca de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese).` },
+                  { x: 76.9, y: 86.2, w: 13.8, h: 12.5, kicker: 'Experiência', note: 'Dom 19:00. Por isso a mensagem precisa sair hoje.' },
                 ]} />
             </div>
           </Moment>
