@@ -20,7 +20,7 @@ const C = {
 const FACES: Record<Ink, { top: string; shades: string[]; edge: string }> = {
   paper: { top: '#ffffff', shades: ['#c9ccc3', '#d8dad2', '#e5e6df', '#eeeee8'], edge: C.edge },
   brand: { top: '#ffffff', shades: ['#c9ccc3', '#d8dad2', '#e5e6df', '#eeeee8'], edge: C.brand },
-  ai: { top: '#f6f4fd', shades: ['#c4b9ec', '#d5ccf2', '#e3ddf7', '#eeeafb'], edge: '#5b47b8' },
+  ai: { top: '#f6f4fd', shades: ['#c4b9ec', '#d5ccf2', '#e3ddf7', '#eeeafb'], edge: '#5d3bde' },
 };
 // Out of focus, parts are washed out, never made transparent: nothing behind shows through.
 const WASH: Record<Ink, { top: string; shades: string[]; edge: string }> = {
