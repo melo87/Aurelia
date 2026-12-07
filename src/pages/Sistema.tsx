@@ -50,7 +50,7 @@ const STATE: [string, string, string][] = [
   ['destructive', 'Risco: segurança do hóspede, erro, ação destrutiva', 'bg-destructive'],
   ['ai', 'Íris · atuação da Aurelia, sempre com o símbolo e o nome', 'bg-ai'],
 ];
-const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted'], ['ai-border', 'bg-ai-border'], ['ai-accent', 'bg-ai-accent']];
+const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted'], ['ai-highlight', 'bg-ai-highlight'], ['ai-border', 'bg-ai-border'], ['ai-accent', 'bg-ai-accent']];
 
 function Swatches({ label, items }: { label: string; items: [string, string, string][] }) {
   return (
@@ -165,7 +165,7 @@ export default function Sistema() {
               <span className="flex items-center gap-2 text-sm"><GuestAvatar name="James Hartley" size="md" />Hóspede</span>
             </Spec>
             <Spec label="Texto que veio da nota da Sofia, no rascunho da Aurelia">
-              <p className="text-sm">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-muted px-0.5">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
+              <p className="text-sm">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-highlight px-0.5 underline decoration-ai-accent underline-offset-[3px]">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
             </Spec>
           </Block>
 

@@ -54,10 +54,11 @@ Um sentido por cor, igual em todas as superfícies. A cor nunca é o único sina
 | `--success` | `oklch(0.49 0.14 150.5)` | feito ou confirmado | serviço confirmado, condição atendida, Concluídos |
 | `--warning` | `oklch(0.555 0.163 49)` (âmbar vivo) | atenção: condição quebrada, prazo < 3 h, autorização por escrito | Precisa de você, X na comparação, pendências |
 | `--destructive` | ver acima | risco: segurança do hóspede, erro, ação destrutiva | badge Segurança, Recomeçar |
-| `--ai` | `oklch(0.457 0.118 300.1)` (íris mineral, #62458e, 7,6:1) | atuação da Aurelia, sempre com o símbolo e o nome. Sem gradiente, brilho ou efeito holográfico | avatar, sugestão, síntese, Com a Aurelia |
-| `--ai-muted` | `oklch(0.958 0.014 304.1)` (#f3eff9) | superfície da Aurelia | chip Síntese, sugestão, trecho alterado |
-| `--ai-border` | `oklch(0.881 0.037 304.7)` (#ddd2ec) | contorno de superfícies da Aurelia | chip Síntese, cartão de sugestão |
-| `--ai-accent` | `oklch(0.625 0.106 303.5)` (#9577bc) | decoração e gráfico; nunca texto (3,7:1) | Anatomia, marcas em ilustração |
+| `--ai` | `oklch(0.492 0.16 299.5)` (violeta, #7045ad; 6,7:1 no branco, 5,9:1 no ai-muted) | ícones, identidade, sugestões e texto de autoria da Aurelia, sempre com o símbolo e o nome. Exclusivo da Aurelia; sem gradiente, brilho ou efeito holográfico | avatar, Aurelia sugere, Sugerida, Síntese, Com a Aurelia |
+| `--ai-accent` | `oklch(0.632 0.13 301.6)` (#9875cb) | sublinhados, marcadores e detalhes; nunca texto (3,7:1) | sublinhado do trecho da IA, Anatomia |
+| `--ai-highlight` | `oklch(0.915 0.037 306.4)` (#e9ddf7) | trecho inserido ou modificado pela Aurelia (texto continua em foreground neutro) | `.explain-mark`, rascunho |
+| `--ai-muted` | `oklch(0.957 0.017 308.3)` (#f4eefa) | fundos de botões, superfícies e sugestões | chip Síntese, cartão de sugestão |
+| `--ai-border` | `oklch(0.868 0.048 307.2)` (#dcceed) | bordas de elementos da Aurelia | chip Síntese, cartão de sugestão |
 
 Texto sobre branco acima de 4,5:1 em todas as cores de estado; contorno de controle 3:1. `--border` é só decorativo: nunca é o único limite de um controle.
 

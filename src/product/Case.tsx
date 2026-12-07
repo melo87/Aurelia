@@ -20,7 +20,7 @@ import { AureliaMark } from '@/components/aurelia-mark';
 export function Underlined({ text, marks }: { text: string; marks: string[] }) {
   const re = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
   return <>{text.split(re).map((part, i) => marks.includes(part)
-    ? <mark key={i} className="rounded-sm bg-ai-muted px-0.5 text-foreground underline decoration-ai/40 underline-offset-2">{part}</mark>
+    ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{part}</mark>
     : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 

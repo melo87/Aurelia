@@ -51,7 +51,7 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
           className="relative -mx-2 cursor-text rounded-md px-2 py-1 pr-9 text-sm leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
           {edited ? edit!.text : p.parts.map((x, j) => x.added
-            ? <mark key={j} className="rounded-sm bg-ai-muted px-0.5 text-foreground">{x.text}</mark>
+            ? <mark key={j} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{x.text}</mark>
             : <Fragment key={j}>{x.text}</Fragment>)}
           <Pencil className="absolute top-2 right-2 size-3.5 text-muted-foreground opacity-30 transition-opacity group-hover/para:opacity-100 group-focus-within/para:opacity-100" aria-hidden />
         </div>
@@ -192,7 +192,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground">
-              {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-muted px-1 text-foreground">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
+              {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-highlight px-1 text-foreground underline decoration-ai-accent underline-offset-[3px]">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
               <span className="flex items-center gap-1.5"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</span>
               <span>Só você envia mensagens aos hóspedes.</span>
             </div>

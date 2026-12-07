@@ -20,13 +20,13 @@ const C = {
 const FACES: Record<Ink, { top: string; shades: string[]; edge: string }> = {
   paper: { top: '#ffffff', shades: ['#c9ccc3', '#d8dad2', '#e5e6df', '#eeeee8'], edge: C.edge },
   brand: { top: '#ffffff', shades: ['#c9ccc3', '#d8dad2', '#e5e6df', '#eeeee8'], edge: C.brand },
-  ai: { top: '#f3eff9', shades: ['#cbbde0', '#ddd2ec', '#e8e0f2', '#efe9f6'], edge: '#62458e' },
+  ai: { top: '#f4eefa', shades: ['#cdb8e8', '#dcceed', '#e9ddf7', '#f0e8f9'], edge: '#7045ad' },
 };
 // Out of focus, parts are washed out, never made transparent: nothing behind shows through.
 const WASH: Record<Ink, { top: string; shades: string[]; edge: string }> = {
   paper: { top: '#fdfdfb', shades: ['#eaebe6', '#efefeb', '#f3f3ef', '#f7f7f4'], edge: '#cfd2cb' },
   brand: { top: '#fdfdfb', shades: ['#eaebe6', '#efefeb', '#f3f3ef', '#f7f7f4'], edge: '#c3cfca' },
-  ai: { top: '#faf8fc', shades: ['#ece6f4', '#f0ebf7', '#f4f0f9', '#f7f4fa'], edge: '#ddd2ec' },
+  ai: { top: '#faf7fd', shades: ['#ede4f7', '#f1eaf9', '#f5effb', '#f8f4fc'], edge: '#dcceed' },
 };
 const T = { transition: 'fill 450ms ease, stroke 450ms ease' };
 
@@ -64,7 +64,7 @@ function SolidView({ s, dim }: { s: Solid; dim: boolean }) {
 
 function MarkView({ m, dim }: { m: Mark; dim: boolean }) {
   const line = dim ? '#e1e3dd' : C.line, ink = dim ? '#dcdfd8' : C.inkLine, brand = dim ? '#c9d4d0' : C.brand;
-  const ai = dim ? '#ddd2ec' : C.ai, warn = dim ? '#eedfc6' : C.warn;
+  const ai = dim ? '#dcceed' : C.ai, warn = dim ? '#eedfc6' : C.warn;
   const round = { strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   const st = (stroke: string) => ({ ...T, stroke });
   const fl = (fill: string) => ({ ...T, fill });
