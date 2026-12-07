@@ -100,14 +100,16 @@ export function Inbox() {
 
       <div className="min-w-0 overflow-x-auto">
         <Table aria-label="Casos por prioridade" data-layout={compact ? 'compact' : 'wide'} className="table-fixed">
-          {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só. */}
+          {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só.
+              Compacta (caso aberto ao lado): Responsável e Agir até têm largura fixa, a do próprio rótulo e a do prazo
+              relativo, para não encostarem quando a lista estreita; o título do caso quebra no espaço que sobra. */}
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-10 pl-3 font-normal text-muted-foreground">Caso</TableHead>
               {!compact && <TableHead className="h-10 w-[17%] font-normal text-muted-foreground">Hóspede</TableHead>}
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[27%]' : 'w-[19%]')}>Status</TableHead>
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[18%]' : 'w-[11%]')}>Responsável</TableHead>
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[16%] pr-3' : 'w-[10%]')}>Agir até</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[23%]' : 'w-[19%]')}>Status</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.5rem]' : 'w-[11%]')}>Responsável</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.25rem] pr-3' : 'w-[10%]')}>Agir até</TableHead>
               {!compact && <TableHead className="h-10 w-[21%] pr-3 font-normal text-muted-foreground">Próxima ação</TableHead>}
             </TableRow>
           </TableHeader>

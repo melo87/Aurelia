@@ -362,7 +362,7 @@ export const workstreams: {
 
 /** The four conditions that bring the case back to Sofia. Always visible. */
 export const returns: { trigger: string; at: string; type: 'send' | 'decide'; then: string }[] = [
-  { trigger: 'Os Hartley escolhem', at: 'quando responderem', type: 'send', then: 'A Aurelia revalida, reserva e prepara a confirmação. Se escolherem o Privativo sem autorizar o valor, prepara o pedido de autorização.' },
+  { trigger: 'Os Hartley escolhem', at: 'quando responderem', type: 'send', then: 'Compartilhado: com a confirmação dos Hartley, a Aurelia revalida a disponibilidade, reserva e prepara a confirmação. Privativo: a reserva exige autorização por escrito dos €1.400; com ela, a Aurelia também revalida, reserva e prepara a confirmação. Se o casal apenas escolher o Privativo, a Aurelia prepara o pedido de autorização para você revisar e enviar.' },
   { trigger: 'Sem resposta', at: 'qua 18:00', type: 'send', then: 'A Aurelia prepara um lembrete curto.' },
   { trigger: 'O spa não confirma', at: 'qua 12:00', type: 'decide', then: 'A Aurelia traz alternativas verificadas. Trocar tratamento ou lugar é decisão sua.' },
   { trigger: 'Recusam as duas, a opção não está mais disponível ou não respondem', at: 'qui 12:00', type: 'decide', then: 'O caso volta para a sua fila, com alternativas já verificadas.' },
