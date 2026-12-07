@@ -29,7 +29,7 @@ export default function Home() {
           </div>
         </div>
         <Shot src="/case/visao-geral-workspace.webp" w={1440} h={900} className="[&>div]:shadow-xl [&>div]:shadow-black/5"
-          alt="A Aurelia: navegação à esquerda, os casos do turno na Inbox e o caso dos Hartley aberto ao lado, na aba Intervenção." />
+          alt="A Aurelia com o caso dos Hartley maximizado, na aba Intervenção: a sugestão da Aurelia e as duas alternativas que a concierge ordena." />
       </section>
 
       <section aria-labelledby="manha" className="grid gap-10">
