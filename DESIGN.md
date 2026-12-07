@@ -29,7 +29,7 @@ Base **Stone** oficial do shadcn, em oklch, sem alteração nos neutros. Fora de
 |---|---|---|
 | `--background` / `--card` / `--popover` | `oklch(1 0 0)` | superfície de trabalho |
 | `--foreground` | `oklch(0.147 0.004 49.25)` | texto principal |
-| `--muted-foreground` | `oklch(0.553 0.013 58.071)` | propriedades, texto secundário |
+| `--muted-foreground` | `oklch(0.49 0.012 58)` | propriedades, texto secundário |
 | `--muted` / `--secondary` / `--accent` | `oklch(0.97 0.001 106.424)` | cabeçalho de tabela, linha de grupo, hover, item ativo |
 | `--border` | `oklch(0.923 0.003 48.717)` | divisores e contornos (decorativo) |
 | `--ring` | `oklch(0.709 0.01 56.259)` | anel de foco neutro, como no shadcn |
@@ -42,7 +42,7 @@ Base **Stone** oficial do shadcn, em oklch, sem alteração nos neutros. Fora de
 |---|---|---|
 | `--primary` | `oklch(0.333 0.053 173.8)` (forest) | identidade; ação principal. Nunca sinônimo de "feito" |
 | `--input` | `oklch(0.67 0.012 56.259)` | contorno de controle a 3:1 (o Stone original fica abaixo) |
-| `--destructive` | `oklch(0.5 0.182 29.5)` | escurecido para 6:1 em texto |
+| `--destructive` | `oklch(0.505 0.2 27.5)` | escurecido para 6:1 em texto; mais saturado (06/12) |
 | `--annotation` / `-foreground` | `oklch(0.216 0.006 56.043)` / branco | tinta das anotações de design no case study; nunca no produto |
 
 ### Estado
@@ -51,10 +51,10 @@ Um sentido por cor, igual em todas as superfícies. A cor nunca é o único sina
 
 | Token | Valor | Sentido | Onde aparece |
 |---|---|---|---|
-| `--success` | `oklch(0.513 0.115 156.8)` | feito ou confirmado | serviço confirmado, condição atendida, Concluídos |
-| `--warning` | `oklch(0.531 0.119 65.1)` (âmbar) | atenção: condição quebrada, prazo < 3 h, autorização por escrito | Precisa de você, X na comparação, pendências |
+| `--success` | `oklch(0.49 0.14 150.5)` | feito ou confirmado | serviço confirmado, condição atendida, Concluídos |
+| `--warning` | `oklch(0.555 0.163 49)` (âmbar vivo) | atenção: condição quebrada, prazo < 3 h, autorização por escrito | Precisa de você, X na comparação, pendências |
 | `--destructive` | ver acima | risco: segurança do hóspede, erro, ação destrutiva | badge Segurança, Recomeçar |
-| `--ai` | `oklch(0.483 0.171 286.2)` (íris) | atuação da Aurelia, sempre com a faísca e o nome | avatar, sugestão, síntese, Com a Aurelia |
+| `--ai` | `oklch(0.5 0.23 284)` (íris vivo) | atuação da Aurelia, sempre com a faísca e o nome | avatar, sugestão, síntese, Com a Aurelia |
 
 Texto sobre branco acima de 4,5:1 em todas as cores de estado; contorno de controle 3:1. `--border` é só decorativo: nunca é o único limite de um controle.
 
