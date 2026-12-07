@@ -167,7 +167,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
           <Tooltip key={c.id}>
             <TooltipTrigger asChild>
               <button type="button" onClick={() => onOpen(c.id)} aria-label={`${c.title}, ${dayTime(c.experience!.at)}, concluído`}
-                className="absolute top-[30px] z-[1] flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-success text-white ring-2 ring-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="absolute top-[30px] z-[1] flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 style={{ left: `${pct(c.experience!.at)}%` }}><Check className="size-3.5" aria-hidden /></button>
             </TooltipTrigger>
             <TooltipContent>{c.title} · {dayTime(c.experience!.at)} · concluído</TooltipContent>

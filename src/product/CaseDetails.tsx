@@ -127,7 +127,7 @@ export function CaseNotice({ c }: { c: LiveCase }) {
   let node: ReactNode = null;
   const safety = c.safety && open ? (SAFETY_NOTICE[c.id]?.(c) ?? null) : null;
   if (safety) {
-    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-xs leading-5 font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden />
+    node = <p className="flex items-start gap-2 min-h-14 rounded-md bg-destructive-muted px-3 py-2 text-xs leading-5 font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden />
       <span>{safety}</span></p>;
   } else if (c.paused) {
     node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-xs leading-5"><Hand className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" aria-hidden />
