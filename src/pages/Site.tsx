@@ -14,15 +14,14 @@ const links: [string, string][] = [
 export function SiteFrame({ children, next, title }: { children: ReactNode; next?: { to: string; label: string }; title: string }) {
   // The router keeps the scroll position between pages; each case-study page starts at the top.
   const { pathname } = useLocation();
-  const step = links.findIndex(([to]) => to === pathname);
   useEffect(() => {
     window.scrollTo(0, 0); document.title = `${title} · Aurelia`;
     try { sessionStorage.setItem('aurelia.study', pathname); } catch { /* private mode */ }
   }, [pathname, title]);
   return (
     <div className="min-h-svh bg-background">
-      {/* One navigation: the four steps, numbered, the current one marked; the next step and the product always in
-          reach on the right, so nobody has to scroll to the end of a page to know where to go. */}
+      {/* One navigation: the four steps, numbered, the current one marked, and the product on the right. The next
+          step lives in the sticky footer ("A seguir"), always in reach without scrolling to the end of the page. */}
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-8">
           <Link to="/" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -39,19 +38,14 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            {step >= 0 && step < links.length - 1 && (
-              <Button size="sm" variant="ghost" asChild className="text-muted-foreground">
-                <Link to={links[step + 1]![0]}>Próximo: {links[step + 1]![1]}<ArrowRight /></Link>
-              </Button>
-            )}
             <Button size="sm" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>
           </div>
         </div>
       </header>
       <main className="mx-auto grid max-w-6xl gap-20 px-8 pt-14 pb-20">{children}</main>
       {next && (
-        <footer className="border-t">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-8 py-6">
+        <footer className="sticky bottom-0 z-20 border-t bg-background/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-8 py-3">
             <span className="text-sm text-muted-foreground">A seguir</span>
             <Button variant="outline" asChild><Link to={next.to}>{next.label}<ArrowRight /></Link></Button>
           </div>
