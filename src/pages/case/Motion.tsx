@@ -48,7 +48,7 @@ function useSequence(count: number, dwell: number) {
   return { ref, step, playing, play, go };
 }
 
-// The annotation layer: the voice of the case, in a pale tint of the brand green, no outline, never the AI violet,
+// The annotation layer: the voice of the case, in the pale Aurelia violet (case study only), no outline,
 // always beside what it explains.
 export function Note({ children, kicker, caret = 'left', className }: { children: ReactNode; kicker?: string; caret?: 'left' | 'right' | 'side' | 'none'; className?: string }) {
   return (

@@ -43,7 +43,7 @@ Base **Stone** oficial do shadcn, em oklch, sem alteração nos neutros. Fora de
 | `--primary` | `oklch(0.333 0.053 173.8)` (forest) | identidade; ação principal. Nunca sinônimo de "feito" |
 | `--input` | `oklch(0.67 0.012 56.259)` | contorno de controle a 3:1 (o Stone original fica abaixo) |
 | `--destructive` | `oklch(0.505 0.2 27.5)` | escurecido para 6:1 em texto; mais saturado (06/12) |
-| `--annotation` / `-foreground` / `-line` | `oklch(0.962 0.016 173.8)` / `oklch(0.333 0.053 173.8)` / `oklch(0.58 0.065 173.8)` | anotações de design no case study, no verde da marca bem claro (a voz do case, como o índice e os kickers): nota sem contorno, destaque em contorno verde tracejado (nunca anel sólido); nunca no produto e nunca em violeta, que é só da IA |
+| `--annotation` / `-foreground` / `-line` | `oklch(0.957 0.017 308.3)` / `oklch(0.42 0.14 299.5)` / `oklch(0.632 0.13 301.6)` | anotações de design no case study, em violeta claro da Aurelia (decisão do Léo, 07/12: o case ainda não é o produto): nota sem contorno, destaque em contorno violeta tracejado (nunca anel sólido); nunca no produto |
 
 ### Estado
 
@@ -207,8 +207,8 @@ Português no produto; mensagens ao hóspede em inglês. Frases curtas, sem defe
 As páginas `/`, `/explore`, `/decide` e `/fundamentos` usam a mesma fundação do produto: componentes de `src/components/ui`, tokens de `src/index.css`, Inter, Lucide. A composição é narrativa e muda com o argumento de cada seção. Onde mexer em cada peça: [CASE_STUDY.md](CASE_STUDY.md).
 
 - Moldura comum em `src/pages/Site.tsx`: `SiteFrame`, `Lead`, `Shot` (recorte real, sem marcadores numerados).
-- **Camada de explicação** (`src/pages/case/`): substitui os marcadores numerados. `Annotated` destaca uma região do recorte real com contorno verde tracejado (`--annotation-line`) e põe a nota ao lado ou abaixo dela; `Motion` (`RiskDemo`, `ApproachDemo`) mostra causa e efeito numa réplica estática da Inbox (`CasesDemo`): uma região por vez, o resto atenuado só quando a comparação pede, transições curtas. Toca uma vez ao entrar na tela (uma demonstração por vez na página) e termina na composição estática; com `prefers-reduced-motion`, só a composição final. Nenhum controle exigido do leitor além de "Rever".
-- Distinção tipográfica: a interface aparece como recorte ou réplica; o comentário de design, como `Note` (superfície verde clara `--annotation`, texto corrido). Termos de interação humano–IA (`Term`) são legenda de um argumento em português, nunca título.
+- **Camada de explicação** (`src/pages/case/`): substitui os marcadores numerados. `Annotated` destaca uma região do recorte real com contorno violeta tracejado (`--annotation-line`) e põe a nota ao lado ou abaixo dela; `Motion` (`RiskDemo`, `ApproachDemo`) mostra causa e efeito numa réplica estática da Inbox (`CasesDemo`): uma região por vez, o resto atenuado só quando a comparação pede, transições curtas. Toca uma vez ao entrar na tela (uma demonstração por vez na página) e termina na composição estática; com `prefers-reduced-motion`, só a composição final. Nenhum controle exigido do leitor além de "Rever".
+- Distinção tipográfica: a interface aparece como recorte ou réplica; o comentário de design, como `Note` (superfície violeta clara `--annotation`, texto corrido). Termos de interação humano–IA (`Term`) são legenda de um argumento em português, nunca título.
 - Títulos dizem uma ideia completa, compreensível sem contexto anterior.
 - Os três conceitos originais aparecem como wireframes neutros (`public/concepts/wireframe-*.svg`).
 - `/laboratorio` é referência interna (fora da navegação), feita das mesmas peças.
