@@ -10,7 +10,7 @@ const CONCEPTS: Concept[] = [
   {
     id: 'a', letter: 'A', icon: Inbox, name: 'Fila de decisões', img: '/concepts/wireframe-a-fila-de-decisoes.svg', unit: 'Uma decisão',
     principle: 'Prioriza o que exige julgamento, em ordem explícita: segurança, depois prazo. Cada item informa por que chegou.',
-    context: 'Muitos hóspedes e decisões independentes: 40 hóspedes, umas seis exceções por turno.',
+    context: 'Muitos hóspedes e decisões independentes. Na simulação inicial, 6 casos precisam da concierge entre 40 hóspedes.',
     tradeoff: 'Fragmenta a estadia em itens; hóspedes sem exceção saem da primeira tela.',
   },
   {

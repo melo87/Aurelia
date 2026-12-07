@@ -16,7 +16,7 @@ import { CONTEXTS, FitCell, type Perspective } from './perspectives';
 // Plain words for a reader without the project's context (Léo, 07/12).
 const CHOICE: [string, string][] = [
   ['O que ela resolve', 'Responde à pergunta que a concierge faz o turno inteiro: o que precisa de mim agora?'],
-  ['O que a concierge ganha', 'Atenção só onde ela faz diferença: umas seis exceções por turno, em vez de 40 estadias para varrer.'],
+  ['O que a concierge ganha', 'Em vez de percorrer 40 estadias, a concierge começa pelos casos que precisam de uma decisão sua.'],
   ['Como o produto compensa', 'A lista separa os pedidos de um mesmo hóspede. A Timeline os reúne na estadia, o Kanban agrupa os casos por estado e a Síntese resume o turno.'],
 ];
 
