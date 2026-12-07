@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router';
 import './index.css';
 import { SessionProvider } from './session';
@@ -40,5 +41,7 @@ createRoot(document.getElementById('root')!).render(
         </Routes>
       </BrowserRouter>
     </SessionProvider>
+    {/* Vercel Web Analytics: visitantes e page views (inclui navegação do SPA). Sem cookies, nada visual. */}
+    <Analytics />
   </StrictMode>,
 );
