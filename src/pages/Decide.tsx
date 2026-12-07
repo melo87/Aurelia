@@ -42,7 +42,7 @@ export default function Decide() {
 
       {/* The choice, its cost and how the product compensates it, each said once */}
       <section aria-labelledby="deliberada" className="grid gap-6 border-t pt-10">
-        <Lead id="deliberada" title="Por que a Inbox é a tela inicial" />
+        <Lead id="deliberada" title="A decisão: priorizar a exceção, não a estadia." />
         <div className="grid grid-cols-3 gap-8">
           {CHOICE.map(([t, line]) => (
             <div key={t} className="grid content-start gap-1.5">
