@@ -4,9 +4,7 @@
 // efeito (risco × urgência; abordagem → mensagem). Depois, a autonomia, os riscos aceitos e os limites do protótipo.
 // Cada momento abre no produto pela porta de cena, que nunca substitui trabalho em andamento sem perguntar.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
-import { ArrowDown, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GUEST_REPLY_WINDOW_H } from '../data/scenario';
 import { Lead, PageIntro, Shot, SiteFrame } from './Site';
@@ -58,17 +56,13 @@ function SideIndex() {
   );
 }
 
-// A moment: kicker, thesis, one line, the way into the product; then each claim with its evidence.
-function Moment({ n, children, open }: { n: number; open: [string, string][]; children: ReactNode }) {
+// A moment: kicker, thesis and one line; then each claim with its evidence. The page keeps the reader in the case
+// study: the only way into the product is "Abrir a Aurelia", in the header and at the end.
+function Moment({ n, children }: { n: number; children: ReactNode }) {
   const [id, name, , rule, line] = INDEX[n - 1]!;
   return (
     <section id={id} aria-labelledby={`h-${id}`} className="grid scroll-mt-24 gap-10">
-      <div className="grid gap-4">
-        <Lead id={`h-${id}`} kicker={`${String(n).padStart(2, '0')} · ${name}`} title={rule}><p>{line}</p></Lead>
-        <div className="flex flex-wrap gap-2">
-          {open.map(([label, scene]) => <Button key={scene} variant="outline" size="sm" asChild><Link to={`/aurelia?cena=${scene}`}>{label}<ArrowRight /></Link></Button>)}
-        </div>
-      </div>
+      <Lead id={`h-${id}`} kicker={`${String(n).padStart(2, '0')} · ${name}`} title={rule}><p>{line}</p></Lead>
       {children}
     </section>
   );
@@ -105,7 +99,7 @@ export default function Fundamentos() {
       <div className="-mt-6 grid grid-cols-[220px_minmax(0,1fr)] gap-10 border-t pt-10">
         <SideIndex />
         <div className="grid gap-24">
-          <Moment n={1} open={[['Abrir o turno', 'turno']]}>
+          <Moment n={1}>
             <div className="grid gap-5">
               <Claim title="Risco e urgência são sinais distintos" />
               <RiskDemo />
@@ -121,12 +115,12 @@ export default function Fundamentos() {
             </div>
           </Moment>
 
-          <Moment n={2} open={[['Abrir o caso', 'caso'], ['Abrir a mensagem com a nota', 'mensagem']]}>
+          <Moment n={2}>
             <div className="grid gap-5">
               <Claim title="Cada alternativa exige um consentimento diferente">
                 A concierge escolhe qual apresentar primeiro; as duas vão na mensagem e a escolha é do hóspede.
               </Claim>
-              <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={252} className="max-w-2xl"
+              <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={252} place="right" className="max-w-3xl"
                 alt="As duas alternativas, cada uma com a condição do pedido que viola e o consentimento que exige do hóspede."
                 marks={[
                   { x: 8.8, y: 18.2, w: 87.5, h: 20.6, kicker: 'Privativo', note: 'Excede a preferência em €400: exige autorização por escrito dos €1.400.' },
@@ -137,11 +131,11 @@ export default function Fundamentos() {
               <Claim title="A abordagem é definida antes do texto">
                 O trecho alterado pela Aurelia fica marcado, e a edição da concierge nunca é sobrescrita.
               </Claim>
-              <ApproachDemo />
+              <ApproachDemo essential />
             </div>
           </Moment>
 
-          <Moment n={3} open={[['Abrir o caso depois do envio', 'enviado']]}>
+          <Moment n={3}>
             <div className="grid gap-5">
               <Claim title="O envio pode ser cancelado por 10 segundos">
                 Uma mensagem entregue não pode ser desfeita. Depois do envio, a Aurelia acompanha, e a concierge pode reassumir o caso a qualquer momento.

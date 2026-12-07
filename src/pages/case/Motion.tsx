@@ -142,7 +142,10 @@ function noteFor(prev: Approach, next: Approach): { at: string; kicker: string; 
   return null;
 }
 
-export function ApproachDemo({ controls }: { controls?: boolean }) {
+// `essential` keeps only what the approach changes (greeting, welcome, the two options); the rest is elided.
+const ESSENTIAL = new Set(['greeting', 'welcome', 'optA', 'optB']);
+
+export function ApproachDemo({ controls, essential }: { controls?: boolean; essential?: boolean }) {
   const reduce = useReducedMotion();
   const seq = useSequence(APPROACH_STEPS.length, 3000);
   const [manual, setManual] = useState<Approach | null>(null);
@@ -157,7 +160,11 @@ export function ApproachDemo({ controls }: { controls?: boolean }) {
 
   const set = (patch: Partial<Approach>) => setManual({ ...a, ...patch });
   const replay = () => { setManual(null); setNote(null); seq.play(); };
-  const paragraphs = buildDraft({ note: true, tone: a.tone, lead: a.lead });
+  const all = buildDraft({ note: true, tone: a.tone, lead: a.lead });
+  // Elided runs collapse into one "…" row, so the reader sees that the message goes on.
+  const paragraphs = essential
+    ? all.reduce<typeof all>((acc, p) => ESSENTIAL.has(p.id) ? [...acc, p] : acc.at(-1)?.id.startsWith('gap') ? acc : [...acc, { id: `gap-${p.id}`, parts: [{ text: '…' }] }], [])
+    : all;
 
   return (
     <div ref={seq.ref} className="grid gap-4">
@@ -185,7 +192,7 @@ export function ApproachDemo({ controls }: { controls?: boolean }) {
               {paragraphs.map((p) => (
                 <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.36, ease: EASE }}
                   className="grid grid-cols-[minmax(0,1fr)_210px] items-start gap-5">
-                  <p className="whitespace-pre-line">
+                  <p className={cn('whitespace-pre-line', p.id.startsWith('gap') && 'text-muted-foreground')}>
                     {p.parts.map((part, i) => part.added
                       ? <span key={`${i}-${a.tone}-${a.lead}`} className="explain-mark">{part.text}</span>
                       : <span key={i}>{part.text}</span>)}

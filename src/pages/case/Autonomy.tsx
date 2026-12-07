@@ -50,20 +50,20 @@ export function Autonomy() {
           {FLOW.map(([who, text], i) => (
             <li key={text} className="contents">
               {i > 0 && <ArrowRight className="size-4 self-center text-muted-foreground" aria-hidden />}
-              <span className="flex items-center gap-2.5 rounded-lg border bg-background px-3 py-2.5 text-pretty"><WhoMark who={who} /><span>{text}</span></span>
+              <span className="grid content-start justify-items-start gap-2 rounded-lg border bg-background px-3 py-3 text-sm text-pretty"><WhoMark who={who} /><span>{text}</span></span>
             </li>
           ))}
         </ol>
       </figure>
       <div className="grid gap-3">
         <h4 className="text-xs font-medium text-muted-foreground">Os cinco mecanismos, para aprofundar</h4>
-        <ul className="grid grid-cols-5 gap-3" aria-label="Mecanismos de controle">
+        <ul className="grid grid-cols-5 gap-x-3" aria-label="Mecanismos de controle">
           {MECHANISMS.map((m) => (
-            <li key={m.name} className={cn('grid content-start gap-2 rounded-xl border p-4', m.who === 'none' && 'border-destructive/25 bg-destructive-muted/40')}>
-              <span className="flex items-center gap-2 text-xs text-muted-foreground"><WhoMark who={m.who} />{m.whoLabel}</span>
+            <li key={m.name} className={cn('row-span-4 grid grid-rows-subgrid gap-y-2 rounded-xl border p-4', m.who === 'none' && 'border-destructive/25 bg-destructive-muted/40')}>
+              <span className="grid content-start justify-items-start gap-1.5 text-xs text-muted-foreground"><WhoMark who={m.who} />{m.whoLabel}</span>
               <span className={cn('text-sm font-semibold', m.who === 'none' && 'text-destructive')}>{m.name}</span>
               <span className="text-sm text-pretty text-muted-foreground">{m.rule}</span>
-              <span className="border-t pt-2 text-xs text-pretty text-muted-foreground">{m.example}</span>
+              <span className="self-start border-t pt-2 text-xs text-pretty text-muted-foreground">{m.example}</span>
             </li>
           ))}
         </ul>
