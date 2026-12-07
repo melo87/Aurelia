@@ -123,7 +123,7 @@ export default function Sistema() {
               <p className="tabular-nums text-xl font-semibold">€1.400 · 18:00 · números tabulares</p>
               <p className="text-4xl font-semibold tracking-tight">Título do case study · 36/600</p>
               <p className="text-lg text-muted-foreground">Abertura do case study · 18/400</p>
-              <span className="flex items-center gap-6"><AureliaBrand /><span className="flex items-center gap-2 text-ai"><AureliaMark className="size-6" /><span className="text-[18px] leading-none font-medium tracking-[-0.03em]">Aurelia</span></span></span>
+              <span className="flex items-center gap-6"><AureliaBrand /><span className="flex items-center gap-2 text-ai"><AureliaMark className="size-6" /><span className="font-brand text-[18px] leading-none font-medium tracking-[-0.02em]">Aurelia</span></span></span>
             </div>
           </Block>
 
