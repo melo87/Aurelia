@@ -3,7 +3,7 @@
 // review and edit in place → resolve divergences where they are. Sending is the footer's one action.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Languages, Pencil, Sparkles, Undo2 } from 'lucide-react';
+import { AlertTriangle, Languages, Pencil, Undo2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +14,7 @@ import { GuestAvatar, ORDINAL, SofiaAvatar } from './shared';
 import type { DetailTab } from './caseui';
 import { AnniversaryTone, HartleyIntent, useNote } from './Case';
 import { HartleyRecord } from './interventions';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
 const isEdited = (e?: Edit) => !!e && e.text !== e.base;
@@ -50,7 +51,7 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
           className="relative -mx-2 cursor-text rounded-md px-2 py-1 pr-9 text-sm leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
           {edited ? edit!.text : p.parts.map((x, j) => x.added
-            ? <mark key={j} className="rounded-sm bg-ai-muted px-0.5 text-foreground">{x.text}</mark>
+            ? <mark key={j} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{x.text}</mark>
             : <Fragment key={j}>{x.text}</Fragment>)}
           <Pencil className="absolute top-2 right-2 size-3.5 text-muted-foreground opacity-30 transition-opacity group-hover/para:opacity-100 group-focus-within/para:opacity-100" aria-hidden />
         </div>
@@ -172,7 +173,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
       <section ref={editorRef} tabIndex={-1} aria-label="Mensagem" className="grid min-w-0 scroll-mt-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 content-start overflow-hidden rounded-lg border">
         <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
           <h3 className="text-sm font-semibold">Revisar mensagem</h3>
-          <span className="flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3.5" aria-hidden />Rascunho da Aurelia</span>
+          <span className="flex items-center gap-1 text-xs text-ai"><AureliaMark className="size-3.5" aria-hidden />Rascunho da Aurelia</span>
         </div>
         {chosen ? (
           <>
@@ -191,7 +192,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground">
-              {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-muted px-1 text-foreground">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
+              {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-highlight px-1 text-foreground underline decoration-ai-accent underline-offset-[3px]">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
               <span className="flex items-center gap-1.5"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</span>
               <span>Só você envia mensagens aos hóspedes.</span>
             </div>

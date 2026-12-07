@@ -3,7 +3,7 @@
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { BookOpen, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
   SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
@@ -27,6 +27,7 @@ import { useCases } from './model';
 import { STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 // The case-study page she left from (SiteFrame records it), or the overview.
 const backToStudy = () => { try { return sessionStorage.getItem('aurelia.study') || '/'; } catch { return '/'; } };
@@ -34,11 +35,20 @@ const backToStudy = () => { try { return sessionStorage.getItem('aurelia.study')
 export type View = Perspective | 'case' | 'message' | 'page';
 export const isPerspective = (v: View): v is Perspective => v in PERSPECTIVES;
 
+const STATE_SHORT: Record<string, string> = { 'needs-you': 'Precisa de você', 'with-aurelia': 'Em andamento', waiting: 'Aguardando', done: 'Concluído' };
+
+// Na lateral, o nome curto do pedido (o completo fica no tooltip e no caso).
+const SHORT_TITLE: Record<string, string> = {
+  'Mesa do chef hoje à noite': 'Mesa do chef', 'Barco ao pôr do sol no domingo': 'Barco ao pôr do sol', 'Helicóptero para Nápoles': 'Helicóptero',
+  'Mesa no Da Adolfo na sexta': 'Mesa no Da Adolfo', 'Aula de culinária privativa': 'Aula de culinária', 'Ingressos para concerto em Ravello': 'Ingressos em Ravello',
+  'Barco em família para Capri': 'Barco para Capri',
+};
+
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
   const { expanded } = useCaseSheet();
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '13.5rem' } as CSSProperties}>
+      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '16rem' } as CSSProperties}>
         <AppSidebar view={view} />
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
           <SiteHeader />
@@ -68,13 +78,11 @@ function AppSidebar({ view }: { view: View }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="Aurelia · Palazzo Lumen">
+            {/* A plataforma: a marca Aurelia, sem container. */}
+            <SidebarMenuButton size="lg" asChild tooltip="Aurelia">
               <Link to={home} aria-label="Aurelia · casos">
-                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground" aria-hidden>A</span>
-                <span className="grid flex-1 text-left leading-tight">
-                  <span className="font-semibold tracking-tight">Aurelia</span>
-                  <span className="truncate text-xs text-muted-foreground">Palazzo Lumen · Amalfi</span>
-                </span>
+                <span className="flex size-7 shrink-0 items-center justify-center text-primary group-data-[collapsible=icon]:size-8" aria-hidden><AureliaMark className="!size-7" /></span>
+                <span className="font-brand text-[21px] leading-none font-semibold tracking-[-0.02em] text-primary">Aurelia</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -89,6 +97,13 @@ function AppSidebar({ view }: { view: View }) {
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={inList} tooltip="Casos">
                 <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}><Layers /><span>Casos</span></Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            {/* The way back to the case study, right under Casos (Léo, 07/12): the product is one stop of the
+                presentation, not a dead end. It returns to the page she came from. */}
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Voltar ao Racional do projeto">
+                <Link to={backToStudy()} aria-label="Voltar ao Racional do projeto"><ArrowLeft /><span>Racional do projeto</span></Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -109,8 +124,8 @@ function AppSidebar({ view }: { view: View }) {
                       <Link to={pathOf(c!, home)} aria-current={here ? 'true' : undefined}>
                         <Icon className={cn(risk ? 'text-destructive' : c!.state === 'needs-you' ? 'text-warning' : c!.state === 'done' ? 'text-success' : c!.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} />
                         <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-                          <span className="truncate">{guestById(c!.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · {c!.title}</span>
-                          <span className={cn('truncate text-xs', c!.state === 'needs-you' ? 'text-warning' : 'text-muted-foreground')}>{risk ? `Segurança · ${c!.status}` : c!.status}</span>
+                          <span className="truncate">{SHORT_TITLE[c!.title] ?? c!.title}</span>
+                          <span className="truncate text-xs text-muted-foreground">{guestById(c!.guestId).name.replace('Família ', '').split(' ').slice(-1)[0]} · {risk ? 'Segurança' : c!.paused ? 'Aurelia pausada' : STATE_SHORT[c!.state]}</span>
                         </span>
                       </Link>
                     </SidebarMenuButton>
@@ -131,10 +146,10 @@ function AppSidebar({ view }: { view: View }) {
         </SidebarMenu>
         {/* Same height as the case footer, so the two dividers line up across the screen. */}
         <div data-sidebar-profile className="flex h-[65px] items-center gap-2 border-t px-2">
-          <SofiaAvatar size="lg" />
+          <SofiaAvatar size="lg" photo />
           <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">Sofia Marchetti</span>
-            <span className="truncate text-xs text-muted-foreground">Concierge · turno da manhã</span>
+            <span className="truncate text-xs text-muted-foreground">Concierge · Palazzo Lumen</span>
           </span>
         </div>
       </SidebarFooter>
@@ -166,11 +181,6 @@ function SiteHeader() {
         <SearchButton />
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
         <ClockNow />
-        <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-        {/* The way back to the case study: the product is one stop of the presentation, not a dead end. */}
-        <Button variant="ghost" size="sm" asChild className="h-7 gap-1.5 px-2 font-normal text-muted-foreground">
-          <Link to={backToStudy()}><BookOpen className="size-3.5" />Racional do projeto</Link>
-        </Button>
       </div>
     </header>
   );

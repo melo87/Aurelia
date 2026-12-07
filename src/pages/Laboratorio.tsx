@@ -3,8 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
-  AlertTriangle, ArrowRight, CheckCircle2, CircleDot, Clock, Hourglass, Lock, Send, ShieldAlert, Sparkles,
-} from 'lucide-react';
+  AlertTriangle, ArrowRight, CheckCircle2, CircleDot, Clock, Hourglass, Lock, Send, ShieldAlert, } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +17,8 @@ import { exceptions } from '../data/scenario';
 import { Autonomy } from './case/Autonomy';
 import { CasesDemo } from './case/CasesDemo';
 import { ApproachDemo, Note, RiskDemo } from './case/Motion';
+import { AureliaMark } from '@/components/aurelia-mark';
+import { AureliaBrand } from '@/components/aurelia-brand';
 
 const SECTIONS: [string, string][] = [
   ['fundacao', 'Fundação'], ['tabela', 'Tabela'], ['autonomia', 'Autonomia'], ['fundamentos', 'Fundamentos de IA'], ['motion', 'Motion'],
@@ -36,7 +37,7 @@ export default function Laboratorio() {
       <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-8">
           <span className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>A</span>
+            <AureliaBrand wordmark={false} />
             <span className="font-semibold tracking-tight">Laboratório</span>
             <Badge variant="outline" className="font-normal text-muted-foreground">referência interna</Badge>
           </span>
@@ -217,7 +218,7 @@ function Foundation() {
 
         <Block title="Iconografia" note="Lucide, 16 px, traço 2. Ícone acompanha a palavra; nunca a substitui.">
           <ul className="grid gap-2.5 rounded-lg border p-4 text-sm">
-            {([[ShieldAlert, 'Segurança', 'text-destructive'], [Clock, 'Prazo abaixo de 3 h', 'text-warning'], [Sparkles, 'Aurelia', 'text-ai'], [CircleDot, 'Precisa de você', 'text-warning'], [Hourglass, 'Aguardando alguém', 'text-muted-foreground'], [CheckCircle2, 'Concluído', 'text-success'], [Lock, 'Bloqueado, com motivo', 'text-muted-foreground']] as const).map(([I, l, c]) => (
+            {([[ShieldAlert, 'Segurança', 'text-destructive'], [Clock, 'Prazo abaixo de 3 h', 'text-warning'], [AureliaMark, 'Aurelia', 'text-ai'], [CircleDot, 'Precisa de você', 'text-warning'], [Hourglass, 'Aguardando alguém', 'text-muted-foreground'], [CheckCircle2, 'Concluído', 'text-success'], [Lock, 'Bloqueado, com motivo', 'text-muted-foreground']] as const).map(([I, l, c]) => (
               <li key={l} className="flex items-center gap-2.5"><I className={cn('size-4', c)} aria-hidden />{l}</li>
             ))}
           </ul>
@@ -246,7 +247,7 @@ function Foundation() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="destructive" className="border-destructive/20 bg-destructive/10 text-destructive"><ShieldAlert />Segurança</Badge>
               <Badge variant="warning"><CircleDot />Precisa de você</Badge>
-              <Badge variant="ai"><Sparkles />Com a Aurelia</Badge>
+              <Badge variant="ai"><AureliaMark />Com a Aurelia</Badge>
               <Badge variant="outline" className="font-normal"><Hourglass />Aguardando Thermae Spa</Badge>
               <Badge variant="success"><CheckCircle2 />Concluído</Badge>
               <Badge variant="secondary">VIP</Badge>

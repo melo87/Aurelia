@@ -4,13 +4,14 @@
 // Toca uma vez quando entra na tela; em repouso (e sem movimento) fica a composição estática completa.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { Mail, RotateCcw, Sparkles } from 'lucide-react';
+import { Mail, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { buildDraft, draft, type Lead, type Tone } from '../../data/scenario';
 import { CaseRow, CasesTable, TODAY, type Spot } from './CasesDemo';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -47,12 +48,13 @@ function useSequence(count: number, dwell: number) {
   return { ref, step, playing, play, go };
 }
 
-// The annotation layer: ink, never a colour of the product, always beside what it explains.
+// The annotation layer: the voice of the case, in the pale Aurelia violet (case study only), no outline,
+// always beside what it explains.
 export function Note({ children, kicker, caret = 'left', className }: { children: ReactNode; kicker?: string; caret?: 'left' | 'right' | 'side' | 'none'; className?: string }) {
   return (
-    <span className={cn('relative block rounded-md bg-annotation px-3 py-2 text-sm leading-snug text-annotation-foreground shadow-md', className)}>
+    <span className={cn('relative block rounded-md bg-annotation px-3 py-2 text-sm leading-snug text-annotation-foreground', className)}>
       {caret !== 'none' && <span aria-hidden className={cn('absolute size-2.5 rotate-45 bg-annotation', caret === 'side' ? 'top-3 -left-1' : caret === 'left' ? '-top-1 left-5' : '-top-1 right-5')} />}
-      {kicker && <span className="mb-0.5 block text-xs font-medium text-annotation-foreground/60">{kicker}</span>}
+      {kicker && <span className="mb-0.5 block text-xs font-medium text-annotation-foreground/75">{kicker}</span>}
       {children}
     </span>
   );
@@ -142,7 +144,10 @@ function noteFor(prev: Approach, next: Approach): { at: string; kicker: string; 
   return null;
 }
 
-export function ApproachDemo({ controls }: { controls?: boolean }) {
+// `essential` keeps only what the approach changes (greeting, welcome, the two options); the rest is elided.
+const ESSENTIAL = new Set(['greeting', 'welcome', 'optA', 'optB']);
+
+export function ApproachDemo({ controls, essential }: { controls?: boolean; essential?: boolean }) {
   const reduce = useReducedMotion();
   const seq = useSequence(APPROACH_STEPS.length, 3000);
   const [manual, setManual] = useState<Approach | null>(null);
@@ -157,7 +162,11 @@ export function ApproachDemo({ controls }: { controls?: boolean }) {
 
   const set = (patch: Partial<Approach>) => setManual({ ...a, ...patch });
   const replay = () => { setManual(null); setNote(null); seq.play(); };
-  const paragraphs = buildDraft({ note: true, tone: a.tone, lead: a.lead });
+  const all = buildDraft({ note: true, tone: a.tone, lead: a.lead });
+  // Elided runs collapse into one "…" row, so the reader sees that the message goes on.
+  const paragraphs = essential
+    ? all.reduce<typeof all>((acc, p) => ESSENTIAL.has(p.id) ? [...acc, p] : acc.at(-1)?.id.startsWith('gap') ? acc : [...acc, { id: `gap-${p.id}`, parts: [{ text: '…' }] }], [])
+    : all;
 
   return (
     <div ref={seq.ref} className="grid gap-4">
@@ -170,7 +179,7 @@ export function ApproachDemo({ controls }: { controls?: boolean }) {
             options={[['B', 'Privativo'], ['A', 'Compartilhado']]} suggested="B" />
           <Choice label="Aniversário de 10 anos" value={a.tone} onChange={(v) => set({ tone: v as Tone })}
             options={[['mention', 'Mencionar'], ['surprise', 'Surpresa']]} suggested="mention" />
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Sparkles className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />Sugestão da Aurelia: abrir pelo Privativo e mencionar a data, com base na nota da Sofia.</p>
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><AureliaMark className="mt-0.5 size-3 shrink-0 text-ai" aria-hidden />Sugestão da Aurelia: abrir pelo Privativo e mencionar a data, com base na nota da Sofia.</p>
         </section>
 
         {/* O resultado: a mensagem, com a anotação na margem, na altura do parágrafo que mudou. */}
@@ -185,7 +194,7 @@ export function ApproachDemo({ controls }: { controls?: boolean }) {
               {paragraphs.map((p) => (
                 <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.36, ease: EASE }}
                   className="grid grid-cols-[minmax(0,1fr)_210px] items-start gap-5">
-                  <p className="whitespace-pre-line">
+                  <p className={cn('whitespace-pre-line', p.id.startsWith('gap') && 'text-muted-foreground')}>
                     {p.parts.map((part, i) => part.added
                       ? <span key={`${i}-${a.tone}-${a.lead}`} className="explain-mark">{part.text}</span>
                       : <span key={i}>{part.text}</span>)}
@@ -220,7 +229,7 @@ function Choice({ label, value, onChange, options, suggested }: { label: string;
       <ToggleGroup type="single" variant="outline" size="sm" value={value} onValueChange={(v) => v && onChange(v)} className="w-full">
         {options.map(([v, l]) => (
           <ToggleGroupItem key={v} value={v} className="flex-1 gap-1 text-xs">
-            {l}{v === suggested && <Sparkles className="size-3 text-ai" aria-label="sugerido pela Aurelia" />}
+            {l}{v === suggested && <AureliaMark className="size-3 text-ai" aria-label="sugerido pela Aurelia" />}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

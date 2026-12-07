@@ -2,7 +2,7 @@
 // tokens, so this page cannot drift from the implementation. Documented in DESIGN.md.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, Layers, List, Maximize2, Search as SearchIcon, Sparkles, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarRange, Check, CircleAlert, Columns3, FlaskConical, Inbox, Layers, List, Maximize2, Search as SearchIcon, CheckCircle2, Clock, Hourglass, Lock, Send, ShieldAlert, X, XCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -28,12 +28,14 @@ import { Note } from './case/Motion';
 import { Alternatives, DecisionRecord, EmptyState, Evidence, hartleyOptions } from '../product/interventions';
 import { ConversationState, MessageItem } from '../product/communication';
 import { Term } from './case/Annotated';
+import { AureliaMark } from '@/components/aurelia-mark';
+import { AureliaBrand } from '@/components/aurelia-brand';
 
 // Brand and state live in separate groups: forest is the brand and the primary action, never "done".
 const BRAND: [string, string, string][] = [
   ['primary', 'Forest · identidade e ação principal', 'bg-primary'],
   ['primary-foreground', 'Texto sobre forest', 'bg-primary-foreground'],
-  ['annotation', 'Tinta das anotações de design (case study)', 'bg-annotation'],
+  ['annotation', 'Nota de design (case study): violeta claro da Aurelia, com contorno tracejado no destaque', 'bg-annotation'],
 ];
 // Stone, the official shadcn base color, unchanged except for --input (3:1 contrast for form controls).
 const NEUTRAL: [string, string, string][] = [
@@ -47,9 +49,9 @@ const STATE: [string, string, string][] = [
   ['success', 'Feito ou confirmado · verde próprio, não o da marca', 'bg-success'],
   ['warning', 'Âmbar · atenção: condição quebrada, prazo < 3 h, divergência', 'bg-warning'],
   ['destructive', 'Risco: segurança do hóspede, erro, ação destrutiva', 'bg-destructive'],
-  ['ai', 'Íris · atuação da Aurelia, sempre com a faísca e o nome', 'bg-ai'],
+  ['ai', 'Íris · atuação da Aurelia, sempre com o símbolo e o nome', 'bg-ai'],
 ];
-const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted']];
+const MUTED: [string, string][] = [['success-muted', 'bg-success-muted'], ['warning-muted', 'bg-warning-muted'], ['destructive-muted', 'bg-destructive-muted'], ['ai-muted', 'bg-ai-muted'], ['ai-highlight', 'bg-ai-highlight'], ['ai-border', 'bg-ai-border'], ['ai-accent', 'bg-ai-accent']];
 
 function Swatches({ label, items }: { label: string; items: [string, string, string][] }) {
   return (
@@ -87,7 +89,7 @@ export default function Sistema() {
         <div className="mx-auto max-w-6xl px-10 py-10">
           <header className="flex items-end justify-between gap-6 pb-6">
             <div>
-              <p className="flex items-center gap-2 font-semibold tracking-tight"><span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">A</span>Aurelia</p>
+              <AureliaBrand />
               <h1 className="mt-1 text-3xl font-semibold tracking-tight">Sistema de interface</h1>
               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Folha interna de componentes. Fundação única de todo o projeto, produto e case study: shadcn/ui (Radix, estilo new-york, Lucide, Inter, Tailwind). Cada exemplo é o componente em uso. Regras em DESIGN.md.</p>
             </div>
@@ -106,7 +108,7 @@ export default function Sistema() {
               <Badge variant="success"><Check />Confirmado</Badge>
               <Badge variant="warning"><Clock />em 1 h 50</Badge>
               <Badge variant="destructive"><ShieldAlert />Segurança</Badge>
-              <Badge variant="ai"><Sparkles />Aurelia</Badge>
+              <Badge variant="ai"><AureliaMark />Aurelia</Badge>
               <Badge variant="outline"><Hourglass />Aguardando</Badge>
             </Spec>
           </Block>
@@ -121,7 +123,7 @@ export default function Sistema() {
               <p className="tabular-nums text-xl font-semibold">€1.400 · 18:00 · números tabulares</p>
               <p className="text-4xl font-semibold tracking-tight">Título do case study · 36/600</p>
               <p className="text-lg text-muted-foreground">Abertura do case study · 18/400</p>
-              <p className="flex items-center gap-2 font-semibold tracking-tight"><span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">A</span>Aurelia · marca</p>
+              <span className="flex items-center gap-6"><AureliaBrand /><span className="flex items-center gap-2 text-ai"><AureliaMark className="size-6" /><span className="font-brand text-[18px] leading-none font-semibold tracking-[-0.02em]">Aurelia</span></span></span>
             </div>
           </Block>
 
@@ -157,14 +159,14 @@ export default function Sistema() {
             </Spec>
           </Block>
 
-          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco íris com faísca), Sofia (disco tinta com iniciais), hóspedes (disco neutro).">
+          <Block title="Autoria" note="Três autores, sempre distintos: Aurelia (disco íris com o símbolo), Sofia (foto só no perfil da lateral; nas listas e registros, disco tinta com iniciais, para não repetir rosto), hóspedes (disco neutro).">
             <Spec label="Avatares">
               <span className="flex items-center gap-2 text-sm"><AureliaAvatar size="md" />Aurelia</span>
-              <span className="flex items-center gap-2 text-sm"><SofiaAvatar size="md" />Sofia</span>
+              <span className="flex items-center gap-2 text-sm"><SofiaAvatar size="md" photo /><SofiaAvatar size="md" />Sofia</span>
               <span className="flex items-center gap-2 text-sm"><GuestAvatar name="James Hartley" size="md" />Hóspede</span>
             </Spec>
             <Spec label="Texto que veio da nota da Sofia, no rascunho da Aurelia">
-              <p className="text-sm">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-muted px-0.5">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
+              <p className="text-sm">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-highlight px-0.5 underline decoration-ai-accent underline-offset-[3px]">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
             </Spec>
           </Block>
 
@@ -223,7 +225,7 @@ export default function Sistema() {
               <span className="h-0 w-16 border-t border-dashed border-foreground/40" />
               <span className="flex h-7 items-center gap-1 rounded-md border border-warning/50 bg-warning-muted px-1.5 text-xs font-medium text-warning"><CircleAlert className="size-3.5" />Barco ao pôr do sol</span>
               <span className="flex h-7 items-center gap-1 rounded-md border border-destructive/50 bg-destructive-muted px-1.5 text-xs font-medium text-destructive"><ShieldAlert className="size-3.5" />Mesa do chef</span>
-              <span className="flex h-7 items-center gap-1 rounded-md border border-ai/30 bg-ai-muted px-1.5 text-xs font-medium text-ai"><Sparkles className="size-3.5" />Com a Aurelia</span>
+              <span className="flex h-7 items-center gap-1 rounded-md border border-ai-border bg-ai-muted px-1.5 text-xs font-medium text-ai"><AureliaMark className="size-3.5" />Com a Aurelia</span>
               <span className="flex size-4 items-center justify-center rounded-full bg-success text-white"><Check className="size-2.5" /></span><span className="text-xs text-muted-foreground">serviço confirmado</span>
             </Spec>
             <Accordion type="single" collapsible className="max-w-xl rounded-lg border px-4">
@@ -231,11 +233,11 @@ export default function Sistema() {
             </Accordion>
           </Block>
 
-          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial, e no rodapé a Demonstração; o Racional do projeto fica no cabeçalho. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto; esmaecimento na borda quando há mais itens, e o item focado rola para a vista). Sidebar e ToggleGroup nativos do shadcn.">
+          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial, com a volta ao Racional do projeto logo abaixo; no rodapé, a Demonstração. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto; esmaecimento na borda quando há mais itens, e o item focado rola para a vista). Sidebar e ToggleGroup nativos do shadcn.">
             <ScopeList />
           </Block>
 
-          <Block title="Camada de explicação (case study)" note="Anotações de design usam a tinta --annotation e texto em parágrafo; a interface aparece em recortes reais. Uma região por vez, perto do elemento. Termos técnicos em inglês só como legenda de um argumento em português.">
+          <Block title="Camada de explicação (case study)" note="Anotações de design usam a superfície violeta clara --annotation, destaque em contorno violeta tracejado, e texto em parágrafo; a interface aparece em recortes reais. Uma região por vez, perto do elemento. Termos técnicos em inglês só como legenda de um argumento em português.">
             <Spec label="Anotação e termo">
               <Note kicker="Prazo para agir">Ter 18:00. A pré-reserva vence qui 18:00.</Note>
               <Term>Exception-based management</Term>
@@ -253,9 +255,9 @@ export default function Sistema() {
                   </TableBody>
                 </Table>
               </Card>
-              <Card className="gap-3 border-ai/20 bg-ai-muted/60 py-5">
+              <Card className="gap-3 border-ai-border bg-ai-muted/60 py-5">
                 <CardHeader className="px-5"><CardTitle className="flex items-center gap-2"><AureliaAvatar size="sm" />Voz da Aurelia</CardTitle></CardHeader>
-                <CardContent className="px-5 text-sm">Sugestões da Aurelia ficam em superfície íris, com a faísca e o nome. A contribuição humana fica em cartão branco, ao lado e antes, porque é a causa.</CardContent>
+                <CardContent className="px-5 text-sm">Sugestões da Aurelia ficam em superfície íris, com o símbolo e o nome. A contribuição humana fica em cartão branco, ao lado e antes, porque é a causa.</CardContent>
               </Card>
             </div>
             <Separator />
@@ -361,8 +363,8 @@ function CasePatterns() {
               </CommandList>
             </Command>
           </div>
-          <Card className="gap-2 border-ai/20 bg-ai-muted/60 py-4">
-            <CardHeader className="px-5"><CardTitle className="flex items-center gap-2 text-sm"><Sparkles className="size-4 text-ai" aria-hidden />Síntese da Aurelia</CardTitle></CardHeader>
+          <Card className="gap-2 border-ai-border bg-ai-muted/60 py-4">
+            <CardHeader className="px-5"><CardTitle className="flex items-center gap-2 text-sm"><AureliaMark className="size-4 text-ai" aria-hidden />Síntese da Aurelia</CardTitle></CardHeader>
             <CardContent className="px-5 text-sm">Popover ao lado do seletor, em qualquer visualização: uma frase, o que mudou desde o início do turno, números que levam à visualização. Não responde perguntas livres.</CardContent>
           </Card>
         </div>

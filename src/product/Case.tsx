@@ -3,7 +3,7 @@
 // opens the message: two cards with the evidence and the choice together, the suggestion marked, never preselected.
 // The footer carries the recipient and the one action: Revisar mensagem. The message itself is in Comunicação.
 import { Fragment, useState } from 'react';
-import { Check, EyeOff, Lock, Plus, Sparkles, UserRound } from 'lucide-react';
+import { Check, EyeOff, Lock, Plus, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,11 +15,12 @@ import { SofiaAvatar, isAnniversaryNote } from './shared';
 import type { LiveCase } from './model';
 import type { DetailTab } from './caseui';
 import { Alternatives, Decision, HartleyBrief, hartleyOptions } from './interventions';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 export function Underlined({ text, marks }: { text: string; marks: string[] }) {
   const re = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
   return <>{text.split(re).map((part, i) => marks.includes(part)
-    ? <mark key={i} className="rounded-sm bg-ai-muted px-0.5 text-foreground underline decoration-ai/40 underline-offset-2">{part}</mark>
+    ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{part}</mark>
     : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 
@@ -78,7 +79,7 @@ function Note() {
               : <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => update({ profile: true })}>Salvar também no perfil dos Hartley</Button>}
           </span>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ai">
-            <Sparkles className="size-3.5" aria-hidden />{anniversaryFact.label} · {anniversaryFact.value}: reforça apresentar a privativa primeiro.
+            <AureliaMark className="size-3.5" aria-hidden />{anniversaryFact.label} · {anniversaryFact.value}: reforça apresentar a privativa primeiro.
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="link" size="sm" className="h-auto gap-1 p-0 text-xs text-muted-foreground"><Lock className="size-3" />O que não muda ({recommendation.doesNotChange.length})</Button>

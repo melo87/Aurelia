@@ -2,7 +2,7 @@
 // so a case reads the same in a table row, a card, a timeline marker, a search result and the details panel.
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
-import { CheckCircle2, CircleDot, Clock, Hourglass, Layers, ShieldAlert, Sparkles } from 'lucide-react';
+import { CheckCircle2, CircleDot, Clock, Hourglass, Layers, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { guestById } from '../data/scenario';
@@ -10,9 +10,10 @@ import type { CaseState } from '../data/cases';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar, dayTime, hhmm, isUrgent, placeOf, relDue } from './shared';
 import type { LiveCase } from './model';
 import { useNow } from '../session';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 export const STATE_ICON: Record<CaseState, typeof CircleDot> = {
-  'needs-you': CircleDot, 'with-aurelia': Sparkles, waiting: Hourglass, done: CheckCircle2,
+  'needs-you': CircleDot, 'with-aurelia': AureliaMark, waiting: Hourglass, done: CheckCircle2,
 };
 // State = icon + word, one colour meaning per state (DESIGN.md §2).
 export function StateBadge({ c, short }: { c: LiveCase; short?: boolean }) {
@@ -140,7 +141,7 @@ export type ScopeId = 'todos' | 'precisa' | 'aurelia' | 'aguardando' | 'concluid
 export const SCOPES: { id: ScopeId; label: string; icon: typeof CircleDot; state: CaseState | null; tone: string }[] = [
   { id: 'todos', label: 'Todos', icon: Layers, state: null, tone: 'text-muted-foreground' },
   { id: 'precisa', label: 'Precisa de você', icon: CircleDot, state: 'needs-you', tone: 'text-warning' },
-  { id: 'aurelia', label: 'Com a Aurelia', icon: Sparkles, state: 'with-aurelia', tone: 'text-ai' },
+  { id: 'aurelia', label: 'Com a Aurelia', icon: AureliaMark, state: 'with-aurelia', tone: 'text-ai' },
   { id: 'aguardando', label: 'Aguardando', icon: Hourglass, state: 'waiting', tone: 'text-muted-foreground' },
   { id: 'concluidos', label: 'Concluídos', icon: CheckCircle2, state: 'done', tone: 'text-success' },
 ];

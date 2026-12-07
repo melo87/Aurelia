@@ -88,7 +88,7 @@ function Card({ c, selected, moved, onOpen }: { c: LiveCase; selected: boolean; 
   return (
     <li className={cn('relative grid min-w-0 gap-1 rounded-md border bg-card p-2.75 shadow-xs transition-[border-color,box-shadow] hover:border-foreground/25',
       selected && 'border-foreground/40 ring-[3px] ring-ring/20',
-      moved && 'animate-in fade-in-0 slide-in-from-top-2 duration-500 border-ai/40 ring-[3px] ring-ai/15 motion-reduce:animate-none')}>
+      moved && 'animate-in fade-in-0 slide-in-from-top-2 duration-500 border-ai-border ring-[3px] ring-ai/15 motion-reduce:animate-none')}>
       {c.safety && c.state !== 'done'
         ? <span className="flex items-center gap-1 text-xs font-medium text-destructive"><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>
         : <span className="text-xs text-muted-foreground">{c.kind}</span>}

@@ -15,23 +15,21 @@ export default function Home() {
   return (
     <SiteFrame title="Visão geral" next={{ to: '/explore', label: 'Explorar os três conceitos' }}>
       <section aria-labelledby="tese" className="grid gap-10">
-        <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-end gap-12">
+        <div className="grid gap-6">
           <div className="grid gap-4">
             <span className="text-sm font-medium text-primary">Aurelia · concierge com agentes de IA para hotéis de luxo</span>
             <h1 id="tese" className="text-6xl leading-none font-semibold tracking-tight text-balance">A Aurelia opera. A concierge julga.</h1>
           </div>
-          <div className="grid gap-5 pb-1.5">
-            <p className="text-lg leading-relaxed text-pretty text-muted-foreground">
-              Uma concierge acompanha 40 hóspedes. Agentes de IA executam transfers, reservas e contatos com fornecedores. A interface prioriza o que exige julgamento, autorização ou um contexto que só a concierge tem.
-            </p>
-            <div className="flex items-center gap-4">
-              <Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>
-              <span className="text-sm text-muted-foreground">Turno da concierge Sofia Marchetti, terça, 09:10.</span>
-            </div>
+          <p className="max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
+            Uma concierge acompanha 40 hóspedes. Agentes de IA executam transfers, reservas e contatos com fornecedores. A interface prioriza o que exige julgamento, autorização ou um contexto que só a concierge tem.
+          </p>
+          <div className="flex items-center gap-4">
+            <Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>
+            <span className="text-sm text-muted-foreground">Turno da concierge Sofia Marchetti, terça, 09:10.</span>
           </div>
         </div>
         <Shot src="/case/visao-geral-workspace.webp" w={1440} h={900} className="[&>div]:shadow-xl [&>div]:shadow-black/5"
-          alt="A Aurelia: navegação à esquerda, os casos do turno na Inbox e o caso dos Hartley aberto ao lado, na aba Intervenção." />
+          alt="A Aurelia com o caso dos Hartley maximizado, na aba Intervenção: a sugestão da Aurelia e as duas alternativas que a concierge ordena." />
       </section>
 
       <section aria-labelledby="manha" className="grid gap-10">

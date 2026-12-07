@@ -8,7 +8,7 @@
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ import { HartleyIntervention, Underlined } from './Case';
 import { HartleyReview } from './Message';
 import { HartleyFollowUp } from './FollowUp';
 import { CaseFooter } from './footer';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 // Where a case opens from anywhere (Recentes, links): the view she prefers, with the case next to it.
 export const pathOf = (c: { id: string }, view = '/aurelia') => `${view}?caso=${c.id}`;
@@ -126,13 +127,13 @@ export function CaseNotice({ c }: { c: LiveCase }) {
   let node: ReactNode = null;
   const safety = c.safety && open ? (SAFETY_NOTICE[c.id]?.(c) ?? null) : null;
   if (safety) {
-    node = <p className="flex items-start gap-2 rounded-md bg-destructive-muted px-3 py-2 text-sm font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+    node = <p className="flex items-start gap-2 min-h-14 rounded-md bg-destructive-muted px-3 py-2 text-xs leading-5 font-medium text-destructive" data-safety-notice><ShieldAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden />
       <span>{safety}</span></p>;
   } else if (c.paused) {
-    node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm"><Hand className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+    node = <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-xs leading-5"><Hand className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" aria-hidden />
       <span><span className="font-medium">Você assumiu o caso.</span> As ações autônomas da Aurelia estão pausadas: ela não cobra nem envia nada; continua só preparando rascunhos para você revisar.</span></p>;
   } else if (c.dependency && open && !c.safety) {
-    node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-sm text-warning"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+    node = <p className="flex items-start gap-2 rounded-md bg-warning-muted px-3 py-2 text-xs leading-5 text-warning"><Lock className="mt-[3px] size-3.5 shrink-0" aria-hidden />
       <span><span className="font-medium">{c.dependency.label}</span>{c.dependency.detail && <> · {c.dependency.detail}</>}</span></p>;
   }
   return node ? <div role="note" aria-label="Aviso do caso">{node}</div> : null;
@@ -202,7 +203,7 @@ export function Analysis({ c }: { c: LiveCase }) {
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
   return (
     <section className="grid gap-1" aria-label="Aurelia sugere">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><Sparkles className="size-4" aria-hidden />Aurelia sugere</p>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><AureliaMark className="size-4" aria-hidden />Aurelia sugere</p>
       <p className="text-sm leading-relaxed">{text}</p>
     </section>
   );
@@ -247,7 +248,7 @@ export function Situation({ c }: { c: LiveCase }) {
   const lastMeta = last && (done
     ? `${last.who === 'aurelia' ? 'Concluído pela Aurelia' : 'Concluído'} · ${last.at}`
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
-  const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? Sparkles : Hourglass;
+  const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
   return (
     <Block label={done ? 'Resultado' : 'Situação atual'}>
       <p className="flex items-start gap-2 text-sm" data-follow-up>

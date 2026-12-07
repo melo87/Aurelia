@@ -2,12 +2,13 @@
 // shadcn Data Table: uma tabela contínua, com o status em cada linha, sem grupos. Também serve de recorte para a
 // demonstração de risco × urgência (seção 5).
 import { useState, type ReactNode } from 'react';
-import { CheckCircle2, CircleDot, Clock, Hourglass, ShieldAlert, Sparkles } from 'lucide-react';
+import { CheckCircle2, CircleDot, Clock, Hourglass, ShieldAlert } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { cases, type CaseRecord } from '../../data/cases';
 import { guestById, minutesLeft } from '../../data/scenario';
 import { AureliaAvatar, SofiaAvatar, dayTime, hhmm, isUrgent, placeOf, relDue } from '../../product/shared';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 const isTodayCase = (c: CaseRecord) => !!c.safety || c.actBy?.slice(0, 10) === '2027-06-08';
 const rank = (a: CaseRecord, b: CaseRecord) =>
@@ -52,7 +53,7 @@ export function CasesTable({ children, className }: { children: ReactNode; class
 
 const STATUS = {
   'needs-you': [CircleDot, 'Precisa de você', 'text-warning'],
-  'with-aurelia': [Sparkles, 'Em andamento', 'text-ai'],
+  'with-aurelia': [AureliaMark, 'Em andamento', 'text-ai'],
   waiting: [Hourglass, 'Aguardando', 'text-muted-foreground'],
   done: [CheckCircle2, 'Concluído', 'text-success'],
 } as const;

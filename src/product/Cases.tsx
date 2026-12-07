@@ -4,7 +4,7 @@
 // states and everything Sofia did live in the session, not in a view.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, CalendarRange, Clock, Columns3, List, LogIn, LogOut, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarRange, Clock, Columns3, List, LogIn, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
@@ -15,6 +15,7 @@ import { CLOCK, PERSPECTIVES, type Perspective } from '../session';
 import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
 import { useCases } from './model';
 import { SCOPES, useCaseSheet, useScope, type ScopeId } from './caseui';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
 const HINT: Record<Perspective, string> = {
@@ -74,12 +75,13 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
     <Compact.Provider value={compact}>
       <div ref={ref} className="flex min-h-0 min-w-0 flex-1 flex-col" data-compact={compact ? 'true' : 'false'}>
         <header className="grid min-w-0 gap-3.5 px-6 pt-6 pb-5">
-          {/* The cases are the title; the count of the scope is local and says so. The views organise the same cases. */}
-          <div className="flex items-baseline justify-between gap-4">
+          {/* The cases are the title; the views (same cases, three arrangements) sit on its line, to the right.
+              The scope count stays for screen readers only: the scope strip already shows every count. */}
+          <div className="flex items-center justify-between gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">Casos</h1>
-            <span className="tabular-nums text-xs text-muted-foreground" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
+            <span className="sr-only" data-scope-count={n}>{scope.id === 'todos' ? `${n} casos no total · ${guests.length} hóspedes` : `Neste escopo: ${n} ${n === 1 ? 'caso' : 'casos'}`}</span>
+            <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground" aria-hidden>Visualização</span><ViewSwitch view={view} /></div>
           </div>
-          <ViewSwitch view={view} />
           {/* The shift's indicators are global (every case, whatever the scope), labelled as such. The synthesis is the
               Aurelia reading all of them: a capability of the workspace, not a fourth view. */}
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -147,7 +149,7 @@ export function ScopeFilters({ compact }: { compact: boolean }) {
             <ToggleGroupItem key={x.id} value={x.id as ScopeId} aria-label={`${x.label}: ${n}`} data-scope={x.id}
               className={cn(
                 'rounded-lg border bg-background text-foreground shadow-none first:rounded-lg last:rounded-lg hover:bg-muted/60 hover:text-foreground data-[state=on]:border-foreground/15 data-[state=on]:bg-muted',
-                compact ? 'h-8 gap-1.5 px-3 text-sm' : 'h-auto flex-col items-start justify-start gap-1 px-4 py-3 text-left',
+                compact ? 'h-8 flex-none gap-1.5 px-3 text-sm' : 'h-auto flex-col items-start justify-start gap-1 px-4 py-3 text-left',
               )}>
               <x.icon className={cn('size-4', x.tone)} aria-hidden />
               {compact
@@ -197,7 +199,7 @@ export function ShiftSynthesis() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="h-6 gap-1 rounded-md bg-ai-muted px-2 text-xs text-ai hover:bg-ai-muted/70 hover:text-ai data-[state=open]:ring-1 data-[state=open]:ring-ai/30 [&_svg:not([class*='size-'])]:size-3.5" title="O que a Aurelia lê em todos os casos agora">
-          <Sparkles />Síntese
+          <AureliaMark />Síntese
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[420px] p-0" aria-label="Síntese da Aurelia">

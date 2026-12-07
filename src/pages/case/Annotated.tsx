@@ -19,11 +19,11 @@ export function Annotated({ src, alt, w, h, marks, place = 'below', className, f
         <img src={src} alt={alt} width={w} height={h} loading="lazy" className="block h-auto w-full" />
         {marks.map((m, i) => (
           <span key={i} aria-hidden>
-            <span className="absolute rounded-md ring-2 ring-annotation ring-offset-2 ring-offset-background"
+            <span className="absolute rounded-md outline-[1.5px] outline-offset-[3px] outline-dashed outline-annotation-line"
               style={{ left: `${m.x}%`, top: `${m.y}%`, width: `${m.w}%`, height: `${m.h}%` }} />
             {right
-              ? <span className="absolute right-0 border-t border-dashed border-annotation/50" style={{ left: `calc(${m.x + m.w}% + 4px)`, top: `${m.y + m.h / 2}%` }} />
-              : <span className="absolute bottom-0 border-l border-dashed border-annotation/50" style={{ left: `${m.x + m.w / 2}%`, top: `calc(${m.y + m.h}% + 4px)` }} />}
+              ? <span className="absolute right-0 border-t border-dashed border-annotation-line/70" style={{ left: `calc(${m.x + m.w}% + 4px)`, top: `${m.y + m.h / 2}%` }} />
+              : <span className="absolute bottom-0 border-l border-dashed border-annotation-line/70" style={{ left: `${m.x + m.w / 2}%`, top: `calc(${m.y + m.h}% + 4px)` }} />}
           </span>
         ))}
       </div>
@@ -31,7 +31,7 @@ export function Annotated({ src, alt, w, h, marks, place = 'below', className, f
         <figcaption className="relative">
           {marks.map((m, i) => (
             <div key={i} className="absolute inset-x-0 flex -translate-y-1/2 items-center" style={{ top: `${m.y + m.h / 2}%` }}>
-              <span aria-hidden className="-ml-4 mr-1 w-3 shrink-0 border-t border-dashed border-annotation/50" />
+              <span aria-hidden className="-ml-4 mr-1 w-3 shrink-0 border-t border-dashed border-annotation-line/70" />
               <Note kicker={m.kicker} caret="none" className="flex-1">{m.note}</Note>
             </div>
           ))}
@@ -42,7 +42,7 @@ export function Annotated({ src, alt, w, h, marks, place = 'below', className, f
             const cx = m.x + m.w / 2;
             return (
               <div key={i} className="relative col-start-1 pt-2" style={{ gridRowStart: row + 1, marginLeft: `${left}%`, width: `${NOTE_W}%` }}>
-                <span aria-hidden className="absolute top-0 h-2 border-l border-dashed border-annotation/50" style={{ left: `${((cx - left) / NOTE_W) * 100}%` }} />
+                <span aria-hidden className="absolute top-0 h-2 border-l border-dashed border-annotation-line/70" style={{ left: `${Math.min(96, Math.max(4, ((cx - left) / NOTE_W) * 100))}%` }} />
                 <Note kicker={m.kicker} caret="none">{m.note}</Note>
               </div>
             );
@@ -53,16 +53,15 @@ export function Annotated({ src, alt, w, h, marks, place = 'below', className, f
   );
 }
 
-// Abaixo do recorte: cada anotação alinhada à sua região; se duas se sobrepõem, a seguinte desce uma linha.
+// Abaixo do recorte: todas as anotações na mesma linha, cada uma o mais perto possível da sua região. Se duas se
+// sobrepõem, a seguinte é empurrada para a direita; se a última passa da borda, o conjunto volta para a esquerda.
 function placeBelow(marks: Mark[]) {
-  const rows: [number, number][][] = [];
-  return marks.map((m) => {
-    const left = Math.min(Math.max(0, m.x + m.w / 2 - 8), 100 - NOTE_W);
-    let row = rows.findIndex((r) => r.every(([a, b]) => left >= b + 1 || left + NOTE_W <= a - 1));
-    if (row < 0) { row = rows.length; rows.push([]); }
-    rows[row].push([left, left + NOTE_W]);
-    return { m, left, row };
-  });
+  const GAP = 2;
+  const sorted = marks.map((m, i) => ({ m, i, left: Math.min(Math.max(0, m.x + m.w / 2 - 8), 100 - NOTE_W) })).sort((p, q) => p.left - q.left);
+  sorted.forEach((p, k) => { if (k > 0) p.left = Math.max(p.left, sorted[k - 1]!.left + NOTE_W + GAP); });
+  const over = sorted.length ? sorted[sorted.length - 1]!.left + NOTE_W - 100 : 0;
+  if (over > 0) sorted.forEach((p) => { p.left = Math.max(0, p.left - over); });
+  return sorted.sort((p, q) => p.i - q.i).map(({ m, left }) => ({ m, left, row: 0 }));
 }
 
 // Um conceito de interaction design como legenda de uma evidência: o termo da área, pequeno, depois do argumento.

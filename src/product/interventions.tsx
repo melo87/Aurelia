@@ -3,7 +3,7 @@
 // Replies from the kitchen, the front desk and the guests are simulated, and say so where they appear.
 import type { ReactNode } from 'react';
 import {
-  Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, MessageCircle, Sparkles, Undo2, X,
+  Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, MessageCircle, Undo2, X,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +19,7 @@ import { AureliaAvatar, SofiaAvatar, eur } from './shared';
 import type { LiveCase, NakamuraStep, OkaforOption, OkaforStep } from './model';
 import type { DetailTab } from './caseui';
 import { CommunicationView, Composer, ConversationState } from './communication';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 /* ─── Shared pieces ─────────────────────────────────────────────────────────── */
 export function Simulate({ children, onClick, note }: { children: ReactNode; onClick: () => void; note: string }) {
@@ -108,7 +109,7 @@ function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
       <FieldContent className="gap-1.5">
         <FieldTitle className="w-full items-center text-sm leading-5 font-semibold">
           {o.title}
-          {o.suggested && <span className="flex items-center gap-1 text-xs font-normal text-ai"><Sparkles className="size-3.5" aria-hidden />Sugerida<span className="sr-only"> pela Aurelia</span></span>}
+          {o.suggested && <span className="flex items-center gap-1 text-xs font-normal text-ai"><AureliaMark className="size-3.5" aria-hidden />Sugerida<span className="sr-only"> pela Aurelia</span></span>}
           {o.value && <span className="tabular-nums ml-auto shrink-0 text-sm leading-5 font-medium">{o.value}</span>}
         </FieldTitle>
         {lines && (

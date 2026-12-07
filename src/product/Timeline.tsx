@@ -28,11 +28,11 @@ const FILTERS: { v: Filter; label: string }[] = [
 ];
 
 const TONE: Record<CaseState | 'safety', string> = {
-  safety: 'border-destructive/50 bg-destructive-muted text-destructive',
-  'needs-you': 'border-warning/50 bg-warning-muted text-warning',
-  'with-aurelia': 'border-ai/30 bg-ai-muted text-ai',
-  waiting: 'border-border bg-background text-foreground',
-  done: 'border-success/40 bg-success-muted text-success',
+  safety: 'bg-destructive-muted text-destructive',
+  'needs-you': 'bg-warning-muted text-warning',
+  'with-aurelia': 'bg-ai-muted text-ai',
+  waiting: 'border border-border bg-background text-foreground shadow-xs',
+  done: 'bg-success-muted text-success',
 };
 const toneOf = (c: LiveCase) => (c.safety && c.state !== 'done' ? TONE.safety : TONE[c.state]);
 
@@ -84,11 +84,11 @@ export function Timeline() {
         {/* Narrower than the grid needs (a case open next to it), the grid scrolls on its own, never the page. */}
         <div className="overflow-x-auto">
         <div role="grid" aria-label="Casos no tempo, por estadia" aria-rowcount={rows.length + 1} className="relative min-w-[760px]">
-          <div role="row" className="grid grid-cols-[240px_minmax(0,1fr)] border-b bg-muted/30">
+          <div role="row" className="grid grid-cols-[240px_minmax(0,1fr)] border-b">
             <div role="columnheader" className="px-4 py-2 text-xs font-medium text-muted-foreground">Hóspede</div>
             <div className="relative grid" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0,1fr))` }}>
               {days.map((d, i) => (
-                <div role="columnheader" key={i} className={cn('border-l px-2 py-2 text-xs whitespace-nowrap', i === 0 ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+                <div role="columnheader" key={i} className={cn('px-2 py-2 text-xs whitespace-nowrap', i % 2 === 1 && 'bg-muted/40', i === 0 ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
                   <span className="tabular-nums">{WEEKDAYS[d.getDay()]} {d.getDate()}</span>{i === 0 && <span className="sr-only"> (hoje)</span>}
                 </div>
               ))}
@@ -99,8 +99,8 @@ export function Timeline() {
               <StayRow key={g.id} g={g} cases={byGuest(g.id)} dense={dense} linkedFrom={linkedFrom} openId={openId} onOpen={open} nowPct={NOW_PCT} />
             ))}
             <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[240px] right-0">
-              <div className="absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${NOW_PCT}%` }} />
-              <span className="tabular-nums absolute top-0 -translate-x-1/2 rounded-b-sm bg-foreground px-1 text-xs leading-4 font-medium text-background" style={{ left: `${NOW_PCT}%` }}>{hhmm(now)}</span>
+              <div className="absolute inset-y-0 w-px bg-primary" style={{ left: `${NOW_PCT}%` }} />
+              <span className="tabular-nums absolute top-0 -translate-x-1/2 rounded-b-md bg-primary px-1.5 text-xs leading-4 font-medium text-primary-foreground" style={{ left: `${NOW_PCT}%` }}>{hhmm(now)}</span>
             </div>
           </div>
         </div>
@@ -114,9 +114,9 @@ function Legend() {
   const item = (icon: ReactNode, label: string) => <span className="flex items-center gap-1.5">{icon}{label}</span>;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Legenda">
-      {item(<span className="flex size-4 items-center justify-center rounded-full border border-foreground/40 bg-background"><Clock className="size-2.5 text-foreground" /></span>, 'Prazo para agir')}
-      {item(<span className="h-3 w-5 rounded-sm bg-muted" />, 'Estadia')}
-      {item(<span className="h-0 w-5 border-t border-dashed border-foreground/50" />, 'Antecedência até a experiência')}
+      {item(<Clock className="size-3.5" />, 'Prazo para agir')}
+      {item(<span className="h-2.5 w-5 rounded-full bg-muted-foreground/20" />, 'Estadia')}
+      {item(<span className="h-0 w-5 border-t border-dotted border-muted-foreground/60" />, 'Antecedência até a experiência')}
       {item(<Link2 className="size-3.5" />, 'Dependência')}
     </div>
   );
@@ -137,7 +137,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
 
   return (
     <div role="row" aria-selected={selected}
-      className={cn('group/row relative grid grid-cols-[240px_minmax(0,1fr)] border-b last:border-b-0 transition-colors', selected ? 'bg-accent' : 'hover:bg-muted/40', linkedFrom && 'bg-muted/20')}>
+      className={cn('group/row relative grid grid-cols-[240px_minmax(0,1fr)] transition-colors', selected ? 'bg-accent' : 'hover:bg-muted/40', linkedFrom && 'bg-muted/20')}>
       <div role="rowheader" className={cn('flex items-center gap-2 px-4', dense ? 'py-1.5' : 'py-3', linkedFrom && 'pl-8')}>
         {linkedFrom && <Link2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
         <GuestAvatar name={g.name} size={dense ? 'sm' : 'md'} />
@@ -157,9 +157,9 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
 
       <div role="gridcell" className="relative" style={{ minHeight: dense ? 36 : 64 }}>
         <div aria-hidden className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0,1fr))` }}>
-          {days.map((_, i) => <div key={i} className={cn('border-l', i === 0 && 'bg-muted/30')} />)}
+          {days.map((_, i) => <div key={i} className={cn(i % 2 === 1 && 'bg-muted/40')} />)}
         </div>
-        <div aria-hidden className={cn('absolute rounded-md bg-muted', clippedLeft && 'rounded-l-none', dense ? 'top-2.5 h-4' : 'top-[30px] h-6')}
+        <div aria-hidden className={cn('absolute rounded-full bg-muted-foreground/15', clippedLeft && 'rounded-l-none', dense ? 'top-3 h-3' : 'top-[33px] h-[18px]')}
           style={{ left: `${from}%`, width: `${Math.max(1, to - from)}%` }} />
 
         {/* closed cases with a date: a small mark on the stay */}
@@ -167,8 +167,8 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
           <Tooltip key={c.id}>
             <TooltipTrigger asChild>
               <button type="button" onClick={() => onOpen(c.id)} aria-label={`${c.title}, ${dayTime(c.experience!.at)}, concluído`}
-                className="absolute top-[34px] z-[1] flex size-4 -translate-x-1/2 items-center justify-center rounded-full bg-success text-white outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                style={{ left: `${pct(c.experience!.at)}%` }}><Check className="size-2.5" aria-hidden /></button>
+                className="absolute top-[30px] z-[1] flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                style={{ left: `${pct(c.experience!.at)}%` }}><Check className="size-3.5" aria-hidden /></button>
             </TooltipTrigger>
             <TooltipContent>{c.title} · {dayTime(c.experience!.at)} · concluído</TooltipContent>
           </Tooltip>
@@ -180,13 +180,12 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
           const showDeadline = !dense && c.state === 'needs-you' && c.actBy && c.queuedLeft === null;
           return (
             <span key={c.id}>
-              {showDeadline && pct(c.experience!.at) - pct(c.actBy!) > 2 && (
-                <span aria-hidden className="absolute top-3 h-0 border-t border-dashed border-foreground/40" style={{ left: `${pct(c.actBy!)}%`, width: `${pct(c.experience!.at) - pct(c.actBy!)}%` }} />
+              {showDeadline && pct(c.experience!.at) - pct(c.actBy!) > 8 && (
+                <span aria-hidden className="absolute top-[14px] h-0 border-t border-dotted border-muted-foreground/40" style={{ left: `calc(${pct(c.actBy!)}% + 96px)`, width: `calc(${pct(c.experience!.at) - pct(c.actBy!)}% - 96px)` }} />
               )}
               {showDeadline && (
                 <>
-                  <span aria-hidden className="absolute top-1 flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background" style={{ left: `${pct(c.actBy!)}%` }}><Clock className="size-2.5" /></span>
-                  <span className="tabular-nums absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap" style={{ left: `calc(${pct(c.actBy!)}% + 10px)` }}>agir até {hhmm(c.actBy!)}</span>
+                  <span className="tabular-nums absolute top-1.5 z-[1] flex -translate-x-[7px] items-center gap-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: `${pct(c.actBy!)}%` }}><Clock className="size-3.5" aria-hidden />agir até {hhmm(c.actBy!)}</span>
                 </>
               )}
               {!dense && c.queuedLeft !== null && <span className="tabular-nums absolute top-1 z-[1] rounded-sm bg-background px-1 text-xs font-medium whitespace-nowrap text-warning" style={{ left: `${nowPct}%` }}>sai em {c.queuedLeft} s</span>}
@@ -194,7 +193,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span tabIndex={0} aria-label={`Pré-reserva do Privativo vence ${dayTime(c.expires.at)}`}
-                      className="absolute top-1 flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-foreground/40 bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="absolute top-1.5 z-[1] flex size-4 -translate-x-1/2 items-center justify-center rounded-full bg-background text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                       style={{ left: `${pct(c.expires.at)}%` }}><Lock className="size-2.5" aria-hidden /></span>
                   </TooltipTrigger>
                   <TooltipContent>Pré-reserva do Privativo vence {dayTime(c.expires.at)}</TooltipContent>
@@ -205,7 +204,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
                     className={cn('absolute top-2 z-[1] flex size-5 -translate-x-1/2 items-center justify-center rounded-full border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c))}
                     style={{ left: `${pct(c.experience!.at)}%` }}><Icon className="size-3" aria-hidden /></button>
                 : <button type="button" onClick={() => onOpen(c.id)} aria-label={`${c.experience!.label}, ${dayTime(c.experience!.at)}: ${c.status} · Responsável: ${c.owner === 'sofia' ? 'Você' : 'Aurelia'}`}
-                    className={cn('absolute top-[28px] z-10 flex h-7 max-w-[170px] items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap shadow-xs outline-none transition-transform hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c), openId === c.id && 'ring-[3px] ring-ring/30')}
+                    className={cn('absolute top-[28px] z-10 flex h-7 max-w-[170px] items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-transform hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c), openId === c.id && 'ring-[3px] ring-ring/30')}
                     style={{ left: `clamp(0px, calc(${pct(c.experience!.at)}% - 10px), calc(100% - 170px))` }}>
                     <Icon className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{c.experience!.label}</span>
                     {c.depends?.some((d) => d.guestId) && <Link2 className="size-3 shrink-0" aria-label="Com dependência" />}
@@ -215,7 +214,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
         })}
         {/* the linked stay shows when it starts, the moment the dependency is about */}
         {linkedFrom && !dense && (
-          <span className="tabular-nums absolute top-1 z-[1] flex items-center gap-1 rounded-sm bg-background px-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: `${pct(g.arrival + 'T14:30')}%` }}>
+          <span className="tabular-nums absolute top-1.5 z-[1] flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: `${pct(g.arrival + 'T14:30')}%` }}>
             <Link2 className="size-3" aria-hidden />chega 14:30 · quarto {linkedFrom.depends?.find((d) => d.guestId === g.id)?.room ?? g.room}
           </span>
         )}
