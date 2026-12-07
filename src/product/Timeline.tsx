@@ -28,11 +28,11 @@ const FILTERS: { v: Filter; label: string }[] = [
 ];
 
 const TONE: Record<CaseState | 'safety', string> = {
-  safety: 'border-transparent bg-destructive-muted text-destructive',
-  'needs-you': 'border-transparent bg-warning-muted text-warning',
-  'with-aurelia': 'border-transparent bg-ai-muted text-ai',
-  waiting: 'border-border bg-background text-foreground shadow-xs',
-  done: 'border-transparent bg-success-muted text-success',
+  safety: 'bg-destructive-muted text-destructive',
+  'needs-you': 'bg-warning-muted text-warning',
+  'with-aurelia': 'bg-ai-muted text-ai',
+  waiting: 'border border-border bg-background text-foreground shadow-xs',
+  done: 'bg-success-muted text-success',
 };
 const toneOf = (c: LiveCase) => (c.safety && c.state !== 'done' ? TONE.safety : TONE[c.state]);
 
@@ -204,7 +204,7 @@ function StayRow({ g, cases, dense, linkedFrom, openId, onOpen, nowPct }: {
                     className={cn('absolute top-2 z-[1] flex size-5 -translate-x-1/2 items-center justify-center rounded-full border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c))}
                     style={{ left: `${pct(c.experience!.at)}%` }}><Icon className="size-3" aria-hidden /></button>
                 : <button type="button" onClick={() => onOpen(c.id)} aria-label={`${c.experience!.label}, ${dayTime(c.experience!.at)}: ${c.status} · Responsável: ${c.owner === 'sofia' ? 'Você' : 'Aurelia'}`}
-                    className={cn('absolute top-[28px] z-10 flex h-7 max-w-[170px] items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-transform hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c), openId === c.id && 'ring-[3px] ring-ring/30')}
+                    className={cn('absolute top-[28px] z-10 flex h-7 max-w-[170px] items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-transform hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50', toneOf(c), openId === c.id && 'ring-[3px] ring-ring/30')}
                     style={{ left: `clamp(0px, calc(${pct(c.experience!.at)}% - 10px), calc(100% - 170px))` }}>
                     <Icon className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{c.experience!.label}</span>
                     {c.depends?.some((d) => d.guestId) && <Link2 className="size-3 shrink-0" aria-label="Com dependência" />}
