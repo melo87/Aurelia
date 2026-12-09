@@ -3,7 +3,7 @@
 // review and edit in place → resolve divergences where they are. Sending is the footer's one action.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Languages, Pencil, Undo2 } from 'lucide-react';
+import { AlertTriangle, Pencil, Undo2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -140,9 +140,9 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
   return (
     <div className={cn('grid gap-5.5', expanded && 'grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] items-start')}>
       {/* 1 · Intention */}
-      <section aria-label="Qual alternativa apresentar primeiro?" className="grid content-start gap-3">
+      <section aria-label="Abordagem" className="grid content-start gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Qual alternativa apresentar primeiro?</h3>
+          <h3 className="text-sm font-semibold">Abordagem</h3>
           <Button variant="outline" size="sm" onClick={() => onTab('intervencao')}>Ver análise</Button>
         </div>
         {pendingNote && (
@@ -162,8 +162,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
           ? <HartleyRecord action={<Button variant="ghost" size="sm" className="-my-1 h-7 shrink-0" onClick={() => setChanging(true)} aria-expanded={false}>Alterar</Button>} />
           : <>
               <HartleyIntent idPrefix="rev" label="Qual alternativa apresentar primeiro?" dense />
-              <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">Cada escolha reescreve o rascunho; suas edições ficam marcadas.
-                {chosen && <Button variant="ghost" size="sm" className="h-7" onClick={() => setChanging(false)} aria-expanded>Concluir</Button>}</span>
+              {chosen && <span className="flex justify-end"><Button variant="ghost" size="sm" className="h-7" onClick={() => setChanging(false)} aria-expanded>Concluir</Button></span>}
             </>}
         <AnniversaryTone idPrefix="rev" />
         {s.note && <p className="grid gap-0.5 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><SofiaAvatar size="xs" />Contexto adicional · você</span><span className="text-foreground">{s.noteText || NOTE_TEXT}</span></p>}
@@ -172,7 +171,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
       {/* 2–4 · Result, review, divergences */}
       <section ref={editorRef} tabIndex={-1} aria-label="Mensagem" className="grid min-w-0 scroll-mt-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 content-start overflow-hidden rounded-lg border">
         <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
-          <h3 className="text-sm font-semibold">Revisar mensagem</h3>
+          <h3 className="text-sm font-semibold">Mensagem</h3>
           <span className="flex items-center gap-1 text-xs text-ai"><AureliaMark className="size-3.5" aria-hidden />Rascunho da Aurelia</span>
         </div>
         {chosen ? (
@@ -193,12 +192,11 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground">
               {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-highlight px-1 text-foreground underline decoration-ai-accent underline-offset-[3px]">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
-              <span className="flex items-center gap-1.5"><Languages className="size-3.5" aria-hidden />Em inglês, o idioma dos hóspedes</span>
               <span>Só você envia mensagens aos hóspedes.</span>
             </div>
           </>
         ) : (
-          <p className="px-4 pt-2 pb-4 text-sm text-muted-foreground">Escolha como apresentar as alternativas: a Aurelia prepara o rascunho a partir disso.</p>
+          <p className="px-4 pt-2 pb-4 text-sm text-muted-foreground">A Aurelia escreve o rascunho depois que você escolher qual alternativa abre a mensagem.</p>
         )}
       </section>
     </div>

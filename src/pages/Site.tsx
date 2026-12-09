@@ -8,6 +8,10 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AureliaBrand } from '@/components/aurelia-brand';
 
+// The way into the product from the case study: the briefing's case (the Hartley), open beside the Inbox, so the
+// reader meets the case first and the scale (40 guests) behind it, without having to find it in the list.
+export const ENTRY = '/aurelia?caso=hartley';
+
 const links: [string, string][] = [
   ['/', 'Visão geral'], ['/explore', 'Explorar'], ['/decide', 'Decidir'], ['/fundamentos', 'Fundamentação'],
 ];
@@ -38,7 +42,7 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button size="sm" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>
+            <Button size="sm" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button>
           </div>
         </div>
       </header>

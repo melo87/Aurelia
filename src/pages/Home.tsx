@@ -3,7 +3,7 @@
 import { Link } from 'react-router';
 import { ArrowRight, CalendarHeart, Scale, Sailboat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Lead, Shot, SiteFrame } from './Site';
+import { ENTRY, Lead, Shot, SiteFrame } from './Site';
 
 const HARTLEY = {
   asked: { label: 'O pedido', value: 'Barco privativo no domingo, de preferência até €1.000.', note: 'Esgotado.' },
@@ -24,7 +24,7 @@ export default function Home() {
             Uma concierge acompanha 40 hóspedes. Agentes de IA executam transfers, reservas e contatos com fornecedores. A interface prioriza o que exige julgamento, autorização ou um contexto que só a concierge tem.
           </p>
           <div className="flex items-center gap-4">
-            <Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button>
+            <Button size="lg" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button>
             <span className="text-sm text-muted-foreground">Turno da concierge Sofia Marchetti, terça, 09:10.</span>
           </div>
         </div>

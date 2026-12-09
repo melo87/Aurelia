@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GUEST_REPLY_WINDOW_H } from '../data/scenario';
-import { Lead, PageIntro, Shot, SiteFrame } from './Site';
+import { ENTRY, Lead, PageIntro, Shot, SiteFrame } from './Site';
 import { Annotated } from './case/Annotated';
 import { Autonomy } from './case/Autonomy';
 import { ApproachDemo, RiskDemo } from './case/Motion';
@@ -91,7 +91,7 @@ const LIMITS = [
 
 export default function Fundamentos() {
   return (
-    <SiteFrame title="Fundamentação" next={{ to: '/aurelia', label: 'Abrir a Aurelia' }}>
+    <SiteFrame title="Fundamentação" next={{ to: ENTRY, label: 'Abrir a Aurelia' }}>
       <PageIntro title="Do julgamento à continuidade.">
         <p>Três momentos que definem a colaboração entre a concierge e a Aurelia.</p>
       </PageIntro>

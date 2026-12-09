@@ -104,13 +104,13 @@ const CONDITION_ICON = { authorization: Lock, confirmation: MessageCircle, hold:
 function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
   const lines = (o.pros?.length ?? 0) + (o.cons?.length ?? 0) > 0;
   return (
-    <Field orientation="horizontal" className="items-start gap-3 !p-3">
+    <Field orientation="horizontal" className="items-start gap-3 !p-4">
       {radio && <span className="flex h-6 items-center">{radio}</span>}
-      <FieldContent className="gap-1.5">
+      <FieldContent className="gap-2">
         <FieldTitle className="w-full items-center text-sm leading-5 font-semibold">
           {o.title}
           {o.suggested && <span className="flex items-center gap-1 text-xs font-normal text-ai"><AureliaMark className="size-3.5" aria-hidden />Sugerida<span className="sr-only"> pela Aurelia</span></span>}
-          {o.value && <span className="tabular-nums ml-auto shrink-0 text-sm leading-5 font-medium">{o.value}</span>}
+          {o.value && <span className="tabular-nums ml-auto shrink-0 text-base leading-5 font-semibold">{o.value}</span>}
         </FieldTitle>
         {lines && (
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -118,10 +118,16 @@ function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
             {o.cons?.map((t) => <span key={t} className="flex items-center gap-1.5 text-muted-foreground"><X className="size-3.5 shrink-0 text-warning" aria-hidden /><span className="sr-only">Contra: </span>{t}</span>)}
           </span>
         )}
-        {o.conditions?.map((x) => {
-          const I = CONDITION_ICON[x.kind];
-          return <span key={x.text} className={cn('flex items-start gap-1.5 text-sm', x.kind === 'authorization' ? 'font-medium text-warning' : 'text-muted-foreground')}><I className="mt-0.5 size-3.5 shrink-0" aria-hidden />{x.text}</span>;
-        })}
+        {/* What the option requires, apart from what it is: its own zone under a rule, so the trade-off above and the
+            condition below never read as the same kind of line. */}
+        {!!o.conditions?.length && (
+          <span className="mt-1 grid gap-1 border-t pt-2.5">
+            {o.conditions.map((x) => {
+              const I = CONDITION_ICON[x.kind];
+              return <span key={x.text} className={cn('flex items-start gap-1.5 text-sm', x.kind === 'authorization' ? 'font-medium text-warning' : 'text-muted-foreground')}><I className="mt-0.5 size-3.5 shrink-0" aria-hidden />{x.text}</span>;
+            })}
+          </span>
+        )}
         {o.extra}
       </FieldContent>
     </Field>
@@ -140,7 +146,7 @@ export function Alternatives({ options, value, onChange, disabled, label, labell
     </ul>
   );
   return (
-    <RadioGroup id={id} value={value ?? ''} onValueChange={onChange} aria-label={label} aria-labelledby={labelledBy} className="gap-2.5" disabled={disabled}>
+    <RadioGroup id={id} value={value ?? ''} onValueChange={onChange} aria-label={label} aria-labelledby={labelledBy} className="gap-3" disabled={disabled}>
       {options.map((o) => (
         <FieldLabel key={o.v} htmlFor={`${idPrefix}-${o.v}`} className={cn('bg-background', !disabled && 'cursor-pointer hover:bg-accent/50')}>
           <AlternativeBody o={o} radio={<RadioGroupItem value={o.v} id={`${idPrefix}-${o.v}`} aria-label={o.label ?? o.title} />} />

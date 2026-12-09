@@ -59,7 +59,7 @@ export function Inbox() {
   // Prioridade: the model's rank as it comes. Prazo: a stable sort, so ties keep the priority order.
   const rows = sort === 'prioridade' ? filtered : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
 
-  const cols = compact ? 4 : 6;
+  const cols = compact ? 3 : 6;
   return (
     <div className="grid min-w-0 gap-3 px-6 pb-6">
       <div className="flex flex-wrap items-center gap-2">
@@ -107,8 +107,8 @@ export function Inbox() {
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-10 pl-3 font-normal text-muted-foreground">Caso</TableHead>
               {!compact && <TableHead className="h-10 w-[17%] font-normal text-muted-foreground">Hóspede</TableHead>}
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[23%]' : 'w-[19%]')}>Status</TableHead>
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.5rem]' : 'w-[11%]')}>Responsável</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[11rem]' : 'w-[19%]')}>Status</TableHead>
+              {!compact && <TableHead className="h-10 w-[11%] font-normal text-muted-foreground">Responsável</TableHead>}
               <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.25rem] pr-3' : 'w-[10%]')}>Agir até</TableHead>
               {!compact && <TableHead className="h-10 w-[21%] pr-3 font-normal text-muted-foreground">Próxima ação</TableHead>}
             </TableRow>
@@ -124,8 +124,8 @@ export function Inbox() {
 }
 
 // One row, one case, the same for every state. Wide: case (title, nature, safety), guest, status, owner, deadline to
-// act, next action. Compact (the case open beside it): guest and nature go inside the case cell; the next action
-// stays in the details panel. The title button covers the row; the selected case stays marked while it is open.
+// act, next action (one line; the full reading is in the details). Compact (the case open beside it): the guest's
+// name goes inside the case cell; owner and next action stay in the details panel, so status reads on one line. The title button covers the row; the selected case stays marked while it is open.
 function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boolean; selected: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
   const place = placeOf(c.guestId);
@@ -139,7 +139,7 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
       <TableCell className="py-3.5 align-top pl-3 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
           <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
-          {compact && <span className="text-muted-foreground">{g.name}{` · ${place}`}</span>}
+          {compact && <span className="text-muted-foreground">{g.name}</span>}
           {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}
           {(!compact || risk || /conflito/i.test(c.kind)) && <span className="text-xs">{nature}</span>}
         </span>
@@ -150,9 +150,9 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
         </TableCell>
       )}
       <TableCell className="py-3.5 align-top whitespace-normal"><StatusLabel c={c} /></TableCell>
-      <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>
+      {!compact && <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>}
       <TableCell className={cn('py-3.5 align-top', compact && 'pr-3')}><Due c={c} align="start" actOnly /></TableCell>
-      {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-2" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
+      {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-1" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
     </TableRow>
   );
 }

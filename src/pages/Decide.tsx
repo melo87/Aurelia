@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Anatomy } from '@/components/anatomy/Anatomy';
 import { cn } from '@/lib/utils';
-import { Lead, SiteFrame } from './Site';
+import { ENTRY, Lead, SiteFrame } from './Site';
 import { CONTEXTS, FitCell, type Perspective } from './perspectives';
 
 // The choice in three short columns: what it solves, what the concierge gains, and how the product compensates
@@ -36,7 +36,7 @@ export default function Decide() {
           <Lead as="h1" id="escolha" kicker="A abordagem escolhida" title="A atenção da concierge é o recurso escasso.">
             <p>A Inbox prioriza as exceções de 40 hóspedes. Três perspectivas permitem organizar o trabalho sem fragmentar o modelo de interação.</p>
           </Lead>
-          <div><Button size="lg" asChild><Link to="/aurelia">Abrir a Aurelia<ArrowRight /></Link></Button></div>
+          <div><Button size="lg" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button></div>
         </div>
         <section aria-label="Anatomia da Aurelia"><Anatomy /></section>
       </section>
