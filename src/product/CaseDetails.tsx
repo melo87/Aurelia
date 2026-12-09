@@ -387,7 +387,7 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
   else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;
   else if (c.workspace === 'okafor') body = <OkaforIntervention />;
   else return <NotBuilt c={c} />;
-  return <div className="grid gap-6">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
+  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
 }
 
 /* ─── Comunicação ─────────────────────────────────────────────────────────── */
@@ -418,7 +418,7 @@ export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ?
 
 function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
   return (
-    <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="gap-6">
+    <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="gap-5">
       <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0">
         {TABS.map((t) => (
           <TabsTrigger key={t.v} value={t.v}
@@ -479,7 +479,7 @@ export function CasePanel() {
     <section aria-label="Detalhes do caso" data-case-panel={expanded ? 'expanded' : 'drawer'}
       className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : 'w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in slide-in-from-right-4 fade-in-0 duration-200 motion-reduce:animate-none')}>
       <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
-        <div className={cn('grid gap-5', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-7' : 'px-6 py-5')}>
+        <div className={cn('grid gap-4', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-5')}>
           <div className="flex items-center justify-between gap-3">
             <CaseKind c={c} />
             <span className="-mr-2 flex shrink-0 items-center">

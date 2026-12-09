@@ -161,9 +161,9 @@ export function HartleyIntervention({ c }: { c: LiveCase; onTab?: (t: DetailTab)
   // Once the message left the draft, the intervention is a reading of what was decided; the follow-up is in Contexto.
   if (s.send.status !== 'draft') return <HartleyBrief />;
   return (
-    <div className="grid gap-6" data-case={c.id}>
+    <div className="grid gap-5" data-case={c.id}>
       <Note />
-      <Decision id="int-choice-q" title="Qual alternativa apresentar primeiro?" description="Ambas serão apresentadas ao hóspede, que decide.">
+      <Decision id="int-choice-q" title="Qual alternativa apresentar primeiro?">
         <HartleyIntent idPrefix="int" labelledBy="int-choice-q" />
       </Decision>
     </div>

@@ -118,11 +118,11 @@ export default function Fundamentos() {
           <Moment n={2}>
             <div className="grid gap-5">
               <Claim title="Cada alternativa exige um consentimento diferente">As duas vão na mensagem; quem escolhe é o hóspede.</Claim>
-              <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={306} place="right" className="max-w-3xl"
+              <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={278} place="right" className="max-w-3xl"
                 alt="As duas alternativas, cada uma com a condição do pedido que viola e o consentimento que exige do hóspede."
                 marks={[
-                  { x: 9.2, y: 16.8, w: 86.4, h: 21.5, kicker: 'Privativo', note: '€400 acima da preferência: autorização por escrito.' },
-                  { x: 9.2, y: 69.5, w: 86.4, h: 22, kicker: 'Compartilhado', note: 'Não é privativo: basta o hóspede confirmar.' },
+                  { x: 9.5, y: 17.2, w: 86.1, h: 21.8, kicker: 'Privativo', note: '€400 acima da preferência: autorização por escrito.' },
+                  { x: 9.5, y: 70.1, w: 86.1, h: 22, kicker: 'Compartilhado', note: 'Não é privativo: basta o hóspede confirmar.' },
                 ]} />
             </div>
             <div className="grid gap-5">

@@ -104,7 +104,7 @@ const CONDITION_ICON = { authorization: Lock, confirmation: MessageCircle, hold:
 function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
   const lines = (o.pros?.length ?? 0) + (o.cons?.length ?? 0) > 0;
   return (
-    <Field orientation="horizontal" className="items-start gap-3 !p-4">
+    <Field orientation="horizontal" className="items-start gap-3 !px-4 !py-3">
       {radio && <span className="flex h-6 items-center">{radio}</span>}
       <FieldContent className="gap-2">
         <FieldTitle className="w-full items-center text-sm leading-5 font-semibold">
@@ -121,7 +121,7 @@ function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
         {/* What the option requires, apart from what it is: its own zone under a rule, so the trade-off above and the
             condition below never read as the same kind of line. */}
         {!!o.conditions?.length && (
-          <span className="mt-1 grid gap-1 border-t pt-2.5">
+          <span className="grid gap-1 border-t pt-2">
             {o.conditions.map((x) => {
               const I = CONDITION_ICON[x.kind];
               return <span key={x.text} className={cn('flex items-start gap-1.5 text-sm', x.kind === 'authorization' ? 'font-medium text-warning' : 'text-muted-foreground')}><I className="mt-0.5 size-3.5 shrink-0" aria-hidden />{x.text}</span>;
