@@ -33,8 +33,8 @@ export default function Decide() {
       {/* The thesis beside the architecture, in the first fold: the choice, then the way into the product */}
       <section aria-labelledby="escolha" className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-12">
         <div className="grid content-center gap-6">
-          <Lead as="h1" id="escolha" kicker="A abordagem escolhida" title="A atenção da concierge é o recurso escasso.">
-            <p>A Inbox prioriza as exceções de 40 hóspedes. Três perspectivas permitem organizar o trabalho sem fragmentar o modelo de interação.</p>
+          <Lead as="h1" id="escolha" title="A atenção da concierge é o recurso escasso.">
+            <p>A Inbox mostra primeiro as exceções entre 40 hóspedes. Timeline e Kanban abrem o mesmo caso.</p>
           </Lead>
           <div><Button size="lg" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button></div>
         </div>

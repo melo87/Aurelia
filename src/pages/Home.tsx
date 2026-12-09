@@ -16,12 +16,9 @@ export default function Home() {
     <SiteFrame title="Visão geral" next={{ to: '/explore', label: 'Explorar os três conceitos' }}>
       <section aria-labelledby="tese" className="grid gap-10">
         <div className="grid gap-6">
-          <div className="grid gap-4">
-            <span className="text-sm font-medium text-primary">Aurelia · concierge com agentes de IA para hotéis de luxo</span>
-            <h1 id="tese" className="text-6xl leading-none font-semibold tracking-tight text-balance">A Aurelia opera. A concierge assume a exceção.</h1>
-          </div>
+          <h1 id="tese" className="text-6xl leading-none font-semibold tracking-tight text-balance">A Aurelia opera. A concierge assume a exceção.</h1>
           <p className="max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
-            Uma concierge acompanha 40 hóspedes. Agentes de IA executam transfers, reservas e contatos com fornecedores. A interface prioriza o que exige julgamento, autorização ou um contexto que só a concierge tem.
+            Concierge de hotel de luxo com agentes de IA. Uma concierge acompanha 40 hóspedes; a interface mostra só o que exige o julgamento dela.
           </p>
           <div className="flex items-center gap-4">
             <Button size="lg" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button>
@@ -33,9 +30,7 @@ export default function Home() {
       </section>
 
       <section aria-labelledby="manha" className="grid gap-10">
-        <Lead id="manha" kicker="Caso de referência" title="Um pedido sem alternativa perfeita">
-          Os Hartley chegam sexta. A Aurelia encontrou duas alternativas para o passeio de domingo e preparou uma resposta.
-        </Lead>
+        <Lead id="manha" title="Os Hartley: um pedido sem alternativa perfeita" />
         <div className="grid grid-cols-3 gap-4">
           <article className="grid content-start gap-3 rounded-xl border p-6">
             <h3 className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Sailboat className="size-4" aria-hidden />{HARTLEY.asked.label}</h3>

@@ -1,6 +1,7 @@
 // Autonomia proporcional ao risco. Primeiro o Privativo atravessando os mecanismos, do rascunho à reserva (quem
 // recomenda, quem decide a abordagem, quem envia, quem autoriza o valor, quem revalida e reserva). Abaixo, para
-// aprofundar, os cinco mecanismos de controle e responsabilidade, não uma escala: quem age, a regra e o exemplo.
+// aprofundar, os cinco mecanismos de controle e responsabilidade, não uma escala: quem age e a regra (o exemplo
+// é o fluxo acima; os exemplos por mecanismo ficam no código, para a apresentação).
 import { ArrowRight, Ban } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../../product/shared';
@@ -59,11 +60,10 @@ export function Autonomy() {
         <h4 className="text-xs font-medium text-muted-foreground">Os cinco mecanismos, para aprofundar</h4>
         <ul className="grid grid-cols-5 gap-x-3" aria-label="Mecanismos de controle">
           {MECHANISMS.map((m) => (
-            <li key={m.name} className={cn('row-span-4 grid grid-rows-subgrid gap-y-2 rounded-xl border p-4', m.who === 'none' && 'border-destructive/25 bg-destructive-muted/40')}>
+            <li key={m.name} className={cn('row-span-3 grid grid-rows-subgrid gap-y-2 rounded-xl border p-4', m.who === 'none' && 'border-destructive/25 bg-destructive-muted/40')}>
               <span className="grid content-start justify-items-start gap-1.5 text-xs text-muted-foreground"><WhoMark who={m.who} />{m.whoLabel}</span>
               <span className={cn('text-sm font-semibold', m.who === 'none' && 'text-destructive')}>{m.name}</span>
               <span className="text-sm text-pretty text-muted-foreground">{m.rule}</span>
-              <span className="self-start border-t pt-2 text-xs text-pretty text-muted-foreground">{m.example}</span>
             </li>
           ))}
         </ul>

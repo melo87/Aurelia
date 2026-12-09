@@ -59,10 +59,10 @@ function SideIndex() {
 // A moment: kicker, thesis and one line; then each claim with its evidence. The page keeps the reader in the case
 // study: the only way into the product is "Abrir a Aurelia", in the header and at the end.
 function Moment({ n, children }: { n: number; children: ReactNode }) {
-  const [id, name, , rule, line] = INDEX[n - 1]!;
+  const [id, name, , rule] = INDEX[n - 1]!;
   return (
     <section id={id} aria-labelledby={`h-${id}`} className="grid scroll-mt-24 gap-10">
-      <Lead id={`h-${id}`} kicker={`${String(n).padStart(2, '0')} · ${name}`} title={rule}><p>{line}</p></Lead>
+      <Lead id={`h-${id}`} kicker={`${String(n).padStart(2, '0')} · ${name}`} title={rule} />
       {children}
     </section>
   );
@@ -79,13 +79,13 @@ function Claim({ title, children, className }: { title: string; children?: React
 }
 
 const RISKS: [string, string][] = [
-  ['Aprovação automática.', 'A fila mostra primeiro o que exige julgamento, e o Enviar descreve o que sai. Reduz o risco, não o elimina.'],
-  ['Prazos calculados pela Aurelia.', `A priorização depende deles. Cada prazo mostra a origem; a janela de ${GUEST_REPLY_WINDOW_H} h para resposta do hóspede é hipótese.`],
-  ['Atenção dividida entre visualizações.', 'A Inbox é o padrão, e as três abrem os mesmos detalhes do caso.'],
+  ['Aprovação automática.', 'O Enviar descreve o que sai. Reduz o risco, não o elimina.'],
+  ['Prazos calculados pela Aurelia.', `Cada prazo mostra a origem; a janela de ${GUEST_REPLY_WINDOW_H} h é hipótese.`],
+  ['Atenção dividida entre visualizações.', 'A Inbox é o padrão; as três abrem o mesmo caso.'],
 ];
 const LIMITS = [
-  'Hartley é o percurso principal. Nakamura e Okafor também têm fluxos interativos, com respostas simuladas. Nenhuma mensagem é enviada de fato. O protótipo não foi testado com concierges.',
-  'A síntese não aceita perguntas livres, e a busca é por palavras.',
+  'Hartley é o percurso principal; Nakamura e Okafor têm respostas simuladas.',
+  'Nenhuma mensagem é enviada de fato. Não foi testado com concierges.',
   'Hotel, hóspedes e fornecedores são fictícios.',
 ];
 
@@ -109,37 +109,31 @@ export default function Fundamentos() {
               <Annotated src={`${IMG}entender-timeline.webp`} w={1126} h={289}
                 alt="Timeline: na linha dos Hartley, o prazo para agir na terça e o barco no domingo."
                 marks={[
-                  { x: 27.7, y: 78.5, w: 9.4, h: 8.3, kicker: 'Prazo para agir', note: `Ter 18:00. A pré-reserva vence qui 18:00, e o hóspede precisa de cerca de ${GUEST_REPLY_WINDOW_H} h para responder (hipótese).` },
-                  { x: 77, y: 86.2, w: 14.1, h: 12.5, kicker: 'Experiência', note: 'Dom 19:00. Por isso a mensagem precisa sair hoje.' },
+                  { x: 27.7, y: 78.5, w: 9.4, h: 8.3, kicker: 'Prazo para agir', note: `Ter 18:00: a pré-reserva vence qui 18:00 e o hóspede leva ~${GUEST_REPLY_WINDOW_H} h para responder (hipótese).` },
+                  { x: 77, y: 86.2, w: 14.1, h: 12.5, kicker: 'Experiência', note: 'Dom 19:00, cinco dias depois.' },
                 ]} />
             </div>
           </Moment>
 
           <Moment n={2}>
             <div className="grid gap-5">
-              <Claim title="Cada alternativa exige um consentimento diferente">
-                A concierge escolhe qual apresentar primeiro; as duas vão na mensagem e a escolha é do hóspede.
-              </Claim>
+              <Claim title="Cada alternativa exige um consentimento diferente">As duas vão na mensagem; quem escolhe é o hóspede.</Claim>
               <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={252} place="right" className="max-w-3xl"
                 alt="As duas alternativas, cada uma com a condição do pedido que viola e o consentimento que exige do hóspede."
                 marks={[
-                  { x: 8.8, y: 18.2, w: 87.5, h: 20.6, kicker: 'Privativo', note: 'Excede a preferência em €400: exige autorização por escrito dos €1.400.' },
-                  { x: 8.8, y: 71.3, w: 87.5, h: 20.6, kicker: 'Compartilhado', note: 'Deixa de ser privativo: basta a confirmação do hóspede.' },
+                  { x: 8.8, y: 18.2, w: 87.5, h: 20.6, kicker: 'Privativo', note: '€400 acima da preferência: autorização por escrito.' },
+                  { x: 8.8, y: 71.3, w: 87.5, h: 20.6, kicker: 'Compartilhado', note: 'Não é privativo: basta o hóspede confirmar.' },
                 ]} />
             </div>
             <div className="grid gap-5">
-              <Claim title="A abordagem é definida antes do texto">
-                O trecho alterado pela Aurelia fica marcado, e a edição da concierge nunca é sobrescrita.
-              </Claim>
+              <Claim title="A abordagem é definida antes do texto">A edição da concierge nunca é sobrescrita.</Claim>
               <ApproachDemo essential />
             </div>
           </Moment>
 
           <Moment n={3}>
             <div className="grid gap-5">
-              <Claim title="O envio pode ser cancelado por 10 segundos">
-                Uma mensagem entregue não pode ser desfeita. Depois do envio, a Aurelia acompanha, e a concierge pode reassumir o caso a qualquer momento.
-              </Claim>
+              <Claim title="O envio pode ser cancelado por 10 segundos">Depois, a Aurelia acompanha, e a concierge reassume quando quiser.</Claim>
               <div className="grid gap-3">
                 <Shot src={`${IMG}continuar-janela-de-envio.webp`} w={573} h={64} className="max-w-xl" alt="Aguardando envio: a mensagem ainda é sua e pode ser cancelada, com Cancelar envio." />
                 <ArrowDown className="ml-8 size-4 text-muted-foreground" aria-hidden />
@@ -147,9 +141,7 @@ export default function Fundamentos() {
               </div>
             </div>
             <div className="grid gap-5">
-              <Claim title="Autonomia proporcional ao risco">
-                O risco, a reversibilidade e as autorizações determinam quem pode agir. A política do hotel impede conceder desconto ou cobrir a diferença de €400.
-              </Claim>
+              <Claim title="Autonomia proporcional ao risco">Quem age depende do risco, da reversibilidade e da autorização.</Claim>
               <Autonomy />
             </div>
           </Moment>
