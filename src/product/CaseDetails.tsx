@@ -7,7 +7,7 @@
 // properties: Responsável, Agir até, the date of the service · (4) the original request, one expandable line ·
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
@@ -157,13 +157,20 @@ export function Origin({ c }: { c: LiveCase }) {
   }
   const Icon = CHANNEL_ICON[r.channel];
   return (
-    <Accordion type="single" collapsible className="border-t">
-      <AccordionItem value="origem" className="border-b-0">
-        <AccordionTrigger className="items-center py-2.5 hover:no-underline">
-          <span className="flex min-w-0 items-center gap-2 text-sm">
+    <Accordion type="single" collapsible className="min-w-0 border-t">
+      <AccordionItem value="origem" className="min-w-0 border-b-0">
+        {/* Collapsed, the request shows its own words, not a label: for the Hartley, the two phrases that make the conflict
+            (what they asked, the price they set). Open, the label returns above the full text. */}
+        <AccordionTrigger className="group min-w-0 items-center py-2.5 hover:no-underline" aria-label={`Solicitação original de ${r.from}`}>
+          <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm font-normal">
             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="font-medium">Solicitação original</span>
-            <span className="truncate font-normal text-muted-foreground">{services.length > 1 ? `${services.length} serviços` : `${r.from} · ${r.at}`}</span>
+            <span className="hidden font-medium group-data-[state=open]:inline">Solicitação original</span>
+            <q lang={r.lang} className="min-w-0 truncate group-data-[state=open]:hidden">
+              {c.id === 'hartley'
+                ? [relied[0], relied[2]].map((m, i) => <Fragment key={m}>{i > 0 && ' … '}<mark className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{m}</mark></Fragment>)
+                : r.text}
+            </q>
+            <span className="shrink-0 text-muted-foreground group-data-[state=open]:hidden">{r.from}</span>
           </span>
         </AccordionTrigger>
         <AccordionContent className="grid gap-3 pb-3">
