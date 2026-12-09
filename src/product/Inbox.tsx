@@ -36,7 +36,9 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
 
 // Pinned above the priority order: the briefing's case (the Hartley's boat), so whoever opens the prototype meets it
 // first. Marked with a pin, so the order below still reads as the rule (safety, then deadline).
+// Only while it needs her: once sent, it follows the rule like any other case.
 const PINNED = ['hartley'];
+const isPinned = (c: LiveCase) => PINNED.includes(c.id) && c.state === 'needs-you';
 
 // What the case needs next, in a few words: Aurelia's recommendation or what the decision requires when it is hers,
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
@@ -63,7 +65,7 @@ export function Inbox() {
   // Prioridade: the model's rank as it comes, with the pinned case above it. Prazo: a stable sort, so ties keep the
   // priority order (no pin: ordering by deadline means exactly that).
   const rows = sort === 'prioridade'
-    ? [...filtered.filter((c) => PINNED.includes(c.id)), ...filtered.filter((c) => !PINNED.includes(c.id))]
+    ? [...filtered.filter(isPinned), ...filtered.filter((c) => !isPinned(c))]
     : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
 
   const cols = compact ? 3 : 6;
@@ -121,7 +123,7 @@ export function Inbox() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && PINNED.includes(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && isPinned(c)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
             {rows.length === 0 && <TableRow><TableCell colSpan={cols} className="h-24 text-center text-muted-foreground">{extras.length ? 'Nenhum caso com esses filtros neste escopo' : 'Nenhum caso neste escopo'}</TableCell></TableRow>}
           </TableBody>
         </Table>
