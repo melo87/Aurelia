@@ -410,8 +410,9 @@ export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTa
 
 /* ─── (5–6) Tabs: places to consult and work, never mandatory steps ─────────── */
 const TABS: { v: DetailTab; label: string }[] = [
-  { v: 'contexto', label: 'Contexto' }, { v: 'atividades', label: 'Atividades' },
+  // The work first (decide, then communicate), then the reference (context, history). Same order in every case.
   { v: 'intervencao', label: 'Intervenção' }, { v: 'comunicacao', label: 'Comunicação' },
+  { v: 'contexto', label: 'Contexto' }, { v: 'atividades', label: 'Atividades' },
 ];
 // Something to do opens on Intervenção; a case someone else holds, or a closed one, opens on its follow-up (Contexto).
 export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ? 'intervencao' : 'contexto');

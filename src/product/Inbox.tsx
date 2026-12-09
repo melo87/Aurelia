@@ -3,7 +3,7 @@
 // (what needs you, safety first, then the deadline; then what others hold; then what closed), without fixed groups.
 // Every row opens the same details panel as every other view.
 import { useSearchParams } from 'react-router';
-import { ArrowDownUp, ChevronDown, ListFilter, ShieldAlert } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, ListFilter, Pin, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
@@ -34,6 +34,10 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
   { v: 'vip', label: 'VIP', test: (c) => !!guestById(c.guestId).vip },
 ];
 
+// Pinned above the priority order: the briefing's case (the Hartley's boat), so whoever opens the prototype meets it
+// first. Marked with a pin, so the order below still reads as the rule (safety, then deadline).
+const PINNED = ['hartley'];
+
 // What the case needs next, in a few words: Aurelia's recommendation or what the decision requires when it is hers,
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
 const nextOf = (c: LiveCase) =>
@@ -56,8 +60,11 @@ export function Inbox() {
   const filtered = scoped.filter((c) => extras.every((x) => EXTRAS.find((e) => e.v === x)!.test(c)));
   const key = (c: LiveCase) => (c.state === 'needs-you' && c.actBy ? minutesLeft(c.actBy, now) : Infinity);
   const closed = (c: LiveCase) => Number(c.state === 'done');
-  // Prioridade: the model's rank as it comes. Prazo: a stable sort, so ties keep the priority order.
-  const rows = sort === 'prioridade' ? filtered : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
+  // Prioridade: the model's rank as it comes, with the pinned case above it. Prazo: a stable sort, so ties keep the
+  // priority order (no pin: ordering by deadline means exactly that).
+  const rows = sort === 'prioridade'
+    ? [...filtered.filter((c) => PINNED.includes(c.id)), ...filtered.filter((c) => !PINNED.includes(c.id))]
+    : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
 
   const cols = compact ? 3 : 6;
   return (
@@ -114,7 +121,7 @@ export function Inbox() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && PINNED.includes(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
             {rows.length === 0 && <TableRow><TableCell colSpan={cols} className="h-24 text-center text-muted-foreground">{extras.length ? 'Nenhum caso com esses filtros neste escopo' : 'Nenhum caso neste escopo'}</TableCell></TableRow>}
           </TableBody>
         </Table>
@@ -126,7 +133,7 @@ export function Inbox() {
 // One row, one case, the same for every state. Wide: case (title, nature, safety), guest, status, owner, deadline to
 // act, next action (one line; the full reading is in the details). Compact (the case open beside it): the guest's
 // name goes inside the case cell; owner and next action stay in the details panel, so status reads on one line. The title button covers the row; the selected case stays marked while it is open.
-function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boolean; selected: boolean; onOpen: () => void }) {
+function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compact: boolean; pinned: boolean; selected: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
   const place = placeOf(c.guestId);
   const risk = c.safety && c.state !== 'done';
@@ -138,7 +145,10 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
     <TableRow className="group/row relative align-top" data-state={selected ? 'selected' : undefined} data-case={c.id}>
       <TableCell className="py-3.5 align-top pl-3 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
-          <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+          <span className="flex items-start gap-1.5">
+            {pinned && <Pin className="mt-0.5 size-3.5 shrink-0 rotate-45 text-muted-foreground" aria-label="Fixado" />}
+            <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+          </span>
           {compact && <span className="text-muted-foreground">{g.name}</span>}
           {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}
           {(!compact || risk || /conflito/i.test(c.kind)) && <span className="text-xs">{nature}</span>}
