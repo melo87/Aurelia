@@ -1,6 +1,6 @@
 // One place for everything Sofia has done in this session. The URL only says where she is; this says what
-// she did. Kept in sessionStorage so navigating, reloading or using the browser's Back never loses or
-// repeats work. Nothing here is a presentation state: it is the product's own memory of the shift.
+// she did. Kept in sessionStorage so navigating or using the browser's Back never loses or repeats work. A reload
+// starts the simulation over (Léo, 10/12): whoever evaluates can always replay the case from zero. Nothing here is a presentation state: it is the product's own memory of the shift.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
 
@@ -83,8 +83,12 @@ export const PATHS = {
 } as const;
 
 const KEY = 'aurelia:session:v1';
+let booted = false; // only the page's first read can be a reload
 function load(): Session {
   try {
+    const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const first = !booted; booted = true;
+    if (first && nav?.type === 'reload') { sessionStorage.removeItem(KEY); return initialSession; }
     const raw = sessionStorage.getItem(KEY);
     if (!raw) return initialSession;
     const s = { ...initialSession, ...JSON.parse(raw) } as Session;
