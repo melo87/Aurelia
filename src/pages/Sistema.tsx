@@ -25,7 +25,7 @@ import { Analysis, CaseKind, KeyFacts, CaseTitle, CaseNotice, Situation } from '
 import { CaseFooter } from '../product/footer';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
-import { Alternatives, DecisionRecord, EmptyState, Evidence, hartleyOptions } from '../product/interventions';
+import { Alternatives, Decision, DecisionRecord, EmptyState, Evidence, hartleyOptions } from '../product/interventions';
 import { ConversationState, MessageItem } from '../product/communication';
 import { Term } from './case/Annotated';
 import { AureliaMark } from '@/components/aurelia-mark';
@@ -377,6 +377,7 @@ function AlternativesSample() {
   const [v, setV] = useState('');
   return (
     <div className="grid grid-cols-2 gap-6">
+      <Spec label="Decision · tipo de decisão (options = Split, routing = Forward)"><div className="grid w-full gap-4"><Decision id="s-kind-options" kind="options"><span className="text-xs text-muted-foreground">Ela escolhe entre alternativas para o hóspede.</span></Decision><Decision id="s-kind-routing" kind="routing"><span className="text-xs text-muted-foreground">Ela decide quem leva o caso adiante.</span></Decision></div></Spec>
       <Spec label="Alternatives · escolha (RadioGroup), nada pré-selecionado"><div className="w-full"><Alternatives id="s-choice" idPrefix="s" label="Opções" options={hartleyOptions()} value={v} onChange={setV} /></div></Spec>
       <Spec label="Alternatives · leitura e dense (revisão)"><div className="grid w-full gap-3"><Alternatives label="Alternativas apresentadas" options={hartleyOptions().slice(0, 1)} /><Alternatives id="s-dense" idPrefix="sd" dense label="Revisão" options={hartleyOptions()} value="B" onChange={() => {}} /></div></Spec>
     </div>
