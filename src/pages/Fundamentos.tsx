@@ -133,16 +133,17 @@ export default function Fundamentos() {
 
           <Moment n={3}>
             <div className="grid gap-5">
+              <Claim title="Autonomia proporcional ao risco">Quem age depende do risco, da reversibilidade e da autorização.</Claim>
+              <Autonomy />
+            </div>
+            {/* 10/12 (Léo): a regra de autonomia primeiro; o envio cancelável é um caso dela. */}
+            <div className="grid gap-5">
               <Claim title="O envio pode ser cancelado por 10 segundos">Depois, a Aurelia acompanha, e a concierge reassume quando quiser.</Claim>
               <div className="grid gap-3">
                 <Shot src={`${IMG}continuar-janela-de-envio.webp`} w={573} h={64} className="max-w-xl" alt="Aguardando envio: a mensagem ainda é sua e pode ser cancelada, com Cancelar envio." />
                 <ArrowDown className="ml-8 size-4 text-muted-foreground" aria-hidden />
                 <Shot src={`${IMG}continuar-enviado.webp`} w={972} h={323} alt="O caso depois do envio: situação atual, próximo passo da Aurelia, próximo marco e quando volta para você." />
               </div>
-            </div>
-            <div className="grid gap-5">
-              <Claim title="Autonomia proporcional ao risco">Quem age depende do risco, da reversibilidade e da autorização.</Claim>
-              <Autonomy />
             </div>
           </Moment>
 
