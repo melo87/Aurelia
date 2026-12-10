@@ -155,8 +155,8 @@ function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveC
   return { ...live, state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
     brief: { situation: 'Pediram saída às 15:00; a Chiara Bianchi chega ao 214 às 14:30 e o preparo leva 90 min.',
       recommendation: 'Propor saída às 12:30, sem custo: cabe no preparo antes da próxima hóspede.',
-      analysis: 'Os Okafor pediram saída às 15:00, mas a Chiara Bianchi chega ao mesmo quarto às 14:30. Com 90 min de preparo, ele só fica pronto às 16:30.',
-      marks: ['saída às 15:00', 'chega ao mesmo quarto às 14:30', 'pronto às 16:30'],
+      analysis: 'Os Okafor pediram saída às 15:00. Se aceitarmos, a Chiara Bianchi, que chega ao mesmo quarto às 14:30, espera 2 h até ele ficar pronto.',
+      marks: ['saída às 15:00', 'chega ao mesmo quarto às 14:30', 'espera 2 h'],
       human: 'Os Okafor precisam aceitar. Você escolhe a resposta e envia.' } };
 }
 
