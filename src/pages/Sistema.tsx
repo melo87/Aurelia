@@ -377,7 +377,7 @@ function AlternativesSample() {
   const [v, setV] = useState('');
   return (
     <div className="grid grid-cols-2 gap-6">
-      <Spec label="Alternatives · escolha (RadioGroup), nada pré-selecionado"><div className="w-full"><Alternatives id="s-choice" idPrefix="s" label="Propostas" options={hartleyOptions()} value={v} onChange={setV} /></div></Spec>
+      <Spec label="Alternatives · escolha (RadioGroup), nada pré-selecionado"><div className="w-full"><Alternatives id="s-choice" idPrefix="s" label="Opções" options={hartleyOptions()} value={v} onChange={setV} /></div></Spec>
       <Spec label="Alternatives · leitura e dense (revisão)"><div className="grid w-full gap-3"><Alternatives label="Alternativas apresentadas" options={hartleyOptions().slice(0, 1)} /><Alternatives id="s-dense" idPrefix="sd" dense label="Revisão" options={hartleyOptions()} value="B" onChange={() => {}} /></div></Spec>
     </div>
   );
