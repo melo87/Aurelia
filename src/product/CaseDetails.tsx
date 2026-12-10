@@ -21,7 +21,7 @@ import { useNow, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
 import { STATE_ICON, StatusLabel, useCaseSheet, type DetailTab } from './caseui';
-import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention, Outcome } from './interventions';
+import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforPedidoEvidence, OkaforIntervention, Outcome } from './interventions';
 import { CommunicationView, Marked } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
@@ -206,7 +206,7 @@ export function Origin({ c }: { c: LiveCase }) {
 // The opening of Intervenção: the problem Aurelia read and what she recommends, in plain text, no container.
 // What each alternative gains or loses stays on the alternatives, never repeated here.
 // Only the current step's reading: a step without a recommendation shows none, never an earlier one.
-export function Analysis({ c }: { c: LiveCase }) {
+export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
   // A case that words the demand (marks) opens with it, in an accordion named Pedido, open by default: Aurelia's summary
@@ -223,6 +223,7 @@ export function Analysis({ c }: { c: LiveCase }) {
             <span className="text-xs text-muted-foreground">Resumo da Aurelia</span>
             <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
           </div>
+          {extra}
           {c.workspace === 'hartley' && <Note inline />}
         </AccordionContent>
       </AccordionItem>
@@ -413,7 +414,8 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
   else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;
   else if (c.workspace === 'okafor') body = <OkaforIntervention />;
   else return <NotBuilt c={c} />;
-  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
+  const extra = c.workspace === 'nakamura' ? <NakamuraPedidoEvidence /> : c.workspace === 'okafor' ? <OkaforPedidoEvidence /> : undefined;
+  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} extra={extra} />}{body}</div>;
 }
 
 /* ─── Comunicação ─────────────────────────────────────────────────────────── */

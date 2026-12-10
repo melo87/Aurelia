@@ -114,8 +114,8 @@ function nakamuraLive(p: Progress | undefined): Partial<LiveCase> {
   return { ...live, state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
     brief: { situation: 'O restaurante não mandou o protocolo de alérgenos e a cozinha começa a preparar às 16:00.',
       recommendation: 'Encaminhar o pedido direto ao chef, que decide o preparo.',
-      analysis: 'Os Nakamura reservaram a mesa do chef hoje à noite. Aiko, 9 anos, tem alergia grave a castanhas, e o restaurante ainda não mandou o protocolo de alérgenos. A cozinha começa às 16:00.',
-      marks: ['mesa do chef', 'alergia grave a castanhas', 'protocolo de alérgenos', 'às 16:00'],
+      analysis: 'Os Nakamura reservaram a mesa do chef hoje à noite. Aiko, 9 anos, tem alergia grave a castanhas, e 3 dos 7 tempos levam castanhas. A cozinha começa às 16:00, ainda sem o protocolo de alérgenos.',
+      marks: ['alergia grave a castanhas', '3 dos 7 tempos', 'às 16:00', 'sem o protocolo de alérgenos'],
       human: 'Só você confirma a mesa, e só com o protocolo por escrito.' } };
 }
 
