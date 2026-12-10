@@ -28,12 +28,13 @@ const COLUMNS: { id: Perspective; icon: LucideIcon; name: string; isDefault?: bo
 export default function Decide() {
   return (
     <SiteFrame title="Decidir" next={{ to: '/fundamentos', label: 'Como cada momento foi desenhado' }}>
-      {/* The thesis, then the architecture at full width: the same shape as the Visão geral (title and line above, the
-          figure below), so the page needs no button to hold the first fold (10/12). */}
-      <section aria-labelledby="escolha" className="grid gap-10">
-        <Lead as="h1" id="escolha" title="A atenção da concierge é o recurso escasso.">
-          <p>A Inbox mostra primeiro as exceções entre 40 hóspedes. Timeline e Kanban abrem o mesmo caso.</p>
-        </Lead>
+      {/* The thesis beside the architecture, in the first fold: the choice, then the way into the product */}
+      <section aria-labelledby="escolha" className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-12">
+        <div className="grid content-center gap-6">
+          <Lead as="h1" id="escolha" title="A atenção da concierge é o recurso escasso.">
+            <p>A Inbox mostra primeiro as exceções entre 40 hóspedes. Timeline e Kanban abrem o mesmo caso.</p>
+          </Lead>
+        </div>
         <section aria-label="Anatomia da Aurelia"><Anatomy /></section>
       </section>
 

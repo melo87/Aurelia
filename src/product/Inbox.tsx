@@ -36,9 +36,9 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
 
 // Pinned above the priority order: the briefing's case (the Hartley's boat), so whoever opens the prototype meets it
 // first. Marked with a pin, so the order below still reads as the rule (safety, then deadline).
-// Only while it needs her: once sent, it follows the rule like any other case.
+// Also after the send (10/12, Léo): the demo's case stays on top while open; closed, it follows the rule.
 const PINNED = ['hartley'];
-const isPinned = (c: LiveCase) => PINNED.includes(c.id) && c.state === 'needs-you';
+const isPinned = (c: LiveCase) => PINNED.includes(c.id) && c.state !== 'done';
 
 // What the case needs next, in a few words: Aurelia's recommendation or what the decision requires when it is hers,
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.

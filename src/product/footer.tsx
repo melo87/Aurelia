@@ -4,7 +4,7 @@
 // ao chef). A recipient that depends on a choice not yet made is never shown. No artificial action on a case with
 // nothing to do.
 import { type ReactNode } from 'react';
-import { ArrowRight, Check, Hand, Send, Undo2 } from 'lucide-react';
+import { ArrowRight, Check, Send, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CHEF } from '../data/cases';
@@ -37,7 +37,7 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
   );
 }
 
-function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }) {
+function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
   const { s, update, send, cancelSend } = useSession();
   const { pending } = useNote();
   const draft = useHartleyDraft();
@@ -45,10 +45,9 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   if (st === 'queued') return { label: 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', tone: 'warning',
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelSend(); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> } as Foot;
   // Waiting: the header and Contexto say on whom; the footer keeps only the control.
-  if (st === 'sent') return {
-    action: s.owned
-      ? <Button variant="outline" aria-pressed onClick={() => update({ owned: false })}><Undo2 />Devolver à Aurelia</Button>
-      : <Button variant="outline" aria-pressed={false} onClick={() => update({ owned: true })}><Hand />Assumir caso</Button> } as Foot;
+  // Sent: no take-over (10/12, Léo). The footer leads to what the Aurelia has been doing since.
+  if (st === 'sent') return tab === 'atividades' ? null : {
+    action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot;
   if (tab === 'comunicacao' && s.leadChosen) {
     const { pendings, keptConflicts, posOf, authorship } = draft;
     const open = pendings.length;
@@ -115,7 +114,7 @@ function generic(_c: LiveCase): Foot | null {
   return null; // a decision not simulated in this demo: no footer, no fictitious action (the limit is said once, in Intervenção)
 }
 
-function HartleyFooter(p: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { return <Shell f={HartleyFoot(p)} expanded={p.expanded} />; }
+function HartleyFooter(p: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = HartleyFoot(p); return f ? <Shell f={f} expanded={p.expanded} /> : null; }
 function NakamuraFooter({ expanded }: { expanded: boolean }) { const f = NakamuraFoot(); return f ? <Shell f={f} expanded={expanded} /> : null; }
 function OkaforFooter(p: { tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = OkaforFoot(p); return f ? <Shell f={f} expanded={p.expanded} /> : null; }
 

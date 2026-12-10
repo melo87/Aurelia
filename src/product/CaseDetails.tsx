@@ -279,6 +279,8 @@ export function Situation({ c }: { c: LiveCase }) {
     ? `${last.who === 'aurelia' ? 'Concluído pela Aurelia' : 'Concluído'} · ${last.at}`
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
+  // Hartley after the send: the stepper is the whole follow-up (10/12).
+  if (hartley) return <HartleyFollowUp sentAt={c.log.find((a) => /mensagem/i.test(a.text))?.at ?? last?.at} />;
   return (
     <Block label={done ? 'Resultado' : 'Situação atual'}>
       <p className="flex items-start gap-2 text-sm" data-follow-up>
@@ -293,7 +295,6 @@ export function Situation({ c }: { c: LiveCase }) {
           {back && <Row label="Volta para você">{back}</Row>}
         </dl>
       )}
-      {hartley && <HartleyFollowUp />}
     </Block>
   );
 }

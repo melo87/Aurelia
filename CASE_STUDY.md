@@ -29,7 +29,7 @@ Os textos ficam em constantes no topo de cada arquivo (ou inline, quando aparece
 |---|---|---|
 | Visão geral | `src/pages/Home.tsx` | `HARTLEY` (os três cartões); tese e hero inline |
 | Explorar | `src/pages/Explore.tsx` | `CONCEPTS` (unidade, princípio, contexto ideal, trade-off), `ROWS` |
-| Decidir | `src/pages/Decide.tsx` | Ordem: tese (título e frase) em cima, Anatomia na largura toda abaixo (10/12, como a Visão geral) → a decisão em três colunas (o que resolve, o que a concierge ganha, como o produto compensa o custo) → matriz. `CHOICE`, `COLUMNS` |
+| Decidir | `src/pages/Decide.tsx` | Ordem: tese + Anatomia → a decisão em três colunas (o que resolve, o que a concierge ganha, como o produto compensa o custo) → matriz. `CHOICE`, `COLUMNS` |
 | Decidir · matriz | `src/pages/perspectives.tsx` | `CONTEXTS` (adequação por contexto) e `FitCell` |
 | Fundamentação | `src/pages/Fundamentos.tsx` | `INDEX` (link curto e título completo de cada momento), um bloco por momento (`Moment` → `Claim`), `RISKS`, `LIMITS` |
 
