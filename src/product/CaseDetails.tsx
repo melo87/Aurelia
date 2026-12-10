@@ -216,17 +216,17 @@ export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
   // A case that words the demand (marks) opens with it, in an accordion named Pedido, closed on arrival and breathing
-  // softly until she opens it (Léo, 10/12: open, it was noise at first sight): Aurelia's summary
+  // with Aurelia's mark breathing softly until she opens it (Léo, 10/12: open, it was noise at first sight): Aurelia's summary
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …").
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className={cn('min-w-0 rounded-lg border px-4', !seen && 'pedido-pulse')} aria-label="Pedido, leitura da Aurelia">
+    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border px-4" data-unseen={seen ? undefined : ''} aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
         <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
-          <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
+          <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
         </AccordionTrigger>
         <AccordionContent className="grid gap-3 pb-3">
-          <p className="text-sm leading-relaxed text-muted-foreground"><Marked quiet text={c.brief.analysis} marks={c.brief.marks} /></p>
+          <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
           {extra}
           {c.workspace === 'hartley' && <Note inline />}
         </AccordionContent>
