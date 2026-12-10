@@ -171,4 +171,11 @@
     .explain-dim, .explain-focus, .explain-note { transition: none; }
     .explain-mark { animation: none; }
   }
+  /* The Pedido arrives closed and breathes softly (three times) until it is opened: an invitation, not an alert. */
+  .pedido-pulse { animation: pedido-pulse 2.4s ease-in-out 0.8s 3; }
+  @keyframes pedido-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 transparent; border-color: var(--border); }
+    50% { box-shadow: 0 0 0 4px var(--ai-muted); border-color: var(--ai-border); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pedido-pulse { animation: none; } }
 }

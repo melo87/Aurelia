@@ -7,7 +7,7 @@
 // properties: Responsável, Agir até, the date of the service · (4) the original request, one expandable line ·
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
@@ -206,14 +206,21 @@ export function Origin({ c }: { c: LiveCase }) {
 // The opening of Intervenção: the problem Aurelia read and what she recommends, in plain text, no container.
 // What each alternative gains or loses stays on the alternatives, never repeated here.
 // Only the current step's reading: a step without a recommendation shows none, never an earlier one.
+// Whether she opened each case's Pedido in this visit: it stays as she left it when she changes tab or case.
+const pedidoOpen = new Map<string, boolean>();
+
 export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
+  const [open, setOpen] = useState(() => pedidoOpen.get(c.id) ?? false);
+  const seen = pedidoOpen.has(c.id);
+  const toggle = (v: string) => { const on = v === 'pedido'; pedidoOpen.set(c.id, on); setOpen(on); };
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
-  // A case that words the demand (marks) opens with it, in an accordion named Pedido, open by default: Aurelia's summary
+  // A case that words the demand (marks) opens with it, in an accordion named Pedido, closed on arrival and breathing
+  // softly until she opens it (Léo, 10/12: open, it was noise at first sight): Aurelia's summary
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …").
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 rounded-lg border px-4" aria-label="Pedido, leitura da Aurelia">
+    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className={cn('min-w-0 rounded-lg border px-4', !seen && 'pedido-pulse')} aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
         <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
           <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
