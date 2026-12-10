@@ -223,10 +223,6 @@ export function SendWindow({ left, to, onCancel }: { left: number; to: string; o
 export function NakamuraPedidoEvidence() {
   return <p className="text-xs text-muted-foreground">Protocolo pedido às 08:40 e cobrado às 09:05 · cardápio do dia simulado</p>;
 }
-export function OkaforPedidoEvidence() {
-  return <TimeConflict compact resource="Quarto 214" holder="Okafor" until={15} prep={1.5} prepLabel="Preparo, 90 min" next="Chiara" nextAt={14.5} />;
-}
-
 /* ─── Nakamura: safety, investigated and escalated, never confirmed unsafely ─── */
 export function NakamuraIntervention() {
   const { s, progress } = useSession();
@@ -306,24 +302,13 @@ const hh = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '
 
 // A conflict of times on one resource: who occupies it until when, the preparation it needs, and when the next one
 // arrives. Built for the room of the Okafor; any case with the same shape (a table, a car, a guide) can pass its own.
-export function TimeConflict({ resource, from = 10, to = 17, holder, until, prep, prepLabel, next, nextAt, nextMoved, proposed, compact }: {
+export function TimeConflict({ resource, from = 10, to = 17, holder, until, prep, prepLabel, next, nextAt, nextMoved, proposed }: {
   resource: string; from?: number; to?: number; holder: string; until: number; prep: number; prepLabel: string;
   next: string; nextAt: number; nextMoved?: string; proposed?: boolean; // proposed: a scenario, not the confirmed situation
-  compact?: boolean; // inside the Pedido: no hour grid, no legend; each mark carries its own label
 }) {
   const x = (h: number) => `${((h - from) / (to - from)) * 100}%`;
   const ready = until + prep;
   const clash = !nextMoved && ready > nextAt;
-  if (compact) return (
-    <figure className="relative h-11" aria-label={`${resource}: ${holder} até ${hh(until)}, pronto ${hh(ready)}, ${next} chega ${hh(nextAt)}${clash ? ': conflito' : ''}`}>
-      <span aria-hidden className="absolute top-0 flex h-5 items-center rounded-sm bg-foreground/80 px-2 text-xs leading-none text-background" style={{ left: 0, width: x(until) }}>{holder} até {hh(until)}</span>
-      <span aria-hidden className={cn('absolute top-0 flex h-5 items-center justify-center rounded-sm border border-dashed text-xs leading-none', clash ? 'border-warning bg-warning-muted text-warning' : 'border-foreground/40')} style={{ left: x(until), width: `calc(${x(ready)} - ${x(until)})` }}>pronto {hh(ready)}</span>
-      <span aria-hidden className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: x(nextAt) }}>
-        <span className={cn('block h-7 w-0.5', clash ? 'bg-warning' : 'bg-foreground')} />
-        <span className={cn('mt-0.5 whitespace-nowrap text-xs leading-none', clash ? 'font-medium text-warning' : 'text-muted-foreground')}>{next} chega {hh(nextAt)}</span>
-      </span>
-    </figure>
-  );
   return (
     <figure className="grid gap-2" aria-label={`${proposed ? 'Cenário proposto, não confirmado. ' : ''}${resource}: ${holder} até ${hh(until)}, pronto ${hh(ready)}, ${next} ${nextMoved ?? hh(nextAt)}${clash ? ': conflito' : ''}`}>
       <div className="relative h-14 rounded-md border bg-muted/30">

@@ -21,7 +21,7 @@ import { useNow, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
 import { STATE_ICON, StatusLabel, useCaseSheet, type DetailTab } from './caseui';
-import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforPedidoEvidence, OkaforIntervention, Outcome } from './interventions';
+import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforIntervention, Outcome } from './interventions';
 import { CommunicationView, Marked } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
@@ -414,7 +414,7 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
   else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;
   else if (c.workspace === 'okafor') body = <OkaforIntervention />;
   else return <NotBuilt c={c} />;
-  const extra = c.workspace === 'nakamura' ? <NakamuraPedidoEvidence /> : c.workspace === 'okafor' ? <OkaforPedidoEvidence /> : undefined;
+  const extra = c.workspace === 'nakamura' ? <NakamuraPedidoEvidence /> : undefined;
   return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} extra={extra} />}{body}</div>;
 }
 
