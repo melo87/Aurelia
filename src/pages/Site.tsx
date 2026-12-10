@@ -4,6 +4,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { startEntryIntro } from '../product/caseui';
+import { initialSession, useSession } from '../session';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -17,9 +18,17 @@ const links: [string, string][] = [
   ['/', 'Visão geral'], ['/explore', 'Explorar'], ['/decide', 'Decidir'], ['/fundamentos', 'Fundamentação'],
 ];
 
+// Every "Abrir a Aurelia" starts the simulation from zero (Léo, 10/12): the panel always meets the case as it arrives,
+// never a state left by an earlier visit. Within the product, the work stays across reloads and Back.
+function useEntryLink() {
+  const { reset } = useSession();
+  return { to: ENTRY, onClick: () => { reset(initialSession); startEntryIntro(); } };
+}
+
 export function SiteFrame({ children, next, title }: { children: ReactNode; next?: { to: string; label: string }; title: string }) {
   // The router keeps the scroll position between pages; each case-study page starts at the top.
   const { pathname } = useLocation();
+  const entry = useEntryLink();
   useEffect(() => {
     window.scrollTo(0, 0); document.title = `${title} · Aurelia`;
     try { sessionStorage.setItem('aurelia.study', pathname); } catch { /* private mode */ }
@@ -43,7 +52,7 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button size="sm" asChild><Link to={ENTRY} onClick={startEntryIntro}>Abrir a Aurelia<ArrowRight /></Link></Button>
+            <Button size="sm" asChild><Link {...entry}>Abrir a Aurelia<ArrowRight /></Link></Button>
           </div>
         </div>
       </header>
@@ -52,7 +61,7 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
         <footer className="sticky bottom-0 z-20 border-t bg-background/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-8 py-3">
             <span className="text-sm text-muted-foreground">A seguir</span>
-            <Button variant="outline" asChild><Link to={next.to} onClick={next.to === ENTRY ? startEntryIntro : undefined}>{next.label}<ArrowRight /></Link></Button>
+            <Button variant="outline" asChild><Link {...(next.to === ENTRY ? entry : { to: next.to })}>{next.label}<ArrowRight /></Link></Button>
           </div>
         </footer>
       )}
