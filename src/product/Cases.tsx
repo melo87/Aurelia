@@ -14,7 +14,7 @@ import { guestById, guests } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, type Perspective } from '../session';
 import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
 import { useCases } from './model';
-import { SCOPES, useCaseSheet, useScope, type ScopeId } from './caseui';
+import { SCOPES, useCaseSheet, useScope, type ScopeId, useEntryIntro } from './caseui';
 import { AureliaMark } from '@/components/aurelia-mark';
 
 const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
@@ -72,7 +72,8 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const compact = (!!openId && !expanded) || width < WIDE_MIN;
+  const intro = useEntryIntro(); // entering from the case study: already the layout it will have next to the case
+  const compact = (!!openId && !expanded) || intro || width < WIDE_MIN;
   return (
     <Compact.Provider value={compact}>
       <div ref={ref} className="flex min-h-0 min-w-0 flex-1 flex-col" data-compact={compact ? 'true' : 'false'}>

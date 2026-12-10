@@ -1,6 +1,7 @@
 // Visão geral: what the Aurelia is, the problem, the concierge's role and the way in, over the real workspace;
 // then the morning this work is about, in three facts. Continuity is the header and the footer, nothing else.
 import { Link } from 'react-router';
+import { startEntryIntro } from '../product/caseui';
 import { ArrowRight, CalendarHeart, Scale, Sailboat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ENTRY, Lead, Shot, SiteFrame } from './Site';
@@ -21,7 +22,7 @@ export default function Home() {
             Concierge de hotel de luxo com agentes de IA. Uma concierge acompanha 40 hóspedes; a interface mostra só o que exige o julgamento dela.
           </p>
           <div className="flex items-center gap-4">
-            <Button size="lg" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button>
+            <Button size="lg" asChild><Link to={ENTRY} onClick={startEntryIntro}>Abrir a Aurelia<ArrowRight /></Link></Button>
             <span className="text-sm text-muted-foreground">Turno da concierge Sofia Marchetti, terça, 09:10.</span>
           </div>
         </div>

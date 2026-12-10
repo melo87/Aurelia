@@ -1,7 +1,7 @@
 // The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar has one destination, Casos; the scope
 // (which cases) is chosen inside the workspace, and the views (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
@@ -24,7 +24,7 @@ import { guestById } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
-import { STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
+import { ENTRY_INTRO_MS, STATE_ICON, endEntryIntro, scopeHref, useCaseSheet, useEntryIntro, useScope } from './caseui';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 import { AureliaMark } from '@/components/aurelia-mark';
@@ -46,6 +46,8 @@ const SHORT_TITLE: Record<string, string> = {
 
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
   const { expanded } = useCaseSheet();
+  const intro = useEntryIntro();
+  useEffect(() => { if (!intro) return; const t = setTimeout(endEntryIntro, ENTRY_INTRO_MS); return () => clearTimeout(t); }, [intro]);
   return (
     <TooltipProvider delayDuration={300}>
       <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '16rem' } as CSSProperties}>

@@ -1,6 +1,6 @@
 // The vocabulary every view uses to show a case: state, nature, owner, deadline, guest. One component per idea,
 // so a case reads the same in a table row, a card, a timeline marker, a search result and the details panel.
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import { CheckCircle2, CircleDot, Clock, Hourglass, Layers, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -105,9 +105,25 @@ export function GuestLine({ guestId, size = 'lg', room = true, wrap }: { guestId
 // Expanding only changes the composition: same case, same tab, same work, the view kept (hidden) behind it.
 export type DetailTab = 'contexto' | 'atividades' | 'intervencao' | 'comunicacao';
 let opener: HTMLElement | null = null;
+
+// Entering from the case study: the Inbox shows for a beat, then the Hartley case slides in next to it (the queue,
+// then the exception). Only on that click, never on reload or a shared link, and never with reduced motion. While it
+// holds, the open case reads as closed; the address already names it, so nothing else changes.
+let introHold = false;
+const introSubs = new Set<() => void>();
+const setIntro = (v: boolean) => { introHold = v; introSubs.forEach((f) => f()); };
+export const ENTRY_INTRO_MS = 650;
+export function startEntryIntro() {
+  if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setIntro(true);
+}
+export const endEntryIntro = () => setIntro(false);
+export function useEntryIntro() {
+  return useSyncExternalStore((f) => { introSubs.add(f); return () => { introSubs.delete(f); }; }, () => introHold);
+}
 export function useCaseSheet() {
   const [params, setParams] = useSearchParams();
-  const id = params.get('caso');
+  const hold = useEntryIntro();
+  const id = hold ? null : params.get('caso');
   const tab = params.get('aba') as DetailTab | null;
   const expanded = !!id && params.get('expandido') === '1';
   const open = useCallback((caseId: string, t?: DetailTab) => {

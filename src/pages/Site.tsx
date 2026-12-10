@@ -3,6 +3,7 @@
 // through "Abrir a Aurelia" and the links that open a perspective or a moment.
 import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { startEntryIntro } from '../product/caseui';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -42,7 +43,7 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button size="sm" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button>
+            <Button size="sm" asChild><Link to={ENTRY} onClick={startEntryIntro}>Abrir a Aurelia<ArrowRight /></Link></Button>
           </div>
         </div>
       </header>
@@ -51,7 +52,7 @@ export function SiteFrame({ children, next, title }: { children: ReactNode; next
         <footer className="sticky bottom-0 z-20 border-t bg-background/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-8 py-3">
             <span className="text-sm text-muted-foreground">A seguir</span>
-            <Button variant="outline" asChild><Link to={next.to}>{next.label}<ArrowRight /></Link></Button>
+            <Button variant="outline" asChild><Link to={next.to} onClick={next.to === ENTRY ? startEntryIntro : undefined}>{next.label}<ArrowRight /></Link></Button>
           </div>
         </footer>
       )}
