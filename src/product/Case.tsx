@@ -162,7 +162,7 @@ export function HartleyIntervention({ c }: { c: LiveCase; onTab?: (t: DetailTab)
   if (s.send.status !== 'draft') return <HartleyBrief />;
   return (
     <div className="grid gap-5" data-case={c.id}>
-      <Decision id="int-choice-q" title="Qual alternativa apresentar primeiro?">
+      <Decision id="int-choice-q" title="Alternativa em destaque">
         <HartleyIntent idPrefix="int" labelledBy="int-choice-q" />
       </Decision>
     </div>

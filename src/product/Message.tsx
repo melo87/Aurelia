@@ -143,7 +143,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
       <section aria-label="Abordagem" className="grid content-start gap-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">Abordagem</h3>
-          <Button variant="outline" size="sm" onClick={() => onTab('intervencao')}>Ver análise</Button>
+          <Button variant="outline" size="sm" onClick={() => onTab('intervencao')}>Ver pedido</Button>
         </div>
         {pendingNote && (
           <Alert id="pending-note" variant="warning" tabIndex={-1}>
@@ -161,7 +161,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
         {chosen && !changing
           ? <HartleyRecord action={<Button variant="ghost" size="sm" className="-my-1 h-7 shrink-0" onClick={() => setChanging(true)} aria-expanded={false}>Alterar</Button>} />
           : <>
-              <HartleyIntent idPrefix="rev" label="Qual alternativa apresentar primeiro?" dense />
+              <HartleyIntent idPrefix="rev" label="Alternativa em destaque" dense />
               {chosen && <span className="flex justify-end"><Button variant="ghost" size="sm" className="h-7" onClick={() => setChanging(false)} aria-expanded>Concluir</Button></span>}
             </>}
         <AnniversaryTone idPrefix="rev" />

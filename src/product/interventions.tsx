@@ -226,7 +226,7 @@ export function NakamuraIntervention() {
       </Block>
 
       {step === 'open' && (
-        <Decision id="nakamura-action" title="Como avançar">
+        <Decision id="nakamura-action" title="Encaminhamento">
           <Alternatives labelledBy="nakamura-action" options={[{
             v: 'chef', title: 'Encaminhar ao chef de cozinha', suggested: true,
             conditions: [{ kind: 'internal', text: 'Interno: não vai ao hóspede' }],
@@ -337,7 +337,7 @@ export function OkaforIntervention() {
           next="Chiara Bianchi" nextAt={14.5} nextMoved={reception ? 'no 315 · confirmado pela recepção' : undefined} />
       </Block>
 
-      <Decision id="okafor-choice" title="Como responder" description={locked ? undefined : 'Você escolhe a proposta; o aceite é dos Okafor.'}>
+      <Decision id="okafor-choice" title="Resposta" description={locked ? undefined : 'Você escolhe a proposta; o aceite é dos Okafor.'}>
         {locked && chosen
           ? <DecisionRecord title={`Resposta escolhida · ${chosen.title}`} value={chosen.value}
               detail={step === 'done' ? 'Aceita pelos Okafor' : step === 'reception' ? 'Recepção acionada · nada prometido aos Okafor' : step === 'sent' ? 'Proposta enviada aos Okafor · não confirmada' : 'Proposta aos Okafor · não confirmada'} />
@@ -445,7 +445,7 @@ export function HartleyBrief() {
   const done = [s.note && 'Aniversário usado no caso', s.lead !== 'B' && 'Compartilhado primeiro', s.note && s.tone === 'surprise' && 'Aniversário como surpresa', edited > 0 && (edited === 1 ? '1 parágrafo editado' : `${edited} parágrafos editados`)].filter(Boolean) as string[];
   return (
     <div className="grid gap-5">
-      <Decision id="hartley-presented" title="Qual alternativa apresentar primeiro?">
+      <Decision id="hartley-presented" title="Alternativa em destaque">
         <HartleyRecord />
       </Decision>
       {(done.length > 0 || pendingNote) && (
