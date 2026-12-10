@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
-  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
+  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -53,6 +53,7 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
       <SidebarProvider defaultOpen={!enteredFromStudy} className="h-svh overflow-hidden" style={{ '--sidebar-width': '16rem' } as CSSProperties}>
         <AppSidebar view={view} />
         {intro && <EntryIntro />}
+        <FoldOnCase />
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
           <SiteHeader />
           {/* The work area: the view and, next to it, the case. Expanded, the case takes the area and the view waits,
@@ -65,6 +66,15 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
       </SidebarProvider>
     </TooltipProvider>
   );
+}
+
+// Opening a case folds the navigation to icons (Léo, 10/12): the case needs the room, and the list stays beside it.
+// Only when the open case changes, so a sidebar she reopens by hand stays open while she works on that case.
+function FoldOnCase() {
+  const { id } = useCaseSheet();
+  const { setOpen, isMobile } = useSidebar();
+  useEffect(() => { if (id && !isMobile) setOpen(false); }, [id, isMobile, setOpen]);
+  return null;
 }
 
 // Entering from the case study (see startEntryIntro): the Inbox shows for a beat, then the case opens.

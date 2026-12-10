@@ -133,7 +133,12 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
   const editorRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!chosen) return;
-    editorRef.current?.scrollIntoView({ block: 'nearest' });
+    // The anchor is the tab strip (Léo, 10/12): the case header scrolls out, the tabs and "Opção selecionada" sit on top.
+    const el = editorRef.current;
+    const sc = el?.closest<HTMLElement>('[data-case-scroll]');
+    const tabs = sc?.querySelector<HTMLElement>('[role="tablist"]');
+    if (sc && tabs) sc.scrollTop += tabs.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
+    else el?.scrollIntoView({ block: 'nearest' });
     editorRef.current?.focus({ preventScroll: true }); // keyboard and screen reader land on the message being reviewed
   }, [chosen]);
   const useNoteHere = () => { if (!submit()) { onTab('intervencao'); setTimeout(() => document.getElementById('know')?.focus(), 200); } };

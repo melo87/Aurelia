@@ -8,7 +8,7 @@
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
+import { CheckCircle2, CornerDownLeft, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, N
 import { CommunicationView, Marked } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
-import { HartleyFollowUp } from './FollowUp';
+import { hartleyNextSteps } from './FollowUp';
 import { CaseFooter } from './footer';
 import { AureliaMark } from '@/components/aurelia-mark';
 
@@ -218,12 +218,13 @@ export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …").
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border px-4" data-unseen={seen ? undefined : ''} aria-label="Pedido, leitura da Aurelia">
+    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
-        <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
+        {/* Hover fills the whole bar (Léo, 10/12): the trigger carries the padding, so the tint reaches the border. */}
+        <AccordionTrigger className="items-center rounded-[calc(var(--radius-lg)-1px)] px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60 hover:no-underline data-[state=open]:rounded-b-none">
           <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
         </AccordionTrigger>
-        <AccordionContent className="grid gap-3 pb-3">
+        <AccordionContent className="grid gap-3 px-4 pt-1 pb-3">
           <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
           {extra}
           {c.workspace === 'hartley' && <Note inline />}
@@ -269,18 +270,15 @@ const GROUPS: { id: PropGroup; label: string }[] = [
 // ("só se houver algo para decidir") is not repeated. The full history stays in Atividades.
 export function Situation({ c }: { c: LiveCase }) {
   const done = c.state === 'done';
-  const hartley = c.id === 'hartley' && c.state === 'waiting'; // its own follow-up names the next milestone
   const named = c.state === 'waiting' && !!c.waitingOn && c.status.toLowerCase().includes(c.waitingOn.toLowerCase().replace(/^(a|o) /, ''));
   const dep = !done && !named ? dependencyOf(c) : null;
   const next = c.paused ? undefined : c.brief.next ?? (!c.headline && (c.state === 'with-aurelia' || c.state === 'waiting') ? c.nextStep : undefined);
-  const back = hartley || done ? undefined : (c.returnsWhen && !/^Só se houver/.test(c.returnsWhen) ? c.returnsWhen : undefined);
+  const back = done ? undefined : (c.returnsWhen && !/^Só se houver/.test(c.returnsWhen) ? c.returnsWhen : undefined);
   const last = c.log[0];
   const lastMeta = last && (done
     ? `${last.who === 'aurelia' ? 'Concluído pela Aurelia' : 'Concluído'} · ${last.at}`
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
-  // Hartley after the send: the stepper is the whole follow-up (10/12).
-  if (hartley) return <HartleyFollowUp sentAt={c.log.find((a) => /mensagem/i.test(a.text))?.at ?? last?.at} />;
   return (
     <Block label={done ? 'Resultado' : 'Situação atual'}>
       <p className="flex items-start gap-2 text-sm" data-follow-up>
@@ -352,19 +350,22 @@ export function ContextSection({ c }: { c: LiveCase }) {
 }
 
 /* ─── Atividades ───────────────────────────────────────────────────────────── */
-// History: actor, event, time and, when it matters, what it led to. Aurelia, the concierge and outside parties are
-// told apart by avatar and by role; simulated replies are marked.
+// One timeline, read top to bottom (Léo, 10/12): what happened, oldest first, then, while the case is open on a known
+// path, what is still to come. Actor, event, time and, when it matters, what it led to. Aurelia, the concierge and
+// outside parties are told apart by avatar and by role; simulated replies are marked. Done segments of the rail are
+// solid; the stretch still ahead is dashed.
+const RAIL = 'relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-5 [&:not(:last-child)]:before:-bottom-3 [&:not(:last-child)]:before:left-[9.5px] [&:not(:last-child)]:before:w-px';
 export function ActivitySection({ c }: { c: LiveCase }) {
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
   const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
+  const ahead = c.id === 'hartley' && c.state === 'waiting' ? hartleyNextSteps : [];
   if (!c.log.length) return <EmptyState kind="none" title="Nenhuma atividade registrada" />;
+  const past = [...c.log].reverse();
   return (
-    // One continuous rail: each entry draws the segment from its avatar down to the next one (the last draws none), so
-    // the line never breaks behind a tall entry and never runs past the last avatar.
     <ol className="grid gap-3" aria-label="Atividade do caso">
-      {c.log.map((a, i) => (
-        <li key={i} className="relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-5 [&:not(:last-child)]:before:-bottom-3 [&:not(:last-child)]:before:left-[9.5px] [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-border">
+      {past.map((a, i) => (
+        <li key={i} className={cn(RAIL, i === past.length - 1 && ahead.length ? '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border' : '[&:not(:last-child)]:before:bg-border')}>
           <span className="flex size-5 items-center justify-center self-start"><Who who={a.who} size="sm" /></span>
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
@@ -373,6 +374,20 @@ export function ActivitySection({ c }: { c: LiveCase }) {
             {a.result && <span className="text-xs text-muted-foreground">→ {a.result}</span>}
           </span>
           <span className="tabular-nums text-xs leading-5 text-muted-foreground">{a.at}</span>
+        </li>
+      ))}
+      {ahead.map((n) => (
+        <li key={n.title} data-next aria-current={n.current ? 'step' : undefined}
+          className={cn(RAIL, '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border')}>
+          <span className="flex size-5 items-center justify-center self-start">
+            <span className={cn('size-2.5 rounded-full border-[1.5px]', n.current ? 'border-foreground ring-4 ring-muted' : 'border-muted-foreground/60')} aria-hidden />
+          </span>
+          <span className="grid min-w-0 gap-0.5 leading-snug">
+            <span className={cn('font-medium', !n.current && 'text-muted-foreground')}><span className="sr-only">A seguir: </span>{n.title}</span>
+            {n.text && <span className="text-pretty text-muted-foreground">{n.text}</span>}
+            {n.back && <span className="flex items-start gap-1.5 text-xs"><CornerDownLeft className="mt-px size-3.5 shrink-0 text-warning" aria-hidden /><span><span className="sr-only">Volta para você: </span>{n.back}</span></span>}
+          </span>
+          <span className="text-xs leading-5 text-muted-foreground">{n.meta ?? ''}</span>
         </li>
       ))}
     </ol>
