@@ -114,7 +114,8 @@ function nakamuraLive(p: Progress | undefined): Partial<LiveCase> {
   return { ...live, state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
     brief: { situation: 'O restaurante não mandou o protocolo de alérgenos e a cozinha começa a preparar às 16:00.',
       recommendation: 'Encaminhar o pedido direto ao chef, que decide o preparo.',
-      analysis: 'O restaurante não mandou o protocolo de alérgenos e a cozinha começa a preparar às 16:00. Sugiro encaminhar o pedido direto ao chef, que decide o preparo.',
+      analysis: 'Os Nakamura reservaram a mesa do chef hoje à noite. Aiko, 9 anos, tem alergia grave a castanhas, e o restaurante ainda não mandou o protocolo de alérgenos. A cozinha começa às 16:00.',
+      marks: ['mesa do chef', 'alergia grave a castanhas', 'protocolo de alérgenos', 'às 16:00'],
       human: 'Só você confirma a mesa, e só com o protocolo por escrito.' } };
 }
 
@@ -154,7 +155,8 @@ function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveC
   return { ...live, state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
     brief: { situation: 'Pediram saída às 15:00; a Chiara Bianchi chega ao 214 às 14:30 e o preparo leva 90 min.',
       recommendation: 'Propor saída às 12:30, sem custo: cabe no preparo antes da próxima hóspede.',
-      analysis: 'Sugiro saída às 12:30. O quarto fica pronto às 14:00, antes da chegada de Chiara.',
+      analysis: 'Os Okafor pediram saída às 15:00, mas a Chiara Bianchi chega ao mesmo quarto às 14:30 e o preparo leva 90 min.',
+      marks: ['saída às 15:00', 'chega ao mesmo quarto às 14:30', '90 min'],
       human: 'Os Okafor precisam aceitar. Você escolhe a resposta e envia.' } };
 }
 

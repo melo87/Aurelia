@@ -337,7 +337,7 @@ export function OkaforIntervention() {
           next="Chiara Bianchi" nextAt={14.5} nextMoved={reception ? 'no 315 · confirmado pela recepção' : undefined} />
       </Block>
 
-      <Decision id="okafor-choice" title="Resposta" description={locked ? undefined : 'Você escolhe a proposta; o aceite é dos Okafor.'}>
+      <Decision id="okafor-choice" title="Opções" description={locked ? undefined : 'Você escolhe a proposta; o aceite é dos Okafor.'}>
         {locked && chosen
           ? <DecisionRecord title={`Resposta escolhida · ${chosen.title}`} value={chosen.value}
               detail={step === 'done' ? 'Aceita pelos Okafor' : step === 'reception' ? 'Recepção acionada · nada prometido aos Okafor' : step === 'sent' ? 'Proposta enviada aos Okafor · não confirmada' : 'Proposta aos Okafor · não confirmada'} />
@@ -420,10 +420,10 @@ export function hartleyOptions(): Alternative[] {
   const [optA, optB] = boatOptions;
   return [
     { v: 'B', title: 'Privativo', label: 'Privativo primeiro', value: eur(optB.priceEur), suggested: true,
-      pros: ['Exclusivo para o casal'], cons: [`${eur(optB.priceEur - budgetCapEur)} acima do teto`],
+      pros: ['Exclusivo para o casal'], cons: [`${eur(optB.priceEur - budgetCapEur)} acima do orçamento`],
       conditions: [{ kind: 'authorization', text: 'Autorização por escrito necessária' }, { kind: 'hold', text: `Pré-reserva grátis até ${shortDay(optB.holdUntil!)}` }] },
     { v: 'A', title: 'Compartilhado', label: 'Compartilhado primeiro', value: eur(optA.priceEur),
-      pros: ['Dentro do teto'], cons: ['Não é privativo'],
+      pros: ['Dentro do orçamento'], cons: ['Não é privativo'],
       conditions: [{ kind: 'confirmation', text: 'Requer confirmação do hóspede' }] },
   ];
 }
