@@ -1,12 +1,12 @@
 // The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar has one destination, Casos; the scope
 // (which cases) is chosen inside the workspace, and the views (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
-  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
+  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -24,7 +24,7 @@ import { guestById } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
-import { ENTRY_INTRO_MS, STATE_ICON, endEntryIntro, scopeHref, useCaseSheet, useEntryIntro, useScope } from './caseui';
+import { ENTRY_INTRO, STATE_ICON, endEntryIntro, scopeHref, useCaseSheet, useEntryIntro, useScope } from './caseui';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 import { AureliaMark } from '@/components/aurelia-mark';
@@ -47,11 +47,11 @@ const SHORT_TITLE: Record<string, string> = {
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
   const { expanded } = useCaseSheet();
   const intro = useEntryIntro();
-  useEffect(() => { if (!intro) return; const t = setTimeout(endEntryIntro, ENTRY_INTRO_MS); return () => clearTimeout(t); }, [intro]);
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '16rem' } as CSSProperties}>
+      <SidebarProvider className={cn('h-svh overflow-hidden', intro && '[&_[data-slot=sidebar-container]]:!duration-500 [&_[data-slot=sidebar-container]]:!ease-out [&_[data-slot=sidebar-gap]]:!duration-500 [&_[data-slot=sidebar-gap]]:!ease-out')} style={{ '--sidebar-width': '16rem' } as CSSProperties}>
         <AppSidebar view={view} />
+        {intro && <EntryIntro />}
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
           <SiteHeader />
           {/* The work area: the view and, next to it, the case. Expanded, the case takes the area and the view waits,
@@ -64,6 +64,18 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
       </SidebarProvider>
     </TooltipProvider>
   );
+}
+
+// Entering from the case study (see startEntryIntro): the navigation folds to icons, then the case opens.
+function EntryIntro() {
+  const { setOpen } = useSidebar();
+  const fold = useRef(setOpen); fold.current = setOpen; // setOpen changes once it runs; the timers must not restart
+  useEffect(() => {
+    const a = setTimeout(() => fold.current(false), ENTRY_INTRO.foldNav);
+    const b = setTimeout(endEntryIntro, ENTRY_INTRO.openCase);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+  return null;
 }
 
 function AppSidebar({ view }: { view: View }) {

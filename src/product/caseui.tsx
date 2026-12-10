@@ -112,11 +112,14 @@ let opener: HTMLElement | null = null;
 let introHold = false;
 const introSubs = new Set<() => void>();
 const setIntro = (v: boolean) => { introHold = v; introSubs.forEach((f) => f()); };
-export const ENTRY_INTRO_MS = 650;
+// The order: the Inbox with the navigation open, the navigation folds away, then the case slides in.
+export const ENTRY_INTRO = { foldNav: 700, openCase: 1250 };
+let slideNext = false; // the case panel that mounts right after the intro takes the long, soft slide
+export const takeEntrySlide = () => { const v = slideNext; slideNext = false; return v; };
 export function startEntryIntro() {
   if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setIntro(true);
 }
-export const endEntryIntro = () => setIntro(false);
+export const endEntryIntro = () => { slideNext = true; setIntro(false); };
 export function useEntryIntro() {
   return useSyncExternalStore((f) => { introSubs.add(f); return () => { introSubs.delete(f); }; }, () => introHold);
 }

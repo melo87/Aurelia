@@ -20,7 +20,7 @@ import { requestOf, type Prop as PropData, type PropGroup } from '../data/cases'
 import { useNow, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
-import { STATE_ICON, StatusLabel, useCaseSheet, type DetailTab } from './caseui';
+import { STATE_ICON, StatusLabel, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforIntervention, Outcome } from './interventions';
 import { CommunicationView, Marked } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
@@ -479,6 +479,11 @@ export function CasePanel() {
   const { byId } = useCases();
   const { s, update } = useSession();
   const c = id ? byId(id) : undefined;
+  // Right after the entry intro, the case takes a longer, softer slide (once; reopening it is the usual one).
+  const slideFor = useRef<string | null>(null);
+  if (!c) slideFor.current = null;
+  else if (slideFor.current === null && takeEntrySlide()) slideFor.current = c.id;
+  const entrySlide = !!c && slideFor.current === c.id;
   // The default tab is decided when the case opens; a change of state while it is open never moves her to another tab.
   const first = useRef<{ id: string; tab: DetailTab } | null>(null);
   if (c && first.current?.id !== c.id) first.current = { id: c.id, tab: defaultTab(c) };
@@ -506,7 +511,7 @@ export function CasePanel() {
   if (!c || !t) return null;
   return (
     <section aria-label="Detalhes do caso" data-case-panel={expanded ? 'expanded' : 'drawer'}
-      className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : 'w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in slide-in-from-right-4 fade-in-0 duration-200 motion-reduce:animate-none')}>
+      className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : cn('w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in fade-in-0 motion-reduce:animate-none', entrySlide ? 'slide-in-from-right-[35%] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]' : 'slide-in-from-right-4 duration-200'))}>
       <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
         <div className={cn('grid gap-4', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-5')}>
           <div className="flex items-center justify-between gap-3">
