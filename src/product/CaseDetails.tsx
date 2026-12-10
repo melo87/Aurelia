@@ -359,10 +359,12 @@ export function ActivitySection({ c }: { c: LiveCase }) {
   const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
   if (!c.log.length) return <EmptyState kind="none" title="Nenhuma atividade registrada" />;
   return (
-    <ol className="relative grid gap-3 before:absolute before:top-2 before:bottom-2 before:left-[9px] before:w-px before:bg-border" aria-label="Atividade do caso">
+    // One continuous rail: each entry draws the segment from its avatar down to the next one (the last draws none), so
+    // the line never breaks behind a tall entry and never runs past the last avatar.
+    <ol className="grid gap-3" aria-label="Atividade do caso">
       {c.log.map((a, i) => (
-        <li key={i} className="relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm">
-          <span className="relative z-10 rounded-full bg-background"><Who who={a.who} size="sm" /></span>
+        <li key={i} className="relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-5 [&:not(:last-child)]:before:-bottom-3 [&:not(:last-child)]:before:left-[9.5px] [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-border">
+          <span className="flex size-5 items-center justify-center self-start"><Who who={a.who} size="sm" /></span>
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
               {a.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}</span>

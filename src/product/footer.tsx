@@ -3,8 +3,8 @@
 // stands or what comes next. Right: the one action, named by its result (Revisar mensagem, Enviar para…, Encaminhar
 // ao chef). A recipient that depends on a choice not yet made is never shown. No artificial action on a case with
 // nothing to do.
-import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, Check, Hand, Send, Undo2 } from 'lucide-react';
+import { type ReactNode } from 'react';
+import { ArrowRight, Check, Hand, Send, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CHEF } from '../data/cases';
@@ -15,36 +15,9 @@ import { goToPendingNote, useNote } from './Case';
 import { goToTarget, useHartleyDraft } from './Message';
 
 // Cancelar envio takes the place of Enviar: the second click of a double click on Enviar must not cancel it (e.detail > 1).
-// target: the id of a choice still to make. While none of its options is in view, the footer offers the way to it.
+// target: the id of the choice still to make (kept on the model; the footer no longer offers a shortcut to it, 10/12).
 type Foot = { label?: string; value?: ReactNode; tone?: 'warning'; action?: ReactNode; target?: string };
-const goToChoice = (id: string) => {
-  const el = document.getElementById(id);
-  el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-  el?.querySelector<HTMLElement>('[role="radio"]')?.focus({ preventScroll: true });
-};
-
-// True while the first option of the choice is not wholly in the visible area of the case.
-function useOffView(id?: string) {
-  const [off, setOff] = useState(false);
-  useEffect(() => {
-    setOff(false);
-    if (!id) return;
-    let io: IntersectionObserver | undefined; let raf = 0; let tries = 0;
-    const attach = () => {
-      const el = document.getElementById(id)?.firstElementChild;
-      if (!el) { if (tries++ < 60) raf = requestAnimationFrame(attach); return; }
-      io = new IntersectionObserver(([e]) => setOff(!e.isIntersecting), { root: el.closest('[data-case-scroll]'), threshold: 1 });
-      io.observe(el);
-    };
-    attach();
-    return () => { cancelAnimationFrame(raf); io?.disconnect(); };
-  }, [id]);
-  return off;
-}
-
 function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
-  const off = useOffView(f.target);
-  const pointer = f.target && off;
   return (
     // The bar spans the surface; its content keeps the width of the case above it (expanded: the same 1020 px column),
     // so the action ends where the editor ends.
@@ -54,9 +27,8 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
         {f.label && <span className="text-xs text-muted-foreground">{f.label}</span>}
         {f.value && <span className={cn('text-sm font-medium', f.tone === 'warning' && 'text-warning')}>{f.value}</span>}
       </div>
-      {(f.action || pointer) && (
+      {f.action && (
         <div className="flex shrink-0 items-center gap-2">
-          {pointer && <Button variant="ghost" onClick={() => goToChoice(f.target!)}>Ver alternativas<ArrowDown /></Button>}
           {f.action}
         </div>
       )}
