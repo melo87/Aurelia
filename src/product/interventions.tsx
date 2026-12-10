@@ -59,7 +59,7 @@ export function Evidence({ kind, children, meta }: { kind: Line; children: React
 export function DecisionRecord({ title, detail, value, action, id }: { title: ReactNode; detail?: ReactNode; value?: string; action?: ReactNode; id?: string }) {
   return (
     <div id={id} className="flex items-start gap-2.5 rounded-md border px-3 py-3 text-sm" data-decision-record>
-      <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex items-baseline gap-3"><span className="font-semibold">{title}</span>{value && <span className="tabular-nums ml-auto shrink-0 font-medium">{value}</span>}</span>
         {detail && <span className="text-xs text-muted-foreground">{detail}</span>}

@@ -45,7 +45,7 @@ const SHORT_TITLE: Record<string, string> = {
 };
 
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
-  const { expanded } = useCaseSheet();
+  const { expanded, id: caseOpen } = useCaseSheet();
   const intro = useEntryIntro();
   const [enteredFromStudy] = useState(() => intro); // from the case study, the navigation starts folded
   return (
@@ -59,7 +59,12 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
           {/* The work area: the view and, next to it, the case. Expanded, the case takes the area and the view waits,
               hidden but mounted, so collapsing returns to the same view, scope and scroll position. */}
           <div className="flex min-h-0 min-w-0 flex-1">
-            <div id="work" className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto', expanded && 'hidden')}>{children}</div>
+            {/* With a case open beside it, a light veil steps the list back so the case leads (Léo, 10/12). It never
+                blocks: clicks go through, and it lifts while the pointer is on the list. */}
+            <div className={cn('group/work relative flex min-h-0 min-w-0 flex-1', expanded && 'hidden')}>
+              <div id="work" className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+              <div aria-hidden data-work-veil className={cn('pointer-events-none absolute inset-0 z-10 bg-background/45 transition-opacity duration-200 group-hover/work:opacity-0 motion-reduce:transition-none', caseOpen ? 'opacity-100' : 'opacity-0')} />
+            </div>
             <CasePanel />
           </div>
         </SidebarInset>
