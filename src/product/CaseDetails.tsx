@@ -209,12 +209,24 @@ export function Origin({ c }: { c: LiveCase }) {
 export function Analysis({ c }: { c: LiveCase }) {
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
-  // A case that words the demand (marks) reads as what Aurelia understood; the way out stays on the alternatives.
-  const label = c.brief.marks ? 'Aurelia entendeu' : 'Aurelia sugere';
+  // A case that words the demand (marks) opens with it, in an accordion named Pedido, open by default: the request at a
+  // glance, read by Aurelia, its core phrases highlighted. The way out stays on the alternatives ("Sugerida: …").
+  if (c.brief.analysis && c.brief.marks) return (
+    <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 border-b" aria-label="Pedido, leitura da Aurelia">
+      <AccordionItem value="pedido" className="min-w-0 border-b-0">
+        <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
+          <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido</span>
+        </AccordionTrigger>
+        <AccordionContent className="pb-3">
+          <p className="text-sm leading-relaxed"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
   return (
-    <section className="grid gap-1.5" aria-label={label}>
-      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><AureliaMark className="size-4" aria-hidden />{label}</p>
-      <p className="text-sm leading-relaxed">{c.brief.analysis && c.brief.marks ? <Marked text={c.brief.analysis} marks={c.brief.marks} /> : text}</p>
+    <section className="grid gap-1.5" aria-label="Aurelia sugere">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><AureliaMark className="size-4" aria-hidden />Aurelia sugere</p>
+      <p className="text-sm leading-relaxed">{text}</p>
     </section>
   );
 }
