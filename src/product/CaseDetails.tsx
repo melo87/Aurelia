@@ -211,14 +211,14 @@ export function Analysis({ c }: { c: LiveCase }) {
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
   // A case that words the demand (marks) opens with it, in an accordion named Pedido, open by default: Aurelia's summary
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
-  // stays on the alternatives ("Sugerida: …"). Kept mounted when closed, so a pending note can still be reached.
+  // stays on the alternatives ("Sugerida: …").
   if (c.brief.analysis && c.brief.marks) return (
     <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 rounded-lg border px-4" aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
         <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
           <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido</span>
         </AccordionTrigger>
-        <AccordionContent forceMount className="grid gap-3 pb-3">
+        <AccordionContent className="grid gap-3 pb-3">
           <div className="grid gap-1">
             <span className="text-xs text-muted-foreground">Resumo da Aurelia</span>
             <p className="text-sm leading-relaxed"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
