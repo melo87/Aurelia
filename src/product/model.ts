@@ -12,8 +12,9 @@ import { CLOCK, hartleyBody, simNow, useSession, type Progress, type Session } f
 // Aurelia's reading of a case, in the parts a decision needs: what is going on, what she recommends, what she does
 // next, and when a person has to step in. Only the parts that apply are filled; one sentence is often enough.
 // analysis: what Aurelia says under "Aurelia sugere", when the case words it on its own (one or two sentences).
+// For Hartley it is the demand at a glance; the way out lives on the alternatives ("Sugerida"). marks: core phrases highlighted.
 // recommendation belongs to the current step only: a step without one has none (never an earlier step's).
-export interface Brief { situation: string; recommendation?: string; analysis?: string; next?: string; human?: string }
+export interface Brief { situation: string; recommendation?: string; analysis?: string; marks?: string[]; next?: string; human?: string }
 
 export interface LiveCase extends CaseRecord {
   state: CaseState;
@@ -69,7 +70,8 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
       brief: {
         situation: 'O privativo pedido esgotou; cada alternativa atende só parte do pedido.',
         recommendation: s.note ? 'Apresentar as duas alternativas, abrindo pelo Privativo: o aniversário reforça a privacidade.' : 'Apresentar as duas alternativas, abrindo pelo Privativo, que preserva a privacidade.',
-        analysis: s.note ? 'O privativo pedido esgotou. Sugiro apresentar as duas alternativas, abrindo pelo Privativo: o aniversário reforça a privacidade.' : 'O privativo pedido esgotou. Sugiro apresentar as duas alternativas, abrindo pelo Privativo, que preserva a privacidade.',
+        analysis: 'Os Hartley querem um barco privativo ao pôr do sol no domingo, até €1.000, como uma experiência íntima. O privativo está esgotado: nenhuma opção atende tudo.',
+        marks: ['barco privativo', 'até €1.000', 'experiência íntima', 'esgotado'],
         human: 'Você define a abordagem e envia. Os Hartley escolhem; o Privativo exige autorização por escrito.',
       } };
   }
@@ -112,7 +114,8 @@ function nakamuraLive(p: Progress | undefined): Partial<LiveCase> {
   return { ...live, state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
     brief: { situation: 'O restaurante não mandou o protocolo de alérgenos e a cozinha começa a preparar às 16:00.',
       recommendation: 'Encaminhar o pedido direto ao chef, que decide o preparo.',
-      analysis: 'O restaurante não mandou o protocolo de alérgenos e a cozinha começa a preparar às 16:00. Sugiro encaminhar o pedido direto ao chef, que decide o preparo.',
+      analysis: 'Os Nakamura reservaram a mesa do chef hoje à noite. Aiko, 9 anos, tem alergia grave a castanhas, e o restaurante ainda não mandou o protocolo de alérgenos. A cozinha começa às 16:00.',
+      marks: ['mesa do chef', 'alergia grave a castanhas', 'protocolo de alérgenos', 'às 16:00'],
       human: 'Só você confirma a mesa, e só com o protocolo por escrito.' } };
 }
 
@@ -152,7 +155,8 @@ function okaforLive(p: Progress | undefined, left: number | null): Partial<LiveC
   return { ...live, state: 'needs-you', owner: 'sofia', status: 'Precisa de você', messages,
     brief: { situation: 'Pediram saída às 15:00; a Chiara Bianchi chega ao 214 às 14:30 e o preparo leva 90 min.',
       recommendation: 'Propor saída às 12:30, sem custo: cabe no preparo antes da próxima hóspede.',
-      analysis: 'Sugiro saída às 12:30. O quarto fica pronto às 14:00, antes da chegada de Chiara.',
+      analysis: 'Os Okafor pediram saída às 15:00, mas a Chiara Bianchi chega ao mesmo quarto às 14:30 e o preparo leva 90 min.',
+      marks: ['saída às 15:00', 'chega ao mesmo quarto às 14:30', '90 min'],
       human: 'Os Okafor precisam aceitar. Você escolhe a resposta e envia.' } };
 }
 

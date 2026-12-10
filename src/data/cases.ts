@@ -25,6 +25,7 @@ export interface Message {
   from: Who; to: string;                    // sender and recipient, by name ('sofia', 'aurelia' or a party)
   direction: 'in' | 'out';                  // in = received by the hotel; out = sent by the hotel
   subject?: string; text: string; lang?: string; simulated?: boolean;
+  marks?: string[];                         // phrases Aurelia relied on, highlighted where the message is shown
 }
 
 export interface CaseRecord {

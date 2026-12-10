@@ -3,7 +3,7 @@
 // (what needs you, safety first, then the deadline; then what others hold; then what closed), without fixed groups.
 // Every row opens the same details panel as every other view.
 import { useSearchParams } from 'react-router';
-import { ArrowDownUp, ChevronDown, ListFilter, ShieldAlert } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, ListFilter, Pin, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
@@ -34,6 +34,12 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
   { v: 'vip', label: 'VIP', test: (c) => !!guestById(c.guestId).vip },
 ];
 
+// Pinned above the priority order: the briefing's case (the Hartley's boat), so whoever opens the prototype meets it
+// first. Marked with a pin, so the order below still reads as the rule (safety, then deadline).
+// Only while it needs her: once sent, it follows the rule like any other case.
+const PINNED = ['hartley'];
+const isPinned = (c: LiveCase) => PINNED.includes(c.id) && c.state === 'needs-you';
+
 // What the case needs next, in a few words: Aurelia's recommendation or what the decision requires when it is hers,
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
 const nextOf = (c: LiveCase) =>
@@ -56,10 +62,13 @@ export function Inbox() {
   const filtered = scoped.filter((c) => extras.every((x) => EXTRAS.find((e) => e.v === x)!.test(c)));
   const key = (c: LiveCase) => (c.state === 'needs-you' && c.actBy ? minutesLeft(c.actBy, now) : Infinity);
   const closed = (c: LiveCase) => Number(c.state === 'done');
-  // Prioridade: the model's rank as it comes. Prazo: a stable sort, so ties keep the priority order.
-  const rows = sort === 'prioridade' ? filtered : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
+  // Prioridade: the model's rank as it comes, with the pinned case above it. Prazo: a stable sort, so ties keep the
+  // priority order (no pin: ordering by deadline means exactly that).
+  const rows = sort === 'prioridade'
+    ? [...filtered.filter(isPinned), ...filtered.filter((c) => !isPinned(c))]
+    : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
 
-  const cols = compact ? 4 : 6;
+  const cols = compact ? 3 : 6;
   return (
     <div className="grid min-w-0 gap-3 px-6 pb-6">
       <div className="flex flex-wrap items-center gap-2">
@@ -107,14 +116,14 @@ export function Inbox() {
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-10 pl-3 font-normal text-muted-foreground">Caso</TableHead>
               {!compact && <TableHead className="h-10 w-[17%] font-normal text-muted-foreground">Hóspede</TableHead>}
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[23%]' : 'w-[19%]')}>Status</TableHead>
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.5rem]' : 'w-[11%]')}>Responsável</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[11rem]' : 'w-[19%]')}>Status</TableHead>
+              {!compact && <TableHead className="h-10 w-[11%] font-normal text-muted-foreground">Responsável</TableHead>}
               <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.25rem] pr-3' : 'w-[10%]')}>Agir até</TableHead>
               {!compact && <TableHead className="h-10 w-[21%] pr-3 font-normal text-muted-foreground">Próxima ação</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && isPinned(c)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
             {rows.length === 0 && <TableRow><TableCell colSpan={cols} className="h-24 text-center text-muted-foreground">{extras.length ? 'Nenhum caso com esses filtros neste escopo' : 'Nenhum caso neste escopo'}</TableCell></TableRow>}
           </TableBody>
         </Table>
@@ -124,9 +133,9 @@ export function Inbox() {
 }
 
 // One row, one case, the same for every state. Wide: case (title, nature, safety), guest, status, owner, deadline to
-// act, next action. Compact (the case open beside it): guest and nature go inside the case cell; the next action
-// stays in the details panel. The title button covers the row; the selected case stays marked while it is open.
-function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boolean; selected: boolean; onOpen: () => void }) {
+// act, next action (one line; the full reading is in the details). Compact (the case open beside it): the guest's
+// name goes inside the case cell; owner and next action stay in the details panel, so status reads on one line. The title button covers the row; the selected case stays marked while it is open.
+function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compact: boolean; pinned: boolean; selected: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
   const place = placeOf(c.guestId);
   const risk = c.safety && c.state !== 'done';
@@ -138,8 +147,11 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
     <TableRow className="group/row relative align-top" data-state={selected ? 'selected' : undefined} data-case={c.id}>
       <TableCell className="py-3.5 align-top pl-3 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
-          <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
-          {compact && <span className="text-muted-foreground">{g.name}{` · ${place}`}</span>}
+          <span className="flex items-start gap-1.5">
+            {pinned && <Pin className="mt-0.5 size-3.5 shrink-0 rotate-45 text-muted-foreground" aria-label="Fixado" />}
+            <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+          </span>
+          {compact && <span className="text-muted-foreground">{g.name}</span>}
           {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}
           {(!compact || risk || /conflito/i.test(c.kind)) && <span className="text-xs">{nature}</span>}
         </span>
@@ -150,9 +162,9 @@ function CaseRow({ c, compact, selected, onOpen }: { c: LiveCase; compact: boole
         </TableCell>
       )}
       <TableCell className="py-3.5 align-top whitespace-normal"><StatusLabel c={c} /></TableCell>
-      <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>
+      {!compact && <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>}
       <TableCell className={cn('py-3.5 align-top', compact && 'pr-3')}><Due c={c} align="start" actOnly /></TableCell>
-      {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-2" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
+      {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-1" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
     </TableRow>
   );
 }

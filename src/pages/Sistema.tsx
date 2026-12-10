@@ -21,7 +21,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 import { useCases } from '../product/model';
-import { Analysis, CaseKind, KeyFacts, CaseTitle, CaseNotice, Origin, Situation } from '../product/CaseDetails';
+import { Analysis, CaseKind, KeyFacts, CaseTitle, CaseNotice, Situation } from '../product/CaseDetails';
 import { CaseFooter } from '../product/footer';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
@@ -308,7 +308,7 @@ function CasePatterns() {
   const { byId } = useCases();
   const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
   return (
-    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso, numa superfície só: drawer não modal de 574 px à direita (borda, sem sombra), expansível para a área inteira sem trocar de componente. Ordem fixa: título e estadia → três propriedades (Responsável, Agir até, data do serviço) → Solicitação original → aviso persistente (segurança, dependência, pausa) → abas em linha (20 px entre si) → rodapé só quando há uma ação, com uma única ação. Casos passivos e concluídos não têm rodapé.">
+    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso, numa superfície só: drawer não modal de 574 px à direita (borda, sem sombra), expansível para a área inteira sem trocar de componente. Ordem fixa: título e estadia → três propriedades (Responsável, Agir até, data do serviço) → aviso persistente (segurança, dependência, pausa) → abas em linha (20 px entre si) → rodapé só quando há uma ação, com uma única ação. Casos passivos e concluídos não têm rodapé.">
       <div className="grid grid-cols-[574px_1fr] gap-6">
         <div className="grid content-start gap-0 self-start border-l bg-background" aria-label="Detalhes do caso (amostra)">
           <div className="grid gap-4 px-6 pt-4 pb-3">
@@ -318,10 +318,9 @@ function CasePatterns() {
             </div>
             <CaseTitle c={n} />
             <KeyFacts c={n} />
-            <Origin c={n} />
             <CaseNotice c={n} />
             <Tabs defaultValue="intervencao" className="mt-2.5 gap-5">
-              <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0"><TabsTrigger value="contexto" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Contexto</TabsTrigger><TabsTrigger value="atividades" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Atividades</TabsTrigger><TabsTrigger value="intervencao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Intervenção</TabsTrigger><TabsTrigger value="comunicacao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Comunicação</TabsTrigger></TabsList>
+              <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0"><TabsTrigger value="intervencao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Intervenção</TabsTrigger><TabsTrigger value="comunicacao" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Comunicação</TabsTrigger><TabsTrigger value="contexto" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Contexto</TabsTrigger><TabsTrigger value="atividades" className="h-auto flex-none rounded-none px-0 pt-1 pb-2.5 font-normal text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-px data-[state=active]:font-semibold">Atividades</TabsTrigger></TabsList>
               <TabsContent value="intervencao" className="pt-3 text-sm text-muted-foreground">A primeira aba depende do estado ao abrir: Intervenção quando precisa de você; Contexto (situação atual ou resultado) nos demais. Depois disso, não muda sozinha.</TabsContent>
             </Tabs>
           </div>
@@ -378,7 +377,7 @@ function AlternativesSample() {
   const [v, setV] = useState('');
   return (
     <div className="grid grid-cols-2 gap-6">
-      <Spec label="Alternatives · escolha (RadioGroup), nada pré-selecionado"><div className="w-full"><Alternatives id="s-choice" idPrefix="s" label="Qual alternativa apresentar primeiro?" options={hartleyOptions()} value={v} onChange={setV} /></div></Spec>
+      <Spec label="Alternatives · escolha (RadioGroup), nada pré-selecionado"><div className="w-full"><Alternatives id="s-choice" idPrefix="s" label="Opções" options={hartleyOptions()} value={v} onChange={setV} /></div></Spec>
       <Spec label="Alternatives · leitura e dense (revisão)"><div className="grid w-full gap-3"><Alternatives label="Alternativas apresentadas" options={hartleyOptions().slice(0, 1)} /><Alternatives id="s-dense" idPrefix="sd" dense label="Revisão" options={hartleyOptions()} value="B" onChange={() => {}} /></div></Spec>
     </div>
   );

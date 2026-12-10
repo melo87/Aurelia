@@ -7,7 +7,7 @@
 // properties: Responsável, Agir até, the date of the service · (4) the original request, one expandable line ·
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
@@ -22,8 +22,8 @@ import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, rel
 import { useCases, type LiveCase } from './model';
 import { STATE_ICON, StatusLabel, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention, Outcome } from './interventions';
-import { CommunicationView } from './communication';
-import { HartleyIntervention, Underlined } from './Case';
+import { CommunicationView, Marked } from './communication';
+import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
 import { HartleyFollowUp } from './FollowUp';
 import { CaseFooter } from './footer';
@@ -157,13 +157,20 @@ export function Origin({ c }: { c: LiveCase }) {
   }
   const Icon = CHANNEL_ICON[r.channel];
   return (
-    <Accordion type="single" collapsible className="border-t">
-      <AccordionItem value="origem" className="border-b-0">
-        <AccordionTrigger className="items-center py-2.5 hover:no-underline">
-          <span className="flex min-w-0 items-center gap-2 text-sm">
+    <Accordion type="single" collapsible className="min-w-0 border-t">
+      <AccordionItem value="origem" className="min-w-0 border-b-0">
+        {/* Collapsed, the request shows its own words, not a label: for the Hartley, the two phrases that make the conflict
+            (what they asked, the price they set). Open, the label returns above the full text. */}
+        <AccordionTrigger className="group min-w-0 items-center py-2.5 hover:no-underline" aria-label={`Solicitação original de ${r.from}`}>
+          <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm font-normal">
             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="font-medium">Solicitação original</span>
-            <span className="truncate font-normal text-muted-foreground">{services.length > 1 ? `${services.length} serviços` : `${r.from} · ${r.at}`}</span>
+            <span className="hidden font-medium group-data-[state=open]:inline">Solicitação original</span>
+            <q lang={r.lang} className="min-w-0 truncate group-data-[state=open]:hidden">
+              {c.id === 'hartley'
+                ? [relied[0], relied[2]].map((m, i) => <Fragment key={m}>{i > 0 && ' … '}<mark className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{m}</mark></Fragment>)
+                : r.text}
+            </q>
+            <span className="shrink-0 text-muted-foreground group-data-[state=open]:hidden">{r.from}</span>
           </span>
         </AccordionTrigger>
         <AccordionContent className="grid gap-3 pb-3">
@@ -202,8 +209,27 @@ export function Origin({ c }: { c: LiveCase }) {
 export function Analysis({ c }: { c: LiveCase }) {
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
+  // A case that words the demand (marks) opens with it, in an accordion named Pedido, open by default: Aurelia's summary
+  // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
+  // stays on the alternatives ("Sugerida: …").
+  if (c.brief.analysis && c.brief.marks) return (
+    <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 rounded-lg border px-4" aria-label="Pedido, leitura da Aurelia">
+      <AccordionItem value="pedido" className="min-w-0 border-b-0">
+        <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
+          <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido</span>
+        </AccordionTrigger>
+        <AccordionContent className="grid gap-3 pb-3">
+          <div className="grid gap-1">
+            <span className="text-xs text-muted-foreground">Resumo da Aurelia</span>
+            <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
+          </div>
+          {c.workspace === 'hartley' && <Note inline />}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
   return (
-    <section className="grid gap-1" aria-label="Aurelia sugere">
+    <section className="grid gap-1.5" aria-label="Aurelia sugere">
       <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><AureliaMark className="size-4" aria-hidden />Aurelia sugere</p>
       <p className="text-sm leading-relaxed">{text}</p>
     </section>
@@ -387,7 +413,7 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
   else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;
   else if (c.workspace === 'okafor') body = <OkaforIntervention />;
   else return <NotBuilt c={c} />;
-  return <div className="grid gap-4">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
+  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} />}{body}</div>;
 }
 
 /* ─── Comunicação ─────────────────────────────────────────────────────────── */
@@ -410,15 +436,16 @@ export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTa
 
 /* ─── (5–6) Tabs: places to consult and work, never mandatory steps ─────────── */
 const TABS: { v: DetailTab; label: string }[] = [
-  { v: 'contexto', label: 'Contexto' }, { v: 'atividades', label: 'Atividades' },
+  // The work first (decide, then communicate), then the reference (context, history). Same order in every case.
   { v: 'intervencao', label: 'Intervenção' }, { v: 'comunicacao', label: 'Comunicação' },
+  { v: 'contexto', label: 'Contexto' }, { v: 'atividades', label: 'Atividades' },
 ];
 // Something to do opens on Intervenção; a case someone else holds, or a closed one, opens on its follow-up (Contexto).
 export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ? 'intervencao' : 'contexto');
 
 function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
   return (
-    <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="mt-2.5 gap-5">
+    <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="gap-5">
       <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0">
         {TABS.map((t) => (
           <TabsTrigger key={t.v} value={t.v}
@@ -479,7 +506,7 @@ export function CasePanel() {
     <section aria-label="Detalhes do caso" data-case-panel={expanded ? 'expanded' : 'drawer'}
       className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : 'w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in slide-in-from-right-4 fade-in-0 duration-200 motion-reduce:animate-none')}>
       <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
-        <div className={cn('grid gap-3.5', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-4')}>
+        <div className={cn('grid gap-4', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-5')}>
           <div className="flex items-center justify-between gap-3">
             <CaseKind c={c} />
             <span className="-mr-2 flex shrink-0 items-center">
@@ -492,11 +519,10 @@ export function CasePanel() {
               <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
             </span>
           </div>
-          <div className="grid gap-2.5">
+          <div className="grid gap-5">
             <div ref={head} tabIndex={-1} className="outline-none"><CaseTitle c={c} /></div>
             <KeyFacts c={c} />
           </div>
-          <Origin c={c} />
           <CaseNotice c={c} />
           <DetailTabs c={c} tab={t} onTab={setTab} expanded={expanded} />
         </div>
