@@ -107,18 +107,19 @@ export function Inbox() {
         )}
       </div>
 
-      <div className="min-w-0 overflow-x-auto">
+      <div className="@container min-w-0 overflow-x-auto">
         <Table aria-label="Casos por prioridade" data-layout={compact ? 'compact' : 'wide'} className="table-fixed">
           {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só.
               Compacta (caso aberto ao lado): Responsável e Agir até têm largura fixa, a do próprio rótulo e a do prazo
-              relativo, para não encostarem quando a lista estreita; o título do caso quebra no espaço que sobra. */}
+              relativo, para não encostarem quando a lista estreita; o título do caso quebra no espaço que sobra. Em janelas
+              estreitas (container), Status sai abaixo de 28rem (1280 com a lateral aberta) e Agir até abaixo de 20rem: o caso nunca se sobrepõe. */}
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-10 pl-3 font-normal text-muted-foreground">Caso</TableHead>
               {!compact && <TableHead className="h-10 w-[17%] font-normal text-muted-foreground">Hóspede</TableHead>}
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[11rem]' : 'w-[19%]')}>Status</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[11rem] @max-[28rem]:hidden' : 'w-[19%]')}>Status</TableHead>
               {!compact && <TableHead className="h-10 w-[11%] font-normal text-muted-foreground">Responsável</TableHead>}
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.25rem] pr-3' : 'w-[10%]')}>Agir até</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.25rem] pr-3 @max-[20rem]:hidden' : 'w-[10%]')}>Agir até</TableHead>
               {!compact && <TableHead className="h-10 w-[21%] pr-3 font-normal text-muted-foreground">Próxima ação</TableHead>}
             </TableRow>
           </TableHeader>
@@ -161,9 +162,9 @@ function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compac
           <span className="grid gap-0.5"><span>{g.name}</span><span className="text-xs text-muted-foreground">{place}{g.vip && ' · VIP'}</span></span>
         </TableCell>
       )}
-      <TableCell className="py-3.5 align-top whitespace-normal"><StatusLabel c={c} /></TableCell>
+      <TableCell className={cn('py-3.5 align-top whitespace-normal', compact && '@max-[28rem]:hidden')}><StatusLabel c={c} /></TableCell>
       {!compact && <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>}
-      <TableCell className={cn('py-3.5 align-top', compact && 'pr-3')}><Due c={c} align="start" actOnly /></TableCell>
+      <TableCell className={cn('py-3.5 align-top', compact && 'pr-3 @max-[20rem]:hidden')}><Due c={c} align="start" actOnly /></TableCell>
       {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-1" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
     </TableRow>
   );

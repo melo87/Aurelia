@@ -125,7 +125,7 @@ function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
           <span className="grid gap-1 border-t pt-2">
             {o.conditions.map((x) => {
               const I = CONDITION_ICON[x.kind];
-              return <span key={x.text} className={cn('flex items-start gap-1.5 text-xs leading-4', x.kind === 'authorization' ? 'text-warning' : 'text-muted-foreground')}><I className="size-3.5 shrink-0" aria-hidden />{x.text}</span>;
+              return <span key={x.text} className={cn('flex items-start gap-1.5 text-xs leading-4 font-normal', x.kind === 'authorization' ? 'text-warning' : 'text-muted-foreground')}><I className="size-3.5 shrink-0" aria-hidden />{x.text}</span>;
             })}
           </span>
         )}
