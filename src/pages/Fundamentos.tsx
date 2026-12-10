@@ -121,8 +121,8 @@ export default function Fundamentos() {
               <Annotated src={`${IMG}intervir-alternativas.webp`} w={545} h={278} place="right" className="max-w-3xl"
                 alt="As duas alternativas, cada uma com a condição do pedido que viola e o consentimento que exige do hóspede."
                 marks={[
-                  { x: 9.5, y: 17.2, w: 86.1, h: 21.8, kicker: 'Privativo', note: '€400 acima da preferência: autorização por escrito.' },
-                  { x: 9.5, y: 70.1, w: 86.1, h: 22, kicker: 'Compartilhado', note: 'Não é privativo: basta o hóspede confirmar.' },
+                  { x: 9.5, y: 17.1, w: 86.1, h: 22.7, kicker: 'Privativo', note: '€400 acima do teto: autorização por escrito.' },
+                  { x: 9.5, y: 70, w: 86.1, h: 22.7, kicker: 'Compartilhado', note: 'Não é privativo: basta o hóspede confirmar.' },
                 ]} />
             </div>
             <div className="grid gap-5">

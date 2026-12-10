@@ -308,7 +308,7 @@ function CasePatterns() {
   const { byId } = useCases();
   const n = byId('nakamura')!; const o = byId('okafor')!; const h = byId('hartley')!;
   return (
-    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso, numa superfície só: drawer não modal de 574 px à direita (borda, sem sombra), expansível para a área inteira sem trocar de componente. Ordem fixa: título e estadia → três propriedades (Responsável, Agir até, data do serviço) → Solicitação original → aviso persistente (segurança, dependência, pausa) → abas em linha (20 px entre si) → rodapé só quando há uma ação, com uma única ação. Casos passivos e concluídos não têm rodapé.">
+    <Block title="Casos: detalhes, estado, síntese e busca" note="Um modelo, três visualizações. Toda linha, cartão ou marcador abre os mesmos Detalhes do caso, numa superfície só: drawer não modal de 574 px à direita (borda, sem sombra), expansível para a área inteira sem trocar de componente. Ordem fixa: título e estadia → três propriedades (Responsável, Agir até, data do serviço) → aviso persistente (segurança, dependência, pausa) → abas em linha (20 px entre si) → rodapé só quando há uma ação, com uma única ação. Casos passivos e concluídos não têm rodapé.">
       <div className="grid grid-cols-[574px_1fr] gap-6">
         <div className="grid content-start gap-0 self-start border-l bg-background" aria-label="Detalhes do caso (amostra)">
           <div className="grid gap-4 px-6 pt-4 pb-3">
