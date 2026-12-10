@@ -8,7 +8,7 @@ import { ArrowRight, Check, Send, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CHEF } from '../data/cases';
-import { useSession } from '../session';
+import { SEND_WINDOW_S, useSession } from '../session';
 import type { LiveCase, NakamuraStep, OkaforOption, OkaforStep } from './model';
 import type { DetailTab } from './caseui';
 import { goToPendingNote, useNote } from './Case';
@@ -16,12 +16,18 @@ import { goToTarget, useHartleyDraft } from './Message';
 
 // Cancelar envio takes the place of Enviar: the second click of a double click on Enviar must not cancel it (e.detail > 1).
 // target: the id of the choice still to make (kept on the model; the footer no longer offers a shortcut to it, 10/12).
-type Foot = { label?: string; value?: ReactNode; tone?: 'warning'; action?: ReactNode; target?: string };
+// progress: the send window (0–100). The footer's own top edge fills with it, no card and no text on it (Léo, 10/12).
+type Foot = { label?: string; value?: ReactNode; tone?: 'warning'; action?: ReactNode; target?: string; progress?: number };
 function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
   return (
     // The bar spans the surface; its content keeps the width of the case above it (expanded: the same 1020 px column),
     // so the action ends where the editor ends.
-    <footer className="shrink-0 border-t bg-background" aria-label="Ação do caso">
+    <footer className={cn('relative shrink-0 bg-background', f.progress === undefined && 'border-t')} aria-label="Ação do caso">
+      {f.progress !== undefined && (
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-warning/20" role="progressbar" aria-label="Tempo até o envio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(f.progress)}>
+          <div className="h-full bg-warning transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${f.progress}%` }} />
+        </div>
+      )}
       <div className={cn('flex items-center justify-between gap-3 py-3.25', expanded ? 'mx-auto w-full max-w-[1020px] px-8.5' : 'px-6')}>
       <div className="grid min-w-0 gap-0.5" id="case-footer-status" role="status">
         {f.label && <span className="text-xs text-muted-foreground">{f.label}</span>}
@@ -37,12 +43,14 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
   );
 }
 
+const windowDone = (left: number | null) => (left === null ? 100 : ((SEND_WINDOW_S - left + 1) / SEND_WINDOW_S) * 100);
+
 function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
-  const { s, update, send, cancelSend } = useSession();
+  const { s, update, send, cancelSend, sendLeft } = useSession();
   const { pending } = useNote();
   const draft = useHartleyDraft();
   const st = s.send.status;
-  if (st === 'queued') return { label: 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', tone: 'warning',
+  if (st === 'queued') return { label: sendLeft !== null ? `Aguardando envio · sai em ${sendLeft} s` : 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', tone: 'warning', progress: windowDone(sendLeft),
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelSend(); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> } as Foot;
   // Waiting: the header and Contexto say on whom; the footer keeps only the control.
   // Sent: no take-over (10/12, Léo). The footer leads to what the Aurelia has been doing since.
@@ -85,7 +93,8 @@ function NakamuraFoot(): Foot | null {
 
 const GUESTS = 'Chidi & Ada Okafor · App do hotel';
 function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
-  const { s, progress, queueCase, cancelCase } = useSession();
+  const { s, progress, queueCase, cancelCase, leftOf } = useSession();
+  const left = leftOf('okafor');
   const p = s.cases.okafor;
   const step = (p?.step ?? 'open') as OkaforStep;
   const option = p?.option as OkaforOption | undefined;
@@ -104,7 +113,7 @@ function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => v
   if (step === 'ready') return tab === 'comunicacao'
     ? { label: 'Revisão humana', value: 'A meia diária só é cobrada com o aceite dos Okafor', action: sendBtn }
     : { label: 'Para', value: GUESTS, action: review };
-  if (step === 'queued') return { label: 'Aguardando envio', value: 'Ainda pode ser cancelada', tone: 'warning',
+  if (step === 'queued') return { label: left !== null ? `Aguardando envio · sai em ${left} s` : 'Aguardando envio', value: 'Ainda pode ser cancelada', tone: 'warning', progress: windowDone(left),
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail <= 1) cancelCase('okafor'); }}><Undo2 />Cancelar envio</Button> };
   return null; // waiting on the Okafor or closed: nothing to do here, the header and Contexto say it
 }
