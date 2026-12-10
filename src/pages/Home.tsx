@@ -22,8 +22,9 @@ export default function Home() {
             Concierge de hotel de luxo com agentes de IA. Uma concierge acompanha 40 hóspedes; a interface mostra só o que exige o julgamento dela.
           </p>
           <div className="flex items-center gap-4">
-            <Button size="lg" asChild><Link to={ENTRY} onClick={startEntryIntro}>Abrir a Aurelia<ArrowRight /></Link></Button>
-            <span className="text-sm text-muted-foreground">Turno da concierge Sofia Marchetti, terça, 09:10.</span>
+            {/* The guided path leads (the sections 1–4); the prototype stays one click away. */}
+            <Button size="lg" asChild><Link to="/explore">Explorar os três conceitos<ArrowRight /></Link></Button>
+            <Button size="lg" variant="outline" asChild><Link to={ENTRY} onClick={startEntryIntro}>Abrir a Aurelia</Link></Button>
           </div>
         </div>
         <Shot src="/case/visao-geral-workspace.webp" w={1440} h={900} className="[&>div]:shadow-xl [&>div]:shadow-black/5"
