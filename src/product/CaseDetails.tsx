@@ -213,7 +213,7 @@ export function Analysis({ c }: { c: LiveCase }) {
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …"). Kept mounted when closed, so a pending note can still be reached.
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 border-b" aria-label="Pedido, leitura da Aurelia">
+    <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 rounded-lg border px-4" aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
         <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
           <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido</span>

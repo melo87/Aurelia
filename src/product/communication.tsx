@@ -28,7 +28,7 @@ const name = (who: string) => (who === 'sofia' ? 'Você' : who === 'aurelia' ? '
 export function Marked({ text, marks }: { text: string; marks: string[] }) {
   const re = new RegExp(`(${marks.map((x) => x.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
   return <>{text.split(re).map((part, i) => marks.includes(part)
-    ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]" title="Usado pela Aurelia">{part}</mark>
+    ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 whitespace-nowrap text-foreground underline decoration-ai-accent underline-offset-[3px]" title="Usado pela Aurelia">{part}</mark>
     : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 
