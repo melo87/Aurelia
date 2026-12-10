@@ -216,13 +216,10 @@ export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
     <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 rounded-lg border px-4" aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
         <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
-          <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido</span>
+          <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
         </AccordionTrigger>
         <AccordionContent className="grid gap-3 pb-3">
-          <div className="grid gap-1">
-            <span className="text-xs text-muted-foreground">Resumo da Aurelia</span>
-            <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
-          </div>
+          <p className="text-sm leading-relaxed text-muted-foreground"><Marked quiet text={c.brief.analysis} marks={c.brief.marks} /></p>
           {extra}
           {c.workspace === 'hartley' && <Note inline />}
         </AccordionContent>

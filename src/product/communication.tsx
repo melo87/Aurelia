@@ -25,10 +25,12 @@ const name = (who: string) => (who === 'sofia' ? 'Você' : who === 'aurelia' ? '
 // it keeps sender, time and a one-line preview; opening it shows the full original, never a mutable copy.
 // The phrases Aurelia used from a guest's message, highlighted in the message itself (the request is read here, in
 // the conversation, and nowhere else in the case).
-export function Marked({ text, marks }: { text: string; marks: string[] }) {
+// quiet: inside Aurelia's own summary (the Pedido), the phrases are underlined only, no fill, so the paragraph reads
+// as one line of thought; on the guest's words (Comunicação) they keep the fill that says "used by Aurelia".
+export function Marked({ text, marks, quiet }: { text: string; marks: string[]; quiet?: boolean }) {
   const re = new RegExp(`(${marks.map((x) => x.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
   return <>{text.split(re).map((part, i) => marks.includes(part)
-    ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 whitespace-nowrap text-foreground underline decoration-ai-accent underline-offset-[3px]" title="Usado pela Aurelia">{part}</mark>
+    ? <mark key={i} className={cn('whitespace-nowrap text-foreground underline decoration-ai-accent', quiet ? 'bg-transparent decoration-[1.5px] underline-offset-4' : 'rounded-sm bg-ai-highlight px-0.5 underline-offset-[3px]')} title="Usado pela Aurelia">{part}</mark>
     : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 
