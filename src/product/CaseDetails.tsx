@@ -519,7 +519,7 @@ export function CasePanel() {
               <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
             </span>
           </div>
-          <div className="grid gap-2.5">
+          <div className="grid gap-5">
             <div ref={head} tabIndex={-1} className="outline-none"><CaseTitle c={c} /></div>
             <KeyFacts c={c} />
           </div>
