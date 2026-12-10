@@ -174,11 +174,14 @@ export function useScope() {
 
 // Status = a situação operacional, em ícone + palavra, com a cor do estado (DESIGN.md §2). Não diz quem conduz:
 // isso é o Responsável, numa coluna própria. Os textos são os do modelo (c.status), nunca deduzidos do responsável.
-export function StatusLabel({ c }: { c: LiveCase }) {
+// In a list (short), waiting reads only "Aguardando", the scope's own word (Léo, 10/12): on whom it waits (guest,
+// supplier, an internal team) is in the case header; the full text stays for screen readers.
+export function StatusLabel({ c, short }: { c: LiveCase; short?: boolean }) {
+  const brief = short && c.state === 'waiting' && c.queuedLeft === null;
   const queued = c.queuedLeft !== null;
   const Icon = queued ? Hourglass : STATE_ICON[c.state];
   const tone = c.state === 'needs-you' ? 'text-warning' : c.state === 'with-aurelia' ? 'text-ai' : c.state === 'done' ? 'text-success' : 'text-muted-foreground';
-  return <span className={cn('flex min-w-0 items-start gap-1.5 [&>svg]:mt-0.5', tone)} data-status={c.state}><Icon className="size-3.5 shrink-0" aria-hidden /><span>{c.status}</span></span>;
+  return <span className={cn('flex min-w-0 items-start gap-1.5 [&>svg]:mt-0.5', tone)} data-status={c.state}><Icon className="size-3.5 shrink-0" aria-hidden />{brief ? <span title={c.status}>Aguardando<span className="sr-only">: {c.status}</span></span> : <span>{c.status}</span>}</span>;
 }
 
 // Responsável = quem conduz o caso agora (a concierge ou a Aurelia), com avatar.

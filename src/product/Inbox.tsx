@@ -162,7 +162,7 @@ function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compac
           <span className="grid gap-0.5"><span>{g.name}</span><span className="text-xs text-muted-foreground">{place}{g.vip && ' · VIP'}</span></span>
         </TableCell>
       )}
-      <TableCell className={cn('py-3.5 align-top whitespace-normal', compact && '@max-[28rem]:hidden')}><StatusLabel c={c} /></TableCell>
+      <TableCell className={cn('py-3.5 align-top whitespace-normal', compact && '@max-[28rem]:hidden')}><StatusLabel c={c} short /></TableCell>
       {!compact && <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>}
       <TableCell className={cn('py-3.5 align-top', compact && 'pr-3 @max-[20rem]:hidden')}><Due c={c} align="start" actOnly /></TableCell>
       {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-1" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
