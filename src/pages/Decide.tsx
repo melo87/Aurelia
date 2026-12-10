@@ -1,15 +1,12 @@
 // Decidir: the thesis beside the Anatomia da Aurelia in the first fold, then the choice in three columns (what it
 // solves, what the concierge gains, how the product compensates), then the fit by context, where another concept
 // would be the default. Each argument is made once.
-import { Link } from 'react-router';
-import { startEntryIntro } from '../product/caseui';
-import { ArrowRight, CalendarRange, Inbox, ScrollText, type LucideIcon } from 'lucide-react';
+import { CalendarRange, Inbox, ScrollText, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Anatomy } from '@/components/anatomy/Anatomy';
 import { cn } from '@/lib/utils';
-import { ENTRY, Lead, SiteFrame } from './Site';
+import { Lead, SiteFrame } from './Site';
 import { CONTEXTS, FitCell, type Perspective } from './perspectives';
 
 // The choice in three short columns: what it solves, what the concierge gains, and how the product compensates
@@ -37,7 +34,6 @@ export default function Decide() {
           <Lead as="h1" id="escolha" title="A atenção da concierge é o recurso escasso.">
             <p>A Inbox mostra primeiro as exceções entre 40 hóspedes. Timeline e Kanban abrem o mesmo caso.</p>
           </Lead>
-          <div><Button size="lg" asChild><Link to={ENTRY} onClick={startEntryIntro}>Abrir a Aurelia<ArrowRight /></Link></Button></div>
         </div>
         <section aria-label="Anatomia da Aurelia"><Anatomy /></section>
       </section>

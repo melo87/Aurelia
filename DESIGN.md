@@ -211,6 +211,8 @@ Português no produto; mensagens ao hóspede em inglês. Frases curtas, sem defe
 
 *Abrir a Aurelia* leva a `/aurelia?caso=hartley` (`ENTRY` em `Site.tsx`): quem vem do case encontra o caso do briefing aberto ao lado da Inbox.
 
+O corpo das páginas não tem CTA (10/12, escolha do Léo: mais editorial e silencioso). A navegação mora só no cabeçalho (seções 1–4 e *Abrir a Aurelia*) e no rodapé *A seguir*.
+
 As páginas `/`, `/explore`, `/decide` e `/fundamentos` usam a mesma fundação do produto: componentes de `src/components/ui`, tokens de `src/index.css`, Inter, Lucide. A composição é narrativa e muda com o argumento de cada seção. Onde mexer em cada peça: [CASE_STUDY.md](CASE_STUDY.md).
 
 - Moldura comum em `src/pages/Site.tsx`: `SiteFrame`, `Lead`, `Shot` (recorte real, sem marcadores numerados).
