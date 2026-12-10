@@ -161,7 +161,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
         {chosen && !changing
           ? <HartleyRecord action={<Button variant="ghost" size="sm" className="-my-1 h-7 shrink-0" onClick={() => setChanging(true)} aria-expanded={false}>Alterar</Button>} />
           : <>
-              <HartleyIntent idPrefix="rev" label="Alternativa em destaque" dense />
+              <HartleyIntent idPrefix="rev" label="Propostas" dense />
               {chosen && <span className="flex justify-end"><Button variant="ghost" size="sm" className="h-7" onClick={() => setChanging(false)} aria-expanded>Concluir</Button></span>}
             </>}
         <AnniversaryTone idPrefix="rev" />

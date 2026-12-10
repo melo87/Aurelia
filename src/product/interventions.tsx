@@ -445,7 +445,7 @@ export function HartleyBrief() {
   const done = [s.note && 'Aniversário usado no caso', s.lead !== 'B' && 'Compartilhado primeiro', s.note && s.tone === 'surprise' && 'Aniversário como surpresa', edited > 0 && (edited === 1 ? '1 parágrafo editado' : `${edited} parágrafos editados`)].filter(Boolean) as string[];
   return (
     <div className="grid gap-5">
-      <Decision id="hartley-presented" title="Alternativa em destaque">
+      <Decision id="hartley-presented" title="Propostas">
         <HartleyRecord />
       </Decision>
       {(done.length > 0 || pendingNote) && (
