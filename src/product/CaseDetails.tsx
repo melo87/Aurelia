@@ -39,10 +39,8 @@ export function CaseKind({ c }: { c: LiveCase }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm" aria-label="Status e tipo do caso">
       <StatusLabel c={c} />
-      <span aria-hidden className="text-muted-foreground">·</span>
-      {risk
-        ? <SafetyMark />
-        : <span className="text-muted-foreground">{c.kind}</span>}
+      {/* The kind alone ("Serviço indisponível") read as the state of the case; only safety stays in the header. */}
+      {risk && <><span aria-hidden className="text-muted-foreground">·</span><SafetyMark /></>}
     </span>
   );
 }
