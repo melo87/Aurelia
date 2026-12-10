@@ -112,8 +112,8 @@ let opener: HTMLElement | null = null;
 let introHold = false;
 const introSubs = new Set<() => void>();
 const setIntro = (v: boolean) => { introHold = v; introSubs.forEach((f) => f()); };
-// The order: the Inbox with the navigation open, the navigation folds away, then the case slides in.
-export const ENTRY_INTRO = { foldNav: 700, openCase: 1250 };
+// The navigation arrives folded (icons); the Inbox shows for a beat, then the case slides in. Nothing else moves.
+export const ENTRY_INTRO = { openCase: 600 };
 let slideNext = false; // the case panel that mounts right after the intro takes the long, soft slide
 export const takeEntrySlide = () => { const v = slideNext; slideNext = false; return v; };
 export function startEntryIntro() {

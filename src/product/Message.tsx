@@ -176,7 +176,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
         </div>
         {chosen ? (
           <>
-            <dl className="grid grid-cols-[72px_1fr] items-center px-4 text-sm [&>dd]:border-b [&>dd]:py-2 [&>dt]:border-b [&>dt]:py-2 [&>dt]:text-xs [&>dt]:text-muted-foreground">
+            <dl className="grid grid-cols-[72px_1fr] px-4 text-sm [&>dd]:flex [&>dd]:min-h-11 [&>dd]:items-center [&>dd]:border-b [&>dd]:py-2 [&>dt]:flex [&>dt]:items-center [&>dt]:border-b [&>dt]:py-2 [&>dt]:text-xs [&>dt]:text-muted-foreground">
               <dt>De</dt><dd className="flex items-center gap-2"><SofiaAvatar size="sm" />Sofia Marchetti</dd>
               <dt>Para</dt><dd className="flex items-center gap-2"><GuestAvatar name="James Hartley" size="sm" />James Hartley <span className="text-muted-foreground">· e-mail</span></dd>
               <dt>Assunto</dt><dd className="font-medium" lang="en">{draft.subject}</dd>

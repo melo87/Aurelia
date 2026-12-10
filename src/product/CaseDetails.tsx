@@ -298,12 +298,11 @@ export function Situation({ c }: { c: LiveCase }) {
 
 // Context in shared groups, in the same order in every case. A group appears only when the case has something for it.
 export function ContextSection({ c }: { c: LiveCase }) {
-  const { all } = useCases();
   const { open } = useCaseSheet();
   const g = guestById(c.guestId);
   const nights = Math.round((new Date(g.departure).getTime() - new Date(g.arrival).getTime()) / 864e5);
-  const related = all.filter((x) => x.guestId === c.guestId && x.id !== c.id);
-  const deps = c.depends?.filter((d) => !d.caseId || !related.some((r) => r.id === d.caseId)) ?? [];
+  // Other requests of the same guest are not listed here: the Timeline gathers them on the stay.
+  const deps = c.depends ?? [];
   const props = c.context ?? [];
   const limits = c.limits ?? [];
   return (
@@ -342,23 +341,6 @@ export function ContextSection({ c }: { c: LiveCase }) {
                 {d.caseId ? <Button variant="link" className="h-auto p-0" onClick={() => open(d.caseId!)}>{d.label}</Button> : d.label}
               </li>
             ))}
-          </ul>
-        </Block>
-      )}
-      {related.length > 0 && (
-        <Block label="Casos relacionados" aside="Mesmo hóspede">
-          <ul className="grid gap-1">
-            {related.map((r) => {
-              const I = STATE_ICON[r.state];
-              return (
-                <li key={r.id}>
-                  <button type="button" onClick={() => open(r.id)} className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                    <I className={cn('size-3.5 shrink-0', r.state === 'done' ? 'text-success' : r.state === 'needs-you' ? 'text-warning' : 'text-muted-foreground')} aria-hidden />
-                    <span className="grid min-w-0 flex-1 leading-tight"><span className="truncate">{r.title}</span><span className="truncate text-xs text-muted-foreground">{r.status}</span></span>
-                  </button>
-                </li>
-              );
-            })}
           </ul>
         </Block>
       )}
