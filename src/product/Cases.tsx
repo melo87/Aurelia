@@ -23,7 +23,9 @@ const HINT: Record<Perspective, string> = {
   timeline: 'Por tempo, hóspedes e estadias',
   kanban: 'Por estado operacional',
 };
-export const needsYou = (n: number) => (n === 0 ? 'Nada precisa de você hoje' : n === 1 ? '1 precisa de você hoje' : `${n} precisam de você hoje`);
+// Cases that need her AND are due today: worded as a deadline, so it never reads as a second count of the
+// "Precisa de você" scope (which also holds tomorrow's).
+export const needsYou = (n: number) => (n === 0 ? 'Nada vence hoje' : n === 1 ? '1 vence hoje' : `${n} vencem hoje`);
 
 export function ViewSwitch({ view }: { view: Perspective }) {
   const navigate = useNavigate();

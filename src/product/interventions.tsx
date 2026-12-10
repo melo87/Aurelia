@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import {
   Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, MessageCircle, Undo2, X,
+  Split, Forward,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -157,11 +158,19 @@ export function Alternatives({ options, value, onChange, disabled, label, labell
 }
 
 // The question the alternatives answer, and in one line who decides. Same heading wherever there is a decision.
-export function Decision({ id, title, description, children }: { id: string; title: string; description?: ReactNode; children: ReactNode }) {
+// The decision block. Its kind is a system property, not per-case copy: Opções when she chooses among alternatives
+// for the guest (Split), Encaminhamento when she decides who takes the case next (Forward). Icon in muted grey, the
+// same size as Aurelia's mark on the Pedido: what Aurelia understood, then what you decide.
+export const DECISION_KINDS = {
+  options: { title: 'Opções', Icon: Split },
+  routing: { title: 'Encaminhamento', Icon: Forward },
+} as const;
+export function Decision({ id, kind, description, children }: { id: string; kind: keyof typeof DECISION_KINDS; description?: ReactNode; children: ReactNode }) {
+  const { title, Icon } = DECISION_KINDS[kind];
   return (
-    <section className="grid gap-3" aria-labelledby={id}>
+    <section className="grid gap-3" aria-labelledby={id} data-decision-kind={kind}>
       <div className="grid gap-0.5">
-        <h3 id={id} className="text-base font-semibold">{title}</h3>
+        <h3 id={id} className="flex items-center gap-2 text-base font-semibold"><Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{title}</h3>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {children}
@@ -208,25 +217,31 @@ export function SendWindow({ left, to, onCancel }: { left: number; to: string; o
   );
 }
 
+/* ─── What goes inside the Pedido, under Aurelia's summary (open step only) ─── */
+// The evidence that used to sit in "Problema identificado", without repeating the summary: for the Nakamura, where the
+// protocol stands and where the facts come from; for the Okafor, the conflict drawn once, labels on the marks.
+export function NakamuraPedidoEvidence() {
+  return <p className="text-xs text-muted-foreground">Protocolo pedido às 08:40 e cobrado às 09:05 · cardápio do dia simulado</p>;
+}
 /* ─── Nakamura: safety, investigated and escalated, never confirmed unsafely ─── */
 export function NakamuraIntervention() {
   const { s, progress } = useSession();
   const step = (s.cases.nakamura?.step ?? 'open') as NakamuraStep;
   return (
     <div className="grid gap-5">
-      <Block label="Problema identificado">
+      {step !== 'open' && <Block label="Problema identificado">
         <ul className="grid gap-2">
           <Evidence kind="fact" meta="Formulário de pré-chegada">Alergia grave a castanhas · Aiko, 9 anos</Evidence>
           <Evidence kind="fact" meta={<>Cardápio do dia · <span className="italic">dado simulado</span></>}>3 dos 7 tempos levam castanhas ou traços</Evidence>
           <Evidence kind={step === 'replied' || step === 'confirmed' ? 'satisfied' : 'external'}
-            meta={step === 'open' ? 'Pedido às 08:40, cobrado às 09:05 · pendente' : step === 'escalated' ? 'Encaminhado ao chef · pendente' : `Recebido por escrito, ${CHEF}`}>
+            meta={step === 'escalated' ? 'Encaminhado ao chef · pendente' : `Recebido por escrito, ${CHEF}`}>
             Protocolo de alérgenos da cozinha
           </Evidence>
         </ul>
-      </Block>
+      </Block>}
 
       {step === 'open' && (
-        <Decision id="nakamura-action" title="Encaminhamento">
+        <Decision id="nakamura-action" kind="routing">
           <Alternatives labelledBy="nakamura-action" options={[{
             v: 'chef', title: 'Encaminhar ao chef de cozinha', suggested: true,
             conditions: [{ kind: 'internal', text: 'Interno: não vai ao hóspede' }],
@@ -332,12 +347,12 @@ export function OkaforIntervention() {
 
   return (
     <div className="grid gap-5">
-      <Block label="Problema identificado" aside={closed && chosen ? 'Quarto 214, hoje · confirmado' : 'Quarto 214, hoje · como pedido'}>
+      {step !== 'open' && <Block label="Problema identificado" aside={closed && chosen ? 'Quarto 214, hoje · confirmado' : 'Quarto 214, hoje · como pedido'}>
         <TimeConflict resource="Quarto 214" holder={closed ? 'Okafor' : 'Okafor, pedido'} until={closed && chosen ? chosen.checkout : 15} prep={1.5} prepLabel="Preparo, 90 min"
           next="Chiara Bianchi" nextAt={14.5} nextMoved={reception ? 'no 315 · confirmado pela recepção' : undefined} />
-      </Block>
+      </Block>}
 
-      <Decision id="okafor-choice" title="Opções" description={locked ? undefined : 'Você escolhe a proposta; o aceite é dos Okafor.'}>
+      <Decision id="okafor-choice" kind="options">
         {locked && chosen
           ? <DecisionRecord title={`Resposta escolhida · ${chosen.title}`} value={chosen.value}
               detail={step === 'done' ? 'Aceita pelos Okafor' : step === 'reception' ? 'Recepção acionada · nada prometido aos Okafor' : step === 'sent' ? 'Proposta enviada aos Okafor · não confirmada' : 'Proposta aos Okafor · não confirmada'} />
@@ -445,7 +460,7 @@ export function HartleyBrief() {
   const done = [s.note && 'Aniversário usado no caso', s.lead !== 'B' && 'Compartilhado primeiro', s.note && s.tone === 'surprise' && 'Aniversário como surpresa', edited > 0 && (edited === 1 ? '1 parágrafo editado' : `${edited} parágrafos editados`)].filter(Boolean) as string[];
   return (
     <div className="grid gap-5">
-      <Decision id="hartley-presented" title="Opções">
+      <Decision id="hartley-presented" kind="options">
         <HartleyRecord />
       </Decision>
       {(done.length > 0 || pendingNote) && (
