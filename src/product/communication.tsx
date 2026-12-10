@@ -25,7 +25,7 @@ const name = (who: string) => (who === 'sofia' ? 'Você' : who === 'aurelia' ? '
 // it keeps sender, time and a one-line preview; opening it shows the full original, never a mutable copy.
 // The phrases Aurelia used from a guest's message, highlighted in the message itself (the request is read here, in
 // the conversation, and nowhere else in the case).
-function Marked({ text, marks }: { text: string; marks: string[] }) {
+export function Marked({ text, marks }: { text: string; marks: string[] }) {
   const re = new RegExp(`(${marks.map((x) => x.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
   return <>{text.split(re).map((part, i) => marks.includes(part)
     ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]" title="Usado pela Aurelia">{part}</mark>

@@ -12,8 +12,9 @@ import { CLOCK, hartleyBody, simNow, useSession, type Progress, type Session } f
 // Aurelia's reading of a case, in the parts a decision needs: what is going on, what she recommends, what she does
 // next, and when a person has to step in. Only the parts that apply are filled; one sentence is often enough.
 // analysis: what Aurelia says under "Aurelia sugere", when the case words it on its own (one or two sentences).
+// For Hartley it is the demand at a glance; the way out lives on the alternatives ("Sugerida"). marks: core phrases highlighted.
 // recommendation belongs to the current step only: a step without one has none (never an earlier step's).
-export interface Brief { situation: string; recommendation?: string; analysis?: string; next?: string; human?: string }
+export interface Brief { situation: string; recommendation?: string; analysis?: string; marks?: string[]; next?: string; human?: string }
 
 export interface LiveCase extends CaseRecord {
   state: CaseState;
@@ -69,7 +70,8 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
       brief: {
         situation: 'O privativo pedido esgotou; cada alternativa atende só parte do pedido.',
         recommendation: s.note ? 'Apresentar as duas alternativas, abrindo pelo Privativo: o aniversário reforça a privacidade.' : 'Apresentar as duas alternativas, abrindo pelo Privativo, que preserva a privacidade.',
-        analysis: s.note ? 'O privativo pedido esgotou. Sugiro apresentar as duas alternativas, abrindo pelo Privativo: o aniversário reforça a privacidade.' : 'O privativo pedido esgotou. Sugiro apresentar as duas alternativas, abrindo pelo Privativo, que preserva a privacidade.',
+        analysis: 'Os Hartley querem um barco privativo ao pôr do sol no domingo, até €1.000, como uma experiência íntima. O privativo está esgotado: nenhuma opção atende tudo.',
+        marks: ['barco privativo', 'até €1.000', 'experiência íntima', 'esgotado'],
         human: 'Você define a abordagem e envia. Os Hartley escolhem; o Privativo exige autorização por escrito.',
       } };
   }

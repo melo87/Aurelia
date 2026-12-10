@@ -96,7 +96,7 @@ export function Block({ label, children, aside }: { label: string; children: Rea
 // and complementary information. Default border discreet; the one chosen by her, in the institutional green.
 export type Condition = { text: string; kind: 'authorization' | 'confirmation' | 'hold' | 'internal' };
 export interface Alternative {
-  v: string; title: string; label?: string; value?: string; suggested?: boolean;
+  v: string; title: string; label?: string; value?: string; suggested?: boolean; why?: string;
   pros?: string[]; cons?: string[]; conditions?: Condition[]; extra?: ReactNode;
 }
 const CONDITION_ICON = { authorization: Lock, confirmation: MessageCircle, hold: Hourglass, internal: Building2 } as const;
@@ -109,7 +109,7 @@ function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
       <FieldContent className="gap-2">
         <FieldTitle className="w-full items-center text-sm leading-5 font-semibold">
           {o.title}
-          {o.suggested && <span className="flex items-center gap-1 text-xs font-normal text-ai"><AureliaMark className="size-3.5" aria-hidden />Sugerida<span className="sr-only"> pela Aurelia</span></span>}
+          {o.suggested && <span className="flex items-center gap-1 text-xs font-normal text-ai"><AureliaMark className="size-3.5" aria-hidden /><span>Sugerida<span className="sr-only"> pela Aurelia</span>{o.why && <>: {o.why}</>}</span></span>}
           {o.value && <span className="tabular-nums ml-auto shrink-0 text-base leading-5 font-semibold">{o.value}</span>}
         </FieldTitle>
         {lines && (
@@ -419,7 +419,7 @@ const longDay = (iso: string) => { const d = new Date(iso); return `${d.toLocale
 export function hartleyOptions(): Alternative[] {
   const [optA, optB] = boatOptions;
   return [
-    { v: 'B', title: 'Privativo', label: 'Privativo primeiro', value: eur(optB.priceEur), suggested: true,
+    { v: 'B', title: 'Privativo', label: 'Privativo primeiro', value: eur(optB.priceEur), suggested: true, why: 'preserva a privacidade',
       pros: ['Exclusivo para o casal'], cons: [`${eur(optB.priceEur - budgetCapEur)} acima da preferência de preço`],
       conditions: [{ kind: 'authorization', text: 'Autorização por escrito necessária' }, { kind: 'hold', text: `Pré-reserva gratuita e não vinculante até ${longDay(optB.holdUntil!)}` }] },
     { v: 'A', title: 'Compartilhado', label: 'Compartilhado primeiro', value: eur(optA.priceEur),

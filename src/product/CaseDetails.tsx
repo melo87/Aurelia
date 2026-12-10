@@ -22,7 +22,7 @@ import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, rel
 import { useCases, type LiveCase } from './model';
 import { STATE_ICON, StatusLabel, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, OkaforComms, OkaforIntervention, Outcome } from './interventions';
-import { CommunicationView } from './communication';
+import { CommunicationView, Marked } from './communication';
 import { HartleyIntervention, Underlined } from './Case';
 import { HartleyReview } from './Message';
 import { HartleyFollowUp } from './FollowUp';
@@ -209,10 +209,12 @@ export function Origin({ c }: { c: LiveCase }) {
 export function Analysis({ c }: { c: LiveCase }) {
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
+  // A case that words the demand (marks) reads as what Aurelia understood; the way out stays on the alternatives.
+  const label = c.brief.marks ? 'Aurelia entendeu' : 'Aurelia sugere';
   return (
-    <section className="grid gap-1.5" aria-label="Aurelia sugere">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><AureliaMark className="size-4" aria-hidden />Aurelia sugere</p>
-      <p className="text-sm leading-relaxed">{text}</p>
+    <section className="grid gap-1.5" aria-label={label}>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ai"><AureliaMark className="size-4" aria-hidden />{label}</p>
+      <p className="text-sm leading-relaxed">{c.brief.analysis && c.brief.marks ? <Marked text={c.brief.analysis} marks={c.brief.marks} /> : text}</p>
     </section>
   );
 }
