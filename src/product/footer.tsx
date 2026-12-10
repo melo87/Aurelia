@@ -24,8 +24,8 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
     // so the action ends where the editor ends.
     <footer className={cn('relative shrink-0 bg-background', f.progress === undefined && 'border-t')} aria-label="Ação do caso">
       {f.progress !== undefined && (
-        <div className="absolute inset-x-0 top-0 h-0.5 bg-warning/20" role="progressbar" aria-label="Tempo até o envio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(f.progress)}>
-          <div className="h-full bg-warning transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${f.progress}%` }} />
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-primary/15" role="progressbar" aria-label="Tempo até o envio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(f.progress)}>
+          <div className="h-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${f.progress}%` }} />
         </div>
       )}
       <div className={cn('flex items-center justify-between gap-3 py-3.25', expanded ? 'mx-auto w-full max-w-[1020px] px-8.5' : 'px-6')}>
@@ -50,7 +50,7 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   const { pending } = useNote();
   const draft = useHartleyDraft();
   const st = s.send.status;
-  if (st === 'queued') return { label: sendLeft !== null ? `Aguardando envio · sai em ${sendLeft} s` : 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', tone: 'warning', progress: windowDone(sendLeft),
+  if (st === 'queued') return { label: sendLeft !== null ? `Aguardando envio · sai em ${sendLeft} s` : 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', progress: windowDone(sendLeft),
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelSend(); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> } as Foot;
   // Waiting: the header and Contexto say on whom; the footer keeps only the control.
   // Sent: no take-over (10/12, Léo). The footer leads to what the Aurelia has been doing since.
@@ -113,7 +113,7 @@ function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => v
   if (step === 'ready') return tab === 'comunicacao'
     ? { label: 'Revisão humana', value: 'A meia diária só é cobrada com o aceite dos Okafor', action: sendBtn }
     : { label: 'Para', value: GUESTS, action: review };
-  if (step === 'queued') return { label: left !== null ? `Aguardando envio · sai em ${left} s` : 'Aguardando envio', value: 'Ainda pode ser cancelada', tone: 'warning', progress: windowDone(left),
+  if (step === 'queued') return { label: left !== null ? `Aguardando envio · sai em ${left} s` : 'Aguardando envio', value: 'Ainda pode ser cancelada', progress: windowDone(left),
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail <= 1) cancelCase('okafor'); }}><Undo2 />Cancelar envio</Button> };
   return null; // waiting on the Okafor or closed: nothing to do here, the header and Contexto say it
 }
