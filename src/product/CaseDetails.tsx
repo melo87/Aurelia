@@ -504,7 +504,6 @@ export function CasePanel() {
             <div ref={head} tabIndex={-1} className="outline-none"><CaseTitle c={c} /></div>
             <KeyFacts c={c} />
           </div>
-          <Origin c={c} />
           <CaseNotice c={c} />
           <DetailTabs c={c} tab={t} onTab={setTab} expanded={expanded} />
         </div>

@@ -2,13 +2,13 @@
 // A case's messages are grouped into conversations, one per counterpart: the guest first, then suppliers and staff.
 // Each conversation ends in exactly one state: a composer (replying is available and authorised), waiting for a
 // reply, an approach still to define, or nothing recorded. Only the concierge sends to guests.
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ArrowRight, ChevronDown, FlaskConical, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { guestById } from '../data/scenario';
-import type { Channel, Message } from '../data/cases';
+import { guestById, relied } from '../data/scenario';
+import { requestOf, type Channel, type Message } from '../data/cases';
 import { AureliaAvatar, Who } from './shared';
 import type { LiveCase } from './model';
 
@@ -23,6 +23,15 @@ const name = (who: string) => (who === 'sofia' ? 'Você' : who === 'aurelia' ? '
 /* ─── One message: who, to whom, when, by which channel, and in what state ─── */
 // Read-only: a recorded message never looks like an editor (no field box). Collapsed (while a reply is being reviewed),
 // it keeps sender, time and a one-line preview; opening it shows the full original, never a mutable copy.
+// The phrases Aurelia used from a guest's message, highlighted in the message itself (the request is read here, in
+// the conversation, and nowhere else in the case).
+function Marked({ text, marks }: { text: string; marks: string[] }) {
+  const re = new RegExp(`(${marks.map((x) => x.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
+  return <>{text.split(re).map((part, i) => marks.includes(part)
+    ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]" title="Usado pela Aurelia">{part}</mark>
+    : <Fragment key={i}>{part}</Fragment>)}</>;
+}
+
 export function MessageItem({ m, collapsed }: { m: Message; collapsed?: boolean }) {
   const out = m.direction === 'out';
   const head = (
@@ -37,7 +46,7 @@ export function MessageItem({ m, collapsed }: { m: Message; collapsed?: boolean 
   const body = (
     <div lang={m.lang} className={cn('text-sm leading-[22px] whitespace-pre-line', !out && 'rounded-md bg-muted px-3 py-2')} data-message-body>
       {m.subject && <p className={cn('font-semibold', m.text && 'mb-1.5')}>{m.subject}</p>}
-      {m.text}
+      {m.marks ? <Marked text={m.text} marks={m.marks} /> : m.text}
     </div>
   );
   if (collapsed) return (
@@ -118,9 +127,11 @@ export function CommunicationView({ c, composer, guestEnd, goIntervention, colla
 }) {
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
-  const isGuest = (who: string) => who === c.request?.from || who.includes(surname);
+  // The original request opens the guest's conversation, also when it came in for several services at once.
+  const req = requestOf(c);
+  const isGuest = (who: string) => who === req?.from || who.includes(surname);
   const all: Message[] = [
-    ...(c.request && c.request.channel !== 'formulário' ? [{ at: c.request.at, channel: c.request.channel, from: c.request.from, to: 'o hotel', direction: 'in' as const, text: c.request.text, lang: c.request.lang }] : []),
+    ...(req ? [{ at: req.at, channel: req.channel, from: req.from, to: 'o hotel', direction: 'in' as const, text: req.text, lang: req.lang, marks: c.id === 'hartley' ? relied : undefined }] : []),
     ...c.messages,
   ];
   const guestMsgs = all.filter((m) => isGuest(counterpart(m)));
