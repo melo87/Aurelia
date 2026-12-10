@@ -221,7 +221,7 @@ export function Analysis({ c }: { c: LiveCase }) {
         <AccordionContent className="grid gap-3 pb-3">
           <div className="grid gap-1">
             <span className="text-xs text-muted-foreground">Resumo da Aurelia</span>
-            <p className="text-sm leading-relaxed"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
+            <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
           </div>
           {c.workspace === 'hartley' && <Note inline />}
         </AccordionContent>
