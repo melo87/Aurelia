@@ -415,15 +415,15 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
 }
 
 /* ─── Hartley's two boats, in the shared grammar: one list for the choice, the review and the reading after sending ─── */
-const longDay = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString('pt-BR', { weekday: 'long' })}, às ${d.getHours()}h`; };
+const shortDay = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')} ${d.getHours()}h`; };
 export function hartleyOptions(): Alternative[] {
   const [optA, optB] = boatOptions;
   return [
     { v: 'B', title: 'Privativo', label: 'Privativo primeiro', value: eur(optB.priceEur), suggested: true, why: 'preserva a privacidade',
-      pros: ['Exclusivo para o casal'], cons: [`${eur(optB.priceEur - budgetCapEur)} acima da preferência de preço`],
-      conditions: [{ kind: 'authorization', text: 'Autorização por escrito necessária' }, { kind: 'hold', text: `Pré-reserva gratuita e não vinculante até ${longDay(optB.holdUntil!)}` }] },
+      pros: ['Exclusivo para o casal'], cons: [`${eur(optB.priceEur - budgetCapEur)} acima do teto`],
+      conditions: [{ kind: 'authorization', text: 'Autorização por escrito necessária' }, { kind: 'hold', text: `Pré-reserva grátis até ${shortDay(optB.holdUntil!)}` }] },
     { v: 'A', title: 'Compartilhado', label: 'Compartilhado primeiro', value: eur(optA.priceEur),
-      pros: ['Dentro da preferência de preço'], cons: ['Não é privativo'],
+      pros: ['Dentro do teto'], cons: ['Não é privativo'],
       conditions: [{ kind: 'confirmation', text: 'Requer confirmação do hóspede' }] },
   ];
 }
