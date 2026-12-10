@@ -273,21 +273,21 @@ const P = (id: string, ...parts: DraftPart[]): DraftParagraph => ({ id, parts })
 export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; lead: Lead }): DraftParagraph[] {
   const mention = note && tone === 'mention';
   const welcome = mention
-    ? P('welcome', { text: 'We look forward to welcoming you back on Friday' },
+    ? P('welcome', { text: 'We look forward to welcoming you on Friday' },
         { text: ', and wish you a very happy tenth anniversary on Sunday.', added: true })
-    : P('welcome', { text: 'We look forward to welcoming you back on Friday.' });
+    : P('welcome', { text: 'We look forward to welcoming you on Friday.' });
   const optB = P('optB',
     { text: 'A private sunset cruise' },
     ...(mention ? [{ text: ' on your anniversary evening', added: true }] : []),
-    { text: ', just the two of you, at €1,400. As this is above the €1,000 you mentioned, we would book it only with your written approval. We are holding it for you, free of charge, until Thursday at 18:00.' });
-  const optA = P('optA', { text: 'A shared sunset cruise at €700, within the €1,000 you mentioned, with up to ten other guests on board. If you prefer this one, a short reply is all we need to confirm it.' });
+    { text: ', just the two of you, at €1,400. It is above your €1,000 budget, so we need your written approval; we are holding it free until Thursday, 18:00.' });
+  const optA = P('optA', { text: 'A shared sunset cruise at €700, within budget, with up to ten other guests. A short reply confirms it.' });
   return [
     P('greeting', { text: 'Dear Mr and Mrs Hartley,' }),
     welcome,
-    P('status', { text: 'Your airport transfer and Saturday dinner are arranged, and we will be in touch about your spa treatment.' }),
-    P('intro', { text: 'The private sunset cruise you asked about is not available on Sunday. We would be glad to offer one of these instead:' }),
+    // 10/12 (Léo): shorter. The transfer, dinner and spa already have their own cases; the message is only the choice.
+    P('intro', { text: 'The private cruise is fully booked on Sunday, so we have two alternatives:' }),
     ...(lead === 'B' ? [optB, optA] : [optA, optB]),
-    P('close', { text: 'Please let us know which you would prefer.' }),
+    P('close', { text: 'Which would you prefer?' }),
     P('signature', { text: 'Warm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' }),
   ];
 }

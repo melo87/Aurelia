@@ -166,7 +166,7 @@ export default function Sistema() {
               <span className="flex items-center gap-2 text-sm"><GuestAvatar name="James Hartley" size="md" />Hóspede</span>
             </Spec>
             <Spec label="Texto que veio da nota da Sofia, no rascunho da Aurelia">
-              <p className="text-sm">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-highlight px-0.5 underline decoration-ai-accent underline-offset-[3px]">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
+              <p className="text-sm">We look forward to welcoming you on Friday<mark className="rounded-sm bg-ai-highlight px-0.5 underline decoration-ai-accent underline-offset-[3px]">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
             </Spec>
           </Block>
 
