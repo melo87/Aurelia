@@ -516,23 +516,29 @@ export function CasePanel() {
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (c?.id) head.current?.focus({ preventScroll: true }); }, [c?.id]);
   if (!c || !t) return null;
+  // Expand and close belong to the surface, not to the reading column: in the drawer they sit at its top right, beside
+  // the status; expanded, they stay in the surface's corner (Léo, 11/12), where the hand already finds them.
+  const controls = (
+    <span className={cn('flex shrink-0 items-center', expanded ? 'absolute top-5 right-4 z-20' : '-mr-2')}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => setExpanded(!expanded)} aria-label={expanded ? 'Recolher' : 'Expandir'}>{expanded ? <Minimize2 /> : <Maximize2 />}</Button>
+        </TooltipTrigger>
+        <TooltipContent>{expanded ? 'Recolher ao lado da lista' : 'Expandir na área de trabalho'}</TooltipContent>
+      </Tooltip>
+      <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
+    </span>
+  );
   return (
     <section aria-label="Detalhes do caso" data-case-panel={expanded ? 'expanded' : 'drawer'}
-      className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : cn('w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in fade-in-0 motion-reduce:animate-none', entrySlide ? 'slide-in-from-right-[35%] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]' : 'slide-in-from-right-4 duration-200'))}>
+      className={cn('relative flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : cn('w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in fade-in-0 motion-reduce:animate-none', entrySlide ? 'slide-in-from-right-[35%] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]' : 'slide-in-from-right-4 duration-200'))}>
+      {expanded && controls}
       <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
         <div className={cn('grid gap-4', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-5')}>
           {/* Status sits close to the title it qualifies (Léo, 10/12): the 32 px controls no longer push the title down. */}
           <div className="-mb-2.5 flex items-center justify-between gap-3">
             <CaseKind c={c} />
-            <span className="-mr-2 flex shrink-0 items-center">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => setExpanded(!expanded)} aria-label={expanded ? 'Recolher' : 'Expandir'}>{expanded ? <Minimize2 /> : <Maximize2 />}</Button>
-                </TooltipTrigger>
-                <TooltipContent>{expanded ? 'Recolher ao lado da lista' : 'Expandir na área de trabalho'}</TooltipContent>
-              </Tooltip>
-              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
-            </span>
+            {!expanded && controls}
           </div>
           <div className="grid gap-4">
             <div ref={head} tabIndex={-1} className="outline-none"><CaseTitle c={c} /></div>
