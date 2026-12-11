@@ -459,7 +459,7 @@ export function HartleyBrief() {
       {/* The answer also arrives on its own while she works on another case (product/notices.tsx); here, on demand. */}
       {st === 'sent' && !reply && (
         <Simulate onClick={() => update({ hartleyReply: 'chose', clock: 4 })}
-          note="Dado simulado: nesta demonstração a resposta também chega sozinha se você abrir outro caso.">Simular resposta dos Hartley</Simulate>
+          note="Dado simulado: nesta demonstração a resposta chega sozinha uns segundos depois do envio.">Simular resposta dos Hartley</Simulate>
       )}
     </div>
   );

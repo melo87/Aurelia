@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
 
 export const SEND_WINDOW_S = 10;
+// The Hartleys answer a few seconds after the message leaves (Léo, 11/12): whoever evaluates feels a live product.
+export const REPLY_AFTER_MS = 3000;
 export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
 
 // A Sofia edit. base = Aurelia's text when she edited it. fromMention = she edited a version that mentioned
@@ -34,6 +36,7 @@ export interface Session {
   // The Hartleys' answer, simulated (11/12): it arrives while Sofia works on another case. 'chose' = they chose the
   // Privativo and authorised it in writing; 'confirmed' = she confirmed and the Aurelia booked it.
   hartleyReply?: 'chose' | 'confirmed';
+  replyAt?: number;       // when the Hartleys' answer arrives: set only when the message leaves in this session
   unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
 }
 
@@ -181,7 +184,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setNow(t);
       setS((p) => {
         let n = p;
-        if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent', body: n.send.body }, clock: 3 };
+        if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent', body: n.send.body }, clock: 3, replyAt: t + REPLY_AFTER_MS };
         for (const [id, c] of Object.entries(n.cases)) {
           if (c.step === 'queued' && c.until && t >= c.until) {
             n = { ...n, cases: { ...n.cases, [id]: { ...c, step: c.next ?? 'sent', until: undefined, resume: undefined, next: undefined,
