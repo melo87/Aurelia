@@ -20,9 +20,9 @@ import { requestOf, type Prop as PropData, type PropGroup } from '../data/cases'
 import { useNow, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
-import { STATE_ICON, StatusLabel, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
+import { STATE_ICON, SafetyBadge, StateBadge, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforIntervention, Outcome } from './interventions';
-import { CommunicationView, Marked } from './communication';
+import { CommunicationView, Marked, revealMessage } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
 import { CaseFooter } from './footer';
@@ -37,17 +37,14 @@ export function CaseKind({ c }: { c: LiveCase }) {
   const risk = c.safety && c.state !== 'done';
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm" aria-label="Status e tipo do caso">
-      <StatusLabel c={c} />
+      {/* Filled (soft) badge in the header only, where the state is the case's headline (Léo, 11/12); lists keep icon + word. */}
+      <StateBadge c={c} />
       {/* The kind alone ("Serviço indisponível") read as the state of the case; only safety stays in the header. */}
-      {risk && <><span aria-hidden className="text-muted-foreground">·</span><SafetyMark /></>}
+      {risk && <span data-safety className="contents"><SafetyBadge /></span>}
     </span>
   );
 }
 
-// The kind says it is a safety case; the specific risk and what is blocked live in the persistent notice (CaseNotice).
-function SafetyMark() {
-  return <span className="flex items-center gap-1 font-medium text-destructive" data-safety><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>;
-}
 
 /* ─── (2) Title and the stay ────────────────────────────────────────────────── */
 export function CaseTitle({ c, as: H = 'h2', className, title }: { c: LiveCase; as?: 'h1' | 'h2'; className?: string; title?: string }) {
@@ -279,7 +276,7 @@ export function Situation({ c }: { c: LiveCase }) {
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
   return (<>
-    <Block label={done ? 'Resultado' : 'Situação atual'}>
+    <Block label="Situação">{/* One name in every state, apart from the Status of the lists (Léo, 11/12); the card says whether it is open or done. */}
       {/* A card, set apart from the guest's file below it (Léo, 10/12): the case's state, not a record about the guest. */}
       <p className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm" data-follow-up>
         <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-primary')} aria-hidden />
@@ -358,22 +355,41 @@ export function ContextSection({ c }: { c: LiveCase }) {
 // outside parties are told apart by avatar and by role; simulated replies are marked. Done segments of the rail are
 // solid; the stretch still ahead is dashed.
 const RAIL = 'relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-5 [&:not(:last-child)]:before:-bottom-3 [&:not(:last-child)]:before:left-[9.5px] [&:not(:last-child)]:before:w-px';
-export function ActivitySection({ c }: { c: LiveCase }) {
+// What happened since she last looked comes in one entry at a time, so the timeline reads as updating (Léo, 11/12).
+// "Last looked" starts when the case is opened; entries that already existed then appear as they are.
+const seenLog = new Map<string, number>();
+export const markCaseOpened = (c: LiveCase) => { if (!seenLog.has(c.id)) seenLog.set(c.id, c.log.length); };
+const STAGGER_MS = 220;
+export function ActivitySection({ c, onTab }: { c: LiveCase; onTab?: (t: DetailTab) => void }) {
+  const fresh = useRef(new Map<number, number>());
+  const seen = seenLog.get(c.id) ?? c.log.length;
+  for (let i = seen; i < c.log.length; i++) if (!fresh.current.has(i)) fresh.current.set(i, (fresh.current.size % 8) * STAGGER_MS + 150);
+  useEffect(() => { seenLog.set(c.id, c.log.length); }, [c.id, c.log.length]);
+  // Any entry that is a message (same time and sender as one in Comunicação) links to it, in every case (11/12).
+  const req = requestOf(c);
+  const msgKeys = new Set([...(req ? [`${req.at}|${req.from}`] : []), ...c.messages.map((m) => `${m.at}|${m.from}`)]);
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
   const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
   const ahead = c.ahead ?? [];
   if (!c.log.length) return <EmptyState kind="none" title="Nenhuma atividade registrada" />;
   const past = [...c.log].reverse();
+  // One link per message: the oldest entry with its time and sender (two entries can share a clock minute).
+  const linked = new Set<number>(); const used = new Set<string>();
+  past.forEach((a, i) => { const k = `${a.at}|${a.who}`; if ((a.msg || msgKeys.has(k)) && !used.has(k)) { used.add(k); linked.add(i); } });
   return (
     <ol className="grid gap-3" aria-label="Atividade do caso">
       {past.map((a, i) => (
-        <li key={i} className={cn(RAIL, i === past.length - 1 && ahead.length ? '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border' : '[&:not(:last-child)]:before:bg-border')}>
+        <li key={i} data-fresh={fresh.current.has(i) || undefined} style={fresh.current.has(i) ? { animationDelay: `${fresh.current.get(i)}ms`, animationFillMode: 'both' } : undefined}
+          className={cn(RAIL, fresh.current.has(i) && 'animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none', i === past.length - 1 && ahead.length ? '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border' : '[&:not(:last-child)]:before:bg-border')}>
           <span className="flex size-5 items-center justify-center self-start"><Who who={a.who} size="sm" /></span>
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
-              {a.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}</span>
-            <span>{a.text}</span>
+</span>
+            {linked.has(i) && onTab
+              ? <button type="button" data-to-message className="w-fit text-left underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  onClick={() => { onTab('comunicacao'); revealMessage(`${a.at}|${a.who}`); }} title="Ver a mensagem na Comunicação">{a.text}</button>
+              : <span>{a.text}</span>}
             {a.result && <span className="text-xs text-muted-foreground">→ {a.result}</span>}
           </span>
           <span className="tabular-nums text-xs leading-5 text-muted-foreground">{a.at}</span>
@@ -428,8 +444,28 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
 /* ─── Comunicação ─────────────────────────────────────────────────────────── */
 export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTab: (t: DetailTab) => void; expanded: boolean }) {
   const { s } = useSession();
+  // Once the message has left, Comunicação moves on to the conversation, with the message just sent in view.
+  const sendSt = s.send.status;
+  const prevSend = useRef(sendSt);
+  // The confirmation (11/12): drafted, it comes into view. Once it has left the case closes, and closing goes to the top (Notices).
+  const conf = s.hartleyReply;
+  const prevConf = useRef(conf);
+  useEffect(() => {
+    const smooth = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const toLast = () => [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-message-body]')].at(-1)?.scrollIntoView({ block: 'start', behavior: smooth });
+    if (prevSend.current === 'queued' && sendSt === 'sent') requestAnimationFrame(toLast);
+    if (prevConf.current === 'chose' && conf === 'booked') requestAnimationFrame(() => document.getElementById('hartley-confirmation')?.scrollIntoView({ block: 'start', behavior: smooth }));
+    prevSend.current = sendSt;
+    prevConf.current = conf;
+  }, [sendSt, conf]);
+  // Arriving on Comunicação with the confirmation still to send (from Confirmar or Revisar confirmação): the draft in view.
+  useEffect(() => {
+    if (conf !== 'booked') return;
+    const t = window.setTimeout(() => document.getElementById('hartley-confirmation')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+    return () => window.clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (c.workspace === 'hartley') {
-    const review = s.send.status === 'draft';
+    const review = s.send.status === 'draft' || s.send.status === 'queued';
     return (
       <div className="grid gap-8">
         {review && <HartleyReview expanded={expanded} onTab={onTab} />}
@@ -454,6 +490,7 @@ const TABS: { v: DetailTab; label: string }[] = [
 export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ? 'intervencao' : 'contexto');
 
 function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
+  markCaseOpened(c);
   return (
     <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="gap-5">
       <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0">
@@ -465,7 +502,7 @@ function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; 
         ))}
       </TabsList>
       <TabsContent value="contexto"><ContextSection c={c} /></TabsContent>
-      <TabsContent value="atividades"><ActivitySection c={c} /></TabsContent>
+      <TabsContent value="atividades"><ActivitySection c={c} onTab={onTab} /></TabsContent>
       <TabsContent value="intervencao"><InterventionSection c={c} onTab={onTab} /></TabsContent>
       <TabsContent value="comunicacao"><CommunicationSection c={c} onTab={onTab} expanded={expanded} /></TabsContent>
     </Tabs>

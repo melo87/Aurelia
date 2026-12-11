@@ -17,6 +17,7 @@ import { CHEF, CHEF_REPLY, CHEF_REQUEST, OKAFOR_DRAFTS } from '../data/cases';
 import { SEND_WINDOW_S, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, eur } from './shared';
 import type { LiveCase, NakamuraStep, OkaforOption, OkaforStep } from './model';
+import { HARTLEY_CONFIRMATION } from './model';
 import type { DetailTab } from './caseui';
 import { CommunicationView, Composer, ConversationState } from './communication';
 import { AureliaMark } from '@/components/aurelia-mark';
@@ -233,7 +234,7 @@ export function NakamuraIntervention() {
       {step === 'escalated' && (
         <Block label="Próxima ação">
           <EmptyState kind="waiting" title="Aguardando o chef, por escrito">O caso fica com você por ser de segurança. Sem resposta até 15:00, volta para a sua fila com a opção de trocar a mesa.</EmptyState>
-          <Simulate onClick={() => progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true } })}
+          <Simulate onClick={() => progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true, msg: true } })}
             note="Dado simulado: nesta demonstração não há cozinha real. A resposta é inventada.">Simular resposta do chef</Simulate>
         </Block>
       )}
@@ -397,15 +398,17 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
   const waitingReception = option === 'move' && (step === 'open' || step === 'reception');
   let composer: ReactNode;
   if (!option) composer = <ConversationState kind="approach">Nenhuma resposta escolhida. <Button variant="link" className="h-auto p-0" onClick={() => onTab('intervencao')}>Ir para Intervenção</Button></ConversationState>;
-  else if (step === 'queued') composer = undefined; // the send window lives on the footer's edge (10/12)
+  // In the send window the reply stays in view, read-only, as it will leave; the countdown is on the footer (Léo, 11/12).
   else if (!sent) composer = (
-    <Composer to="Chidi & Ada Okafor" channel="app" state="draft" lang="en" footer={waitingReception
+    <Composer to="Chidi & Ada Okafor" channel="app" state="draft" lang="en" footer={step === 'queued'
+      ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground" data-sending><Hourglass className="size-3" aria-hidden />Na fila de envio · ainda pode ser cancelada no rodapé</span>
+      : waitingReception
       ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" aria-hidden />Envio bloqueado até a recepção confirmar o 315</span>
       : <span className="text-xs text-muted-foreground">{`Sai ${SEND_WINDOW_S} s depois de enviar, com opção de cancelar. Só você envia ao hóspede.${option === 'move' ? ' A meia diária só é cobrada com o aceite.' : ''}`}</span>}>
       {OKAFOR_DRAFTS[option]}
     </Composer>
   );
-  return <CommunicationView c={c} composer={composer} collapseHistory={!!option && !sent && step !== 'queued'} />;
+  return <CommunicationView c={c} composer={composer} collapseHistory={!!option && !sent} />;
 }
 
 /* ─── Hartley's two boats, in the shared grammar: one list for the choice, the review and the reading after sending ─── */
@@ -452,7 +455,8 @@ export function HartleyBrief() {
         </Block>
       )}
       {st !== 'draft' && <Block label="Resultado">{st === 'sent'
-        ? (reply === 'confirmed' ? <Outcome title="Privativo reservado · ter 09:31">A Aurelia revalidou a disponibilidade, reservou o barco para domingo, 19:00, e enviou a confirmação aos Hartley.</Outcome>
+        ? (reply === 'confirmed' ? <Outcome title="Privativo reservado · confirmação enviada · ter 09:33">A Aurelia revalidou a disponibilidade e reservou o barco para domingo, 19:00. Você enviou a confirmação aos Hartley.</Outcome>
+          : reply === 'booked' || reply === 'queued' ? <Outcome title="Privativo reservado · ter 09:31">{reply === 'queued' ? 'A confirmação aos Hartley está na fila de envio.' : 'A Aurelia reservou o barco para domingo, 19:00, e escreveu a confirmação aos Hartley. Falta você enviar.'}</Outcome>
           : reply === 'chose' ? <Alert><Mail /><AlertTitle>Os Hartley escolheram o Privativo · ter 09:31 · e-mail</AlertTitle><AlertDescription>Autorizaram os €1.400 por escrito. Falta a sua confirmação para a Aurelia reservar.</AlertDescription></Alert>
           : <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta.</Outcome>)
         : <p className="text-sm text-muted-foreground">A mensagem está na fila de envio.</p>}</Block>}
@@ -466,6 +470,18 @@ export function HartleyBrief() {
 }
 
 export function HartleyComms({ c, collapse }: { c: LiveCase; collapse?: boolean }) {
+  const { s } = useSession();
   // While queued, the send window lives on the footer's edge (10/12): no card here.
-  return <CommunicationView c={c} collapseHistory={collapse} />;
+  // The confirmation (11/12, Léo): the Aurelia's draft ends the conversation, under the Hartleys' answer, until it leaves.
+  const r = s.hartleyReply;
+  const composer = s.send.status === 'sent' && (r === 'booked' || r === 'queued') ? (
+    <div id="hartley-confirmation" className="scroll-mt-4">
+      <Composer to="James Hartley" channel="e-mail" state="draft" lang="en" footer={r === 'queued'
+        ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground" data-sending><Hourglass className="size-3" aria-hidden />Na fila de envio · ainda pode ser cancelada no rodapé</span>
+        : <span className="text-xs text-muted-foreground">{`Privativo já reservado. Sai ${SEND_WINDOW_S} s depois de enviar, com opção de cancelar. Só você envia ao hóspede.`}</span>}>
+        {HARTLEY_CONFIRMATION.text}
+      </Composer>
+    </div>
+  ) : undefined;
+  return <CommunicationView c={c} composer={composer} collapseHistory={collapse} />;
 }

@@ -43,12 +43,15 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
   );
 }
 
-// After closing the case, back to its top: the status (Concluído) is the result to see (Léo, 11/12).
-const toTop = () => requestAnimationFrame(() => document.querySelector('[data-case-panel] [data-case-scroll]')?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+// A case she just closed (any live case, 11/12): from where she closed it (Intervenção, Comunicação) the footer leads on
+// to Atividades, where the timeline shows what the closing set off. Contexto and Atividades have none. The notice and
+// the return to the top (the Concluído chip) come from Notices, one rule for every case.
+const closedFoot = (tab: DetailTab, onTab: (t: DetailTab) => void): Foot | null => (tab === 'atividades' || tab === 'contexto' ? null : {
+  action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot);
 const windowDone = (left: number | null) => (left === null ? 100 : ((SEND_WINDOW_S - left + 1) / SEND_WINDOW_S) * 100);
 
 function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
-  const { s, update, send, cancelSend, sendLeft } = useSession();
+  const { s, update, send, cancelSend, sendLeft, sendConfirm, cancelConfirm, confirmLeft } = useSession();
   const { pending } = useNote();
   const draft = useHartleyDraft();
   const st = s.send.status;
@@ -58,9 +61,20 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   // Sent: the message is the last thing read in Comunicação, so its footer leads on to Atividades, the next tab
   // (11/12, Léo). Elsewhere no footer: the header says on whom it waits.
   // The Hartleys answered (11/12): their written approval is in; the booking waits on her confirmation.
+  // Confirming books it and has the Aurelia draft the confirmation; Comunicação opens on it (11/12, Léo).
   if (st === 'sent' && s.hartleyReply === 'chose') return { label: 'Próxima ação', value: 'Confirmar o Privativo, €1.400',
-    action: <Button onClick={() => { update({ hartleyReply: 'confirmed' }); toTop(); }}><Check />Confirmar o Privativo</Button> } as Foot;
-  if (st === 'sent' && s.hartleyReply === 'confirmed') return null;
+    action: <Button onClick={() => { update({ hartleyReply: 'booked' }); onTab('comunicacao'); }}><Check />Confirmar o Privativo</Button> } as Foot;
+  // The confirmation is a message to the guest: only she sends it, with the same send window as the first one.
+  if (st === 'sent' && s.hartleyReply === 'booked') return tab === 'comunicacao'
+    ? { label: 'Para', value: 'James Hartley · E-mail',
+      action: <Button aria-describedby="case-footer-status" onClick={(e) => { if (e.detail > 1) return; sendConfirm(); }}><Send />Enviar confirmação</Button> } as Foot
+    : { label: 'Próxima ação', value: 'Enviar a confirmação aos Hartley',
+      action: <Button onClick={() => onTab('comunicacao')}>Revisar confirmação<ArrowRight /></Button> } as Foot;
+  if (st === 'sent' && s.hartleyReply === 'queued') return { label: confirmLeft !== null ? `Aguardando envio · sai em ${confirmLeft} s` : 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', progress: windowDone(confirmLeft),
+    action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelConfirm(); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> } as Foot;
+  // Closed (11/12, Léo): from where she confirmed (Intervenção, Comunicação) the footer leads on to Atividades, where the
+  // timeline shows what the confirmation set off. Contexto, where a closed case opens later, has no footer.
+  if (st === 'sent' && s.hartleyReply === 'confirmed') return closedFoot(tab, onTab);
   if (st === 'sent') return tab === 'comunicacao' ? {
     action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot : null;
   if (tab === 'comunicacao' && s.leadChosen) {
@@ -87,7 +101,7 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   } as Foot;
 }
 
-function NakamuraFoot(): Foot | null {
+function NakamuraFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
   const { s, progress } = useSession();
   const step = (s.cases.nakamura?.step ?? 'open') as NakamuraStep;
   if (step === 'open') return { label: 'Para', value: `${CHEF} · Interno`,
@@ -95,7 +109,7 @@ function NakamuraFoot(): Foot | null {
   if (step === 'escalated') return null; // informative only: the notice and Contexto say it
   if (step === 'replied') return { label: 'Próxima ação', value: 'A confirmação é sua',
     action: <Button onClick={() => progress('nakamura', { step: 'confirmed', event: { who: 'sofia', text: 'Confirmou a mesa com o protocolo do chef', result: 'Concluído' } })}><Check />Confirmar a mesa com o protocolo</Button> };
-  return null;
+  return closedFoot(tab, onTab);
 }
 
 const GUESTS = 'Chidi & Ada Okafor · App do hotel';
@@ -122,7 +136,8 @@ function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => v
     : { label: 'Para', value: GUESTS, action: review };
   if (step === 'queued') return { label: left !== null ? `Aguardando envio · sai em ${left} s` : 'Aguardando envio', value: 'Ainda pode ser cancelada', progress: windowDone(left),
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail <= 1) cancelCase('okafor'); }}><Undo2 />Cancelar envio</Button> };
-  return null; // waiting on the Okafor or closed: nothing to do here, the header and Contexto say it
+  if (step === 'done') return closedFoot(tab, onTab);
+  return null; // waiting on the Okafor: nothing to do here, the header and Contexto say it
 }
 
 // Passive and closed cases have no control: a footer would only repeat the header and Contexto.
@@ -131,12 +146,12 @@ function generic(_c: LiveCase): Foot | null {
 }
 
 function HartleyFooter(p: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = HartleyFoot(p); return f ? <Shell f={f} expanded={p.expanded} /> : null; }
-function NakamuraFooter({ expanded }: { expanded: boolean }) { const f = NakamuraFoot(); return f ? <Shell f={f} expanded={expanded} /> : null; }
+function NakamuraFooter(p: { tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = NakamuraFoot(p); const expanded = p.expanded; return f ? <Shell f={f} expanded={expanded} /> : null; }
 function OkaforFooter(p: { tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = OkaforFoot(p); return f ? <Shell f={f} expanded={p.expanded} /> : null; }
 
 export function CaseFooter({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
   if (c.workspace === 'hartley') return <HartleyFooter c={c} tab={tab} onTab={onTab} expanded={expanded} />;
-  if (c.workspace === 'nakamura') return <NakamuraFooter expanded={expanded} />;
+  if (c.workspace === 'nakamura') return <NakamuraFooter tab={tab} onTab={onTab} expanded={expanded} />;
   if (c.workspace === 'okafor') return <OkaforFooter tab={tab} onTab={onTab} expanded={expanded} />;
   const f = generic(c);
   return f ? <Shell f={f} expanded={expanded} /> : null;

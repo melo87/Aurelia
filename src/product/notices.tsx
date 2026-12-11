@@ -7,7 +7,7 @@
 // 3. Aviso urgente: only safety (or a deadline about to pass). It stays until she acts or dismisses it.
 // Toasts sit at the bottom left, over the list: never over the case she is working on or its footer action.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { CornerDownLeft, ShieldAlert, X } from 'lucide-react';
+import { CircleCheck, CornerDownLeft, ShieldAlert, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
@@ -22,30 +22,43 @@ import { useCaseSheet } from './caseui';
 export const ARRIVAL_MS = { nakamura: 8000 } as const;
 const NOTICE_MS = 8000;
 
-type Tone = 'notice' | 'urgent';
-export function Notice({ id, tone, title, children, onOpen, action = 'Abrir caso' }: { id: string | number; tone: Tone; title: string; children: ReactNode; onOpen: () => void; action?: string }) {
+type Tone = 'notice' | 'urgent' | 'done';
+export function Notice({ id, tone, title, children, onOpen, action = 'Abrir caso' }: { id: string | number; tone: Tone; title: string; children: ReactNode; onOpen?: () => void; action?: string }) {
   const urgent = tone === 'urgent';
-  const Icon = urgent ? ShieldAlert : CornerDownLeft;
+  const Icon = urgent ? ShieldAlert : tone === 'done' ? CircleCheck : CornerDownLeft;
+  // Notice and done read in the brand's dark green, apart from the light list (Léo, 11/12). The urgent one stays light
+  // with a red contour: the contrast between the two is itself the signal, and red on dark green would read poorly.
   return (
-    <div data-notice={tone} className={cn('flex w-[22rem] items-start gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg', urgent && 'border-destructive/50')}>
-      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : 'text-warning')} aria-hidden />
+    <div data-notice={tone} className={cn('flex w-[22rem] items-start gap-3 rounded-lg border p-4 shadow-lg',
+      urgent ? 'border-destructive/50 bg-popover text-popover-foreground' : 'border-primary bg-primary text-primary-foreground')}>
+      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : 'text-amber-400')} aria-hidden />
       <div className="grid min-w-0 flex-1 gap-1">
         {urgent && <span className="text-xs font-medium text-destructive">Segurança</span>}
         <p className="text-sm font-medium leading-5">{title}</p>
-        <p className="text-sm leading-5 text-muted-foreground">{children}</p>
-        <Button size="sm" variant={urgent ? 'default' : 'outline'} className="mt-2 w-fit" onClick={() => { toast.dismiss(id); onOpen(); }}>{action}</Button>
+        <p className={cn('text-sm leading-5', urgent ? 'text-muted-foreground' : 'text-primary-foreground/80')}>{children}</p>
+        {onOpen && <Button size="sm" variant={urgent ? 'default' : 'outline'} className={cn('mt-2 w-fit', !urgent && 'border-transparent bg-background text-foreground hover:bg-background/90')} onClick={() => { toast.dismiss(id); onOpen(); }}>{action}</Button>}
       </div>
-      <Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-7 text-muted-foreground" aria-label="Dispensar aviso" onClick={() => toast.dismiss(id)}><X /></Button>
+      <Button variant="ghost" size="icon" className={cn('-mt-1 -mr-1 size-7', urgent ? 'text-muted-foreground' : 'text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground')} aria-label="Dispensar aviso" onClick={() => toast.dismiss(id)}><X /></Button>
     </div>
   );
 }
 
-// "Ver resposta" lands on the answer itself: the newest message, at the end of the conversation.
+// "Ver resposta" lands on the answer itself: the newest message, at the end of the conversation. The scroll glides
+// down to it and the bubble keeps a shadow for a moment, so the eye finds what arrived (Léo, 11/12).
+const ARRIVED_MS = 2600;
 function showLatest() {
   window.setTimeout(() => {
-    const last = [...document.querySelectorAll('[data-case-panel] [data-message-body]')].at(-1);
-    last?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const last = [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-message-body]')].at(-1);
+    if (!last) return;
+    last.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    last.dataset.arrived = '';
+    window.setTimeout(() => { delete last.dataset.arrived; }, ARRIVED_MS);
   }, 120);
+}
+
+// Closing the case says so once, over the list; the footer then leads on to Atividades (Léo, 11/12).
+export function notifyDone(title: string, text: string) {
+  toast.custom((t) => <Notice id={t} tone="done" title={title}>{text}</Notice>, { id: 'notice-done', duration: NOTICE_MS });
 }
 
 const addUnread = (p: Session, id: string) => (p.unread.includes(id) ? p.unread : [...p.unread, id]);
@@ -80,7 +93,7 @@ export function Notices() {
       update((x) => ({ hartleyReply: 'chose', clock: Math.max(x.clock, 4), unread: here ? x.unread : addUnread(x, 'hartley') }));
       // Already reading the conversation: the answer comes into view with the notice (Léo, 11/12).
       if (here && tabRef.current === 'comunicacao') showLatest();
-      notify('hartley', 'notice', 'Os Hartley responderam', 'Escolheram o Privativo e autorizaram os €1.400 por escrito. A confirmação é sua.', here ? 'comunicacao' : undefined);
+      notify('hartley', 'notice', 'Os Hartley responderam', 'Escolheram o Privativo e autorizaram os €1.400 por escrito.', here ? 'comunicacao' : undefined);
     }, Math.max(0, replyAt - Date.now()));
     return () => window.clearTimeout(t);
   }, [replyAt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -91,12 +104,31 @@ export function Notices() {
     if (!chefDue) return;
     const t = window.setTimeout(() => {
       if (sRef.current.cases.nakamura?.step !== 'escalated') return;
-      progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true } });
+      progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true, msg: true } });
       update((x) => ({ unread: addUnread(x, 'nakamura') }));
       notify('nakamura', 'urgent', 'O chef enviou o protocolo de alérgenos', 'Mesa do chef, Família Nakamura. Só você confirma a mesa, antes das 16:00.');
     }, ARRIVAL_MS.nakamura);
     return () => window.clearTimeout(t);
   }, [chefDue]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Closing a live case (Léo, 11/12), the same in every case: one "done" notice over the list, and the case scrolls
+  // back to its top, where the Concluído chip is the result to see. Only on the change, never for a seeded state.
+  const okaforOption = s.cases.okafor?.option;
+  const closed = { hartley: s.send.status === 'sent' && s.hartleyReply === 'confirmed', nakamura: s.cases.nakamura?.step === 'confirmed', okafor: s.cases.okafor?.step === 'done' };
+  const wasClosed = useRef(closed);
+  useEffect(() => {
+    const before = wasClosed.current; wasClosed.current = closed;
+    const DONE: Record<keyof typeof closed, [string, string]> = {
+      hartley: ['Confirmação enviada aos Hartley', 'Privativo reservado para domingo, 19:00, só os dois.'],
+      nakamura: ['Mesa do chef confirmada', 'Hoje, 20:00, com o protocolo de alérgenos do chef.'],
+      okafor: ['Late checkout resolvido', okaforOption === 'keep' ? 'Saída às 11:00, com bagagem e lounge.' : okaforOption === 'move' ? 'Saída às 15:00 com a meia diária aceita. A Chiara Bianchi fica no 315.' : 'Saída às 12:30. A governança prepara o 214 até as 14:00.'],
+    };
+    for (const id of Object.keys(closed) as (keyof typeof closed)[]) {
+      if (!closed[id] || before[id]) continue;
+      notifyDone(...DONE[id]);
+      if (idRef.current === id) requestAnimationFrame(() => document.querySelector('[data-case-panel] [data-case-scroll]')?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    }
+  }, [closed.hartley, closed.nakamura, closed.okafor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opening a case from elsewhere dismisses its own notice: it has been seen.
   const prevOpen = useRef(openId);

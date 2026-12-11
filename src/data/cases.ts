@@ -9,7 +9,8 @@ import {
 export type CaseState = 'needs-you' | 'with-aurelia' | 'waiting' | 'done';
 export type Who = 'aurelia' | 'sofia' | string; // string = a guest or an outside party, by name
 // One event of the case: who did it, what happened, when, and what it led to (when that matters).
-export interface Activity { at: string; who: Who; text: string; result?: string; simulated?: boolean }
+// msg: the entry is a message; it links to that message in Comunicação (same time and sender).
+export interface Activity { at: string; who: Who; text: string; result?: string; simulated?: boolean; msg?: boolean }
 // A piece of context. `group` places it in one of the shared groups of the Contexto tab; `nature` tells a fact from a
 // preference or a hypothesis; `source` says where it came from; `simulated` marks data invented for this demo.
 export type PropGroup = 'hospede' | 'servico' | 'politica';

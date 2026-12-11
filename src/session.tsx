@@ -4,9 +4,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
 
-export const SEND_WINDOW_S = 6; // 11/12 (Léo): 10 s era longo para o ritmo da demonstração
+export const SEND_WINDOW_S = 4; // 11/12 (Léo): 10 s, depois 6, ainda longos para o ritmo da demonstração
 // The Hartleys answer a few seconds after the message leaves (Léo, 11/12): whoever evaluates feels a live product.
-export const REPLY_AFTER_MS = 3000;
+export const REPLY_AFTER_MS = 4500; // 11/12 (Léo): +1,5 s, para a resposta não parecer instantânea
 export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
 
 // A Sofia edit. base = Aurelia's text when she edited it. fromMention = she edited a version that mentioned
@@ -35,7 +35,10 @@ export interface Session {
   cases: Record<string, Progress>; // work on cases other than Hartley's boat (Nakamura, Okafor)
   // The Hartleys' answer, simulated (11/12): it arrives while Sofia works on another case. 'chose' = they chose the
   // Privativo and authorised it in writing; 'confirmed' = she confirmed and the Aurelia booked it.
-  hartleyReply?: 'chose' | 'confirmed';
+  // Confirming (11/12, Léo): 'booked' = the Aurelia booked it and drafted the confirmation; 'queued' = she sent it and it
+  // waits the same send window (confirmUntil); 'confirmed' = it left and the case is closed. Only she writes to the guest.
+  hartleyReply?: 'chose' | 'booked' | 'queued' | 'confirmed';
+  confirmUntil?: number;
   replyAt?: number;       // when the Hartleys' answer arrives: set only when the message leaves in this session
   unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
 }
@@ -48,7 +51,7 @@ export interface Progress {
   until?: number;
   resume?: string;
   next?: string;
-  log: { at: string; who: string; text: string; result?: string; simulated?: boolean }[]; // newest first
+  log: { at: string; who: string; text: string; result?: string; simulated?: boolean; msg?: boolean }[]; // newest first
 }
 
 // Three views of the same cases. Inbox is the default: by priority, risk, deadline and need of intervention.
@@ -74,7 +77,7 @@ export function hartleyBody(s: Pick<Session, 'note' | 'tone' | 'lead' | 'edits'>
   }).join('\n\n');
 }
 
-export const CLOCK = ['09:10', '09:18', '09:22', '09:24', '09:31'];
+export const CLOCK = ['09:10', '09:18', '09:22', '09:24', '09:31', '09:33'];
 // The one time reference of the simulation: the shift's date (scenario NOW) at the clock the session has reached.
 // Relative deadlines, urgency, the Timeline's "now" and the header clock all read it; nothing reads the real time.
 export const simNow = (clock: number) => `${NOW.slice(0, 10)}T${CLOCK[clock] ?? CLOCK[0]}`;
@@ -112,6 +115,7 @@ function save(s: Session) {
 export function progressOf(s: Session): string[] {
   const out: string[] = [];
   if (s.hartleyReply === 'confirmed') out.push('o Privativo confirmado aos Hartley');
+  else if (s.hartleyReply === 'booked' || s.hartleyReply === 'queued') out.push('o Privativo reservado');
   else if (s.hartleyReply) out.push('a resposta dos Hartley');
   if (s.send.status === 'sent') out.push('a mensagem enviada aos Hartley');
   if (s.send.status === 'queued') out.push('a mensagem aguardando envio');
@@ -153,8 +157,11 @@ interface Ctx {
   reset: (to?: Session) => void;
   send: () => boolean;     // false if it was not a draft: a message is never queued twice
   cancelSend: () => boolean;
+  sendConfirm: () => boolean;  // the Hartleys' confirmation: false unless it is the draft
+  cancelConfirm: () => boolean;
+  confirmLeft: number | null;
   sendLeft: number | null; // seconds until the queued message leaves
-  progress: (id: string, p: Partial<Progress> & { event?: { who: string; text: string; result?: string; simulated?: boolean } }) => void;
+  progress: (id: string, p: Partial<Progress> & { event?: { who: string; text: string; result?: string; simulated?: boolean; msg?: boolean } }) => void;
   queueCase: (id: string, next: string) => boolean;
   cancelCase: (id: string) => boolean;
   leftOf: (id: string) => number | null;
@@ -177,14 +184,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
   const queuedUntil = s.send.status === 'queued' ? s.send.until : null;
   const caseQueue = Object.values(s.cases).filter((p) => p.step === 'queued' && p.until).length;
+  const confirmUntil = s.hartleyReply === 'queued' && s.confirmUntil ? s.confirmUntil : null;
   useEffect(() => {
-    if (queuedUntil === null && caseQueue === 0) return;
+    if (queuedUntil === null && caseQueue === 0 && confirmUntil === null) return;
     const tick = () => {
       const t = Date.now();
       setNow(t);
       setS((p) => {
         let n = p;
         if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent', body: n.send.body }, clock: 3, replyAt: t + REPLY_AFTER_MS };
+        if (n.hartleyReply === 'queued' && n.confirmUntil && t >= n.confirmUntil) n = { ...n, hartleyReply: 'confirmed', confirmUntil: undefined, clock: 5 };
         for (const [id, c] of Object.entries(n.cases)) {
           if (c.step === 'queued' && c.until && t >= c.until) {
             n = { ...n, cases: { ...n.cases, [id]: { ...c, step: c.next ?? 'sent', until: undefined, resume: undefined, next: undefined,
@@ -197,7 +206,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [queuedUntil, caseQueue]);
+  }, [queuedUntil, caseQueue, confirmUntil]);
 
   const update = useCallback<Ctx['update']>((p) => setS((prev) => ({ ...prev, ...(typeof p === 'function' ? p(prev) : p) })), []);
   const reset = useCallback((to: Session = initialSession) => setS(to), []);
@@ -211,6 +220,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const cancelSend = useCallback(() => {
     if (ref.current.send.status !== 'queued') return false;
     const next: Session = { ...ref.current, send: { status: 'draft' } };
+    ref.current = next;
+    setS(next);
+    return true;
+  }, []);
+
+  const sendConfirm = useCallback(() => {
+    if (ref.current.hartleyReply !== 'booked') return false;
+    const next: Session = { ...ref.current, hartleyReply: 'queued', confirmUntil: Date.now() + SEND_WINDOW_S * 1000 };
+    ref.current = next;
+    setS(next);
+    return true;
+  }, []);
+  const cancelConfirm = useCallback(() => {
+    if (ref.current.hartleyReply !== 'queued') return false;
+    const next: Session = { ...ref.current, hartleyReply: 'booked', confirmUntil: undefined };
     ref.current = next;
     setS(next);
     return true;
@@ -246,8 +270,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [s.cases, now]);
 
   const sendLeft = queuedUntil === null ? null : Math.max(1, Math.ceil((queuedUntil - now) / 1000));
-  const value = useMemo(() => ({ s, update, reset, send, cancelSend, sendLeft, progress, queueCase, cancelCase, leftOf }),
-    [s, update, reset, send, cancelSend, sendLeft, progress, queueCase, cancelCase, leftOf]);
+  const confirmLeft = confirmUntil === null ? null : Math.max(1, Math.ceil((confirmUntil - now) / 1000));
+  const value = useMemo(() => ({ s, update, reset, send, cancelSend, sendConfirm, cancelConfirm, confirmLeft, sendLeft, progress, queueCase, cancelCase, leftOf }),
+    [s, update, reset, send, cancelSend, sendConfirm, cancelConfirm, confirmLeft, sendLeft, progress, queueCase, cancelCase, leftOf]);
   return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>;
 }
 

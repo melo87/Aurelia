@@ -3,12 +3,13 @@
 // Each conversation ends in exactly one state: a composer (replying is available and authorised), waiting for a
 // reply, an approach still to define, or nothing recorded. Only the concierge sends to guests.
 import { Fragment, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, FlaskConical, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { guestById, relied } from '../data/scenario';
-import { requestOf, type Channel, type Message } from '../data/cases';
+import { CHEF, requestOf, type Channel, type Message } from '../data/cases';
+import { useSession } from '../session';
 import { AureliaAvatar, Who } from './shared';
 import type { LiveCase } from './model';
 
@@ -34,19 +35,40 @@ export function Marked({ text, marks, quiet }: { text: string; marks: string[]; 
     : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 
+// An answer that just arrived and still waits on her reads "Nova" (Léo, 11/12); once she has acted on it, no mark.
+// Messages carry no "simulado" chip (Léo, 11/12): the Simular buttons and the data say so, not the conversation.
+function useIsNew(m: Message) {
+  const { s } = useSession();
+  if (!m.simulated || m.direction !== 'in') return false;
+  return (m.from === 'James Hartley' && s.send.status === 'sent' && s.hartleyReply === 'chose') || (m.from === CHEF && s.cases.nakamura?.step === 'replied') || (m.from === 'Recepção' && s.cases.okafor?.step === 'ready');
+}
+
+// From an Atividades entry to the message itself: Comunicação, scrolled to it, the bubble marked for a moment (Léo, 11/12).
+export function revealMessage(key: string) {
+  window.setTimeout(() => {
+    const el = [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-msg]')].find((x) => x.dataset.msg === key);
+    if (!el) return;
+    el.closest('details')?.setAttribute('open', '');
+    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.dataset.arrived = '';
+    window.setTimeout(() => { delete el.dataset.arrived; }, 2600);
+  }, 150);
+}
+
 export function MessageItem({ m, collapsed, id }: { m: Message; collapsed?: boolean; id?: string }) {
   const out = m.direction === 'out';
+  const isNew = useIsNew(m);
   const head = (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4 text-muted-foreground">
       <b className="text-sm leading-5 font-medium text-foreground">{name(m.from)}</b>
       <span>para {m.to === 'Sofia Marchetti' ? 'você' : m.to}</span>
       <span className="tabular-nums">· {m.at}</span>
       {out && <Badge variant="outline" className="h-4 px-1 py-0 font-normal">{m.from === 'sofia' ? 'Enviada por você' : 'Enviada pela Aurelia'}</Badge>}
-      {m.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}
+      {isNew && <Badge className="h-4 px-1.5 py-0" data-new>Nova</Badge>}
     </span>
   );
   const body = (
-    <div lang={m.lang} className={cn('text-sm leading-[22px] whitespace-pre-line', !out && 'rounded-md bg-muted px-3 py-2')} data-message-body>
+    <div lang={m.lang} className={cn('text-sm leading-[22px] whitespace-pre-line', !out && 'rounded-md bg-muted px-3 py-2 transition-shadow duration-700 data-[arrived]:shadow-lg data-[arrived]:ring-1 data-[arrived]:ring-border')} data-message-body data-msg={`${m.at}|${m.from}`}>
       {m.subject && <p className={cn('font-semibold', m.text && 'mb-1.5')}>{m.subject}</p>}
       {m.marks ? <Marked text={m.text} marks={m.marks} /> : m.text}
     </div>

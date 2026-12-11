@@ -177,11 +177,12 @@ export function useScope() {
 // In a list (short), waiting reads only "Aguardando", the scope's own word (Léo, 10/12): on whom it waits (guest,
 // supplier, an internal team) is in the case header; the full text stays for screen readers.
 export function StatusLabel({ c, short }: { c: LiveCase; short?: boolean }) {
+  // Same soft chip as the case header and the Kanban (Léo, 11/12): one look for the state wherever it appears.
   const brief = short && c.state === 'waiting' && c.queuedLeft === null;
   const queued = c.queuedLeft !== null;
   const Icon = queued ? Hourglass : STATE_ICON[c.state];
-  const tone = c.state === 'needs-you' ? 'text-warning' : c.state === 'with-aurelia' ? 'text-ai' : c.state === 'done' ? 'text-success' : 'text-muted-foreground';
-  return <span className={cn('flex min-w-0 items-start gap-1.5 [&>svg]:mt-0.5', tone)} data-status={c.state}><Icon className="size-3.5 shrink-0" aria-hidden />{brief ? <span title={c.status}>Aguardando<span className="sr-only">: {c.status}</span></span> : <span>{c.status}</span>}</span>;
+  const variant = c.state === 'needs-you' ? 'warning' : c.state === 'with-aurelia' ? 'ai' : c.state === 'done' ? 'success' : 'outline';
+  return <Badge variant={variant} className={cn('max-w-full', c.state === 'waiting' && 'font-normal text-muted-foreground')} data-status={c.state}><Icon aria-hidden />{brief ? <span title={c.status}>Aguardando<span className="sr-only">: {c.status}</span></span> : <span className="truncate">{c.status}</span>}</Badge>;
 }
 
 // Responsável = quem conduz o caso agora (a concierge ou a Aurelia), com avatar.

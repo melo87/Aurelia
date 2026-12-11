@@ -13,6 +13,9 @@ import { BriefingRedirect } from './product/redirects';
 import Sistema from './pages/Sistema';
 import Anatomia from './pages/Anatomia';
 import Laboratorio from './pages/Laboratorio';
+import { keepFresh } from './freshness';
+
+keepFresh();
 
 // Two environments. The case study (/, /explore, /decide, /fundamentos) explains and defends the work.
 // The product (/aurelia…) only works. They meet through "Abrir a Aurelia" and the moment links in Fundamentação.
