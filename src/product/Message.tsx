@@ -15,7 +15,6 @@ import type { DetailTab } from './caseui';
 import { AnniversaryTone, HartleyIntent, useNote } from './Case';
 import { HartleyRecord } from './interventions';
 import { AureliaMark } from '@/components/aurelia-mark';
-import { goToRequest } from './communication';
 
 const flat = (p: DraftParagraph) => p.parts.map((x) => x.text).join('');
 const isEdited = (e?: Edit) => !!e && e.text !== e.base;
@@ -147,11 +146,8 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
     <div className={cn('grid gap-5.5', expanded && 'grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] items-start')}>
       {/* 1 · Intention */}
       <section aria-label="Opção selecionada" className="grid content-start gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Opção selecionada</h3>
-          {/* The guest's own words sit in this tab, above the reply: go there, not back to Intervenção. */}
-          <Button variant="outline" size="sm" onClick={() => { if (!goToRequest()) onTab('intervencao'); }}>Ver pedido</Button>
-        </div>
+        {/* No "Ver pedido" (Léo, 10/12): the guest's own words are right below, in Histórico. */}
+        <h3 className="text-sm font-semibold">Opção selecionada</h3>
         {pendingNote && (
           <Alert id="pending-note" variant="warning" tabIndex={-1}>
             <AlertTriangle />
