@@ -288,7 +288,7 @@ export function Situation({ c }: { c: LiveCase }) {
           {lastMeta && <span className="text-xs leading-4 tabular-nums text-muted-foreground">{lastMeta}</span>}</span>
       </p>
       {(dep || next || back) && (
-        <dl className="grid divide-y border-t">
+        <dl className="mt-2 grid divide-y">
           {dep && <Row label="Dependência">{dep}{c.dependency?.detail && <span className="block text-xs text-muted-foreground">{c.dependency.detail}</span>}</Row>}
           {next && <Row label="Próximo passo da Aurelia">{next}</Row>}
           {back && <Row label="Volta para você">{back}</Row>}
