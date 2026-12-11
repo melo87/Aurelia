@@ -40,6 +40,14 @@ export function Notice({ id, tone, title, children, onOpen, action = 'Abrir caso
   );
 }
 
+// "Ver resposta" lands on the answer itself: the newest message, at the end of the conversation.
+function showLatest() {
+  window.setTimeout(() => {
+    const last = [...document.querySelectorAll('[data-case-panel] [data-message-body]')].at(-1);
+    last?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, 120);
+}
+
 const addUnread = (p: Session, id: string) => (p.unread.includes(id) ? p.unread : [...p.unread, id]);
 
 export function Notices() {
@@ -56,7 +64,7 @@ export function Notices() {
 
   const idRef = useRef(openId); idRef.current = openId;
   const notify = (caseId: string, tone: Tone, title: string, text: string, tab?: 'comunicacao') =>
-    toast.custom((t) => <Notice id={t} tone={tone} title={title} action={tab ? 'Ver resposta' : 'Abrir caso'} onOpen={() => openRef.current(caseId, tab)}>{text}</Notice>,
+    toast.custom((t) => <Notice id={t} tone={tone} title={title} action={tab ? 'Ver resposta' : 'Abrir caso'} onOpen={() => { openRef.current(caseId, tab); if (tab) showLatest(); }}>{text}</Notice>,
       { id: `notice-${caseId}`, duration: tone === 'urgent' ? Infinity : NOTICE_MS });
 
   // The Hartleys answer a few seconds after the message left, wherever she is (Léo, 11/12). Unread only if she is

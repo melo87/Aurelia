@@ -65,7 +65,7 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
     const { pendings, keptConflicts, posOf, authorship } = draft;
     const open = pendings.length;
     return {
-      label: open ? 'Antes de enviar' : 'Revisão humana · sai após 10 s, cancelável',
+      label: open ? 'Antes de enviar' : `Revisão humana · sai após ${SEND_WINDOW_S} s, cancelável`,
       value: open ? `${pendings[0].what[0].toUpperCase()}${pendings[0].what.slice(1)}${open > 1 ? ` e mais ${open - 1}` : ''}`
         : keptConflicts.length ? `O ${keptConflicts.map(posOf).join(' e o ')} parágrafo é seu, da versão com o aniversário; a Aurelia não o revisou` : authorship,
       tone: open || keptConflicts.length ? 'warning' : undefined,
@@ -111,7 +111,7 @@ function OkaforFoot({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => v
     if (option === 'move') return { label: 'Para', value: 'Recepção · Interno',
       action: <Button onClick={() => progress('okafor', { step: 'reception', event: { who: 'aurelia', text: 'Pediu à recepção o 315 para a Chiara Bianchi', result: 'Aguardando a recepção' } })}><Send />Pedir à recepção</Button> };
     return tab === 'comunicacao'
-      ? { label: 'Revisão humana', value: 'Só você envia ao hóspede · sai 10 s depois, com opção de cancelar', action: sendBtn }
+      ? { label: 'Revisão humana', value: `Só você envia ao hóspede · sai ${SEND_WINDOW_S} s depois, com opção de cancelar`, action: sendBtn }
       : { label: 'Para', value: GUESTS, action: review };
   }
   if (step === 'reception') return null;
