@@ -93,8 +93,9 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
               <span>No turno:</span>
               <span className="font-medium text-foreground">{needsYou(today.length)}</span>
               {next?.actBy && (
-                <span className={cn('flex items-center gap-1', isUrgent(next.actBy, now) && 'font-medium text-warning')}>
-                  <Clock className="size-3.5" aria-hidden />Próximo prazo às {hhmm(next.actBy)}, {relDue(next.actBy, now)}
+                // Only the distance shows (Léo, 10/12): the clock says it is a deadline; the hour stays for screen readers and on hover.
+                <span className={cn('flex items-center gap-1', isUrgent(next.actBy, now) && 'font-medium text-warning')} title={`Próximo prazo às ${hhmm(next.actBy)}`}>
+                  <Clock className="size-3.5" aria-hidden /><span className="sr-only">Próximo prazo às {hhmm(next.actBy)}, </span>{relDue(next.actBy, now)}
                 </span>
               )}
             </span>
