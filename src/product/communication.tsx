@@ -43,6 +43,18 @@ function useIsNew(m: Message) {
   return (m.from === 'James Hartley' && s.send.status === 'sent' && s.hartleyReply === 'chose') || (m.from === CHEF && s.cases.nakamura?.step === 'replied');
 }
 
+// From an Atividades entry to the message itself: Comunicação, scrolled to it, the bubble marked for a moment (Léo, 11/12).
+export function revealMessage(key: string) {
+  window.setTimeout(() => {
+    const el = [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-msg]')].find((x) => x.dataset.msg === key);
+    if (!el) return;
+    el.closest('details')?.setAttribute('open', '');
+    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.dataset.arrived = '';
+    window.setTimeout(() => { delete el.dataset.arrived; }, 2600);
+  }, 150);
+}
+
 export function MessageItem({ m, collapsed, id }: { m: Message; collapsed?: boolean; id?: string }) {
   const out = m.direction === 'out';
   const isNew = useIsNew(m);
@@ -57,7 +69,7 @@ export function MessageItem({ m, collapsed, id }: { m: Message; collapsed?: bool
     </span>
   );
   const body = (
-    <div lang={m.lang} className={cn('text-sm leading-[22px] whitespace-pre-line', !out && 'rounded-md bg-muted px-3 py-2 transition-shadow duration-700 data-[arrived]:shadow-lg data-[arrived]:ring-1 data-[arrived]:ring-border')} data-message-body>
+    <div lang={m.lang} className={cn('text-sm leading-[22px] whitespace-pre-line', !out && 'rounded-md bg-muted px-3 py-2 transition-shadow duration-700 data-[arrived]:shadow-lg data-[arrived]:ring-1 data-[arrived]:ring-border')} data-message-body data-msg={`${m.at}|${m.from}`}>
       {m.subject && <p className={cn('font-semibold', m.text && 'mb-1.5')}>{m.subject}</p>}
       {m.marks ? <Marked text={m.text} marks={m.marks} /> : m.text}
     </div>

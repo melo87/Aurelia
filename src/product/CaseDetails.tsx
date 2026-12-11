@@ -22,7 +22,7 @@ import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, rel
 import { useCases, type LiveCase } from './model';
 import { STATE_ICON, StatusLabel, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforIntervention, Outcome } from './interventions';
-import { CommunicationView, Marked } from './communication';
+import { CommunicationView, Marked, revealMessage } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
 import { CaseFooter } from './footer';
@@ -363,7 +363,7 @@ const RAIL = 'relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm [&:not(:
 const seenLog = new Map<string, number>();
 export const markCaseOpened = (c: LiveCase) => { if (!seenLog.has(c.id)) seenLog.set(c.id, c.log.length); };
 const STAGGER_MS = 220;
-export function ActivitySection({ c }: { c: LiveCase }) {
+export function ActivitySection({ c, onTab }: { c: LiveCase; onTab?: (t: DetailTab) => void }) {
   const fresh = useRef(new Map<number, number>());
   const seen = seenLog.get(c.id) ?? c.log.length;
   for (let i = seen; i < c.log.length; i++) if (!fresh.current.has(i)) fresh.current.set(i, (fresh.current.size % 8) * STAGGER_MS + 150);
@@ -383,7 +383,10 @@ export function ActivitySection({ c }: { c: LiveCase }) {
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
 </span>
-            <span>{a.text}</span>
+            {a.msg && onTab
+              ? <button type="button" data-to-message className="w-fit text-left underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  onClick={() => { onTab('comunicacao'); revealMessage(`${a.at}|${a.who}`); }} title="Ver a mensagem na Comunicação">{a.text}</button>
+              : <span>{a.text}</span>}
             {a.result && <span className="text-xs text-muted-foreground">→ {a.result}</span>}
           </span>
           <span className="tabular-nums text-xs leading-5 text-muted-foreground">{a.at}</span>
@@ -486,7 +489,7 @@ function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; 
         ))}
       </TabsList>
       <TabsContent value="contexto"><ContextSection c={c} /></TabsContent>
-      <TabsContent value="atividades"><ActivitySection c={c} /></TabsContent>
+      <TabsContent value="atividades"><ActivitySection c={c} onTab={onTab} /></TabsContent>
       <TabsContent value="intervencao"><InterventionSection c={c} onTab={onTab} /></TabsContent>
       <TabsContent value="comunicacao"><CommunicationSection c={c} onTab={onTab} expanded={expanded} /></TabsContent>
     </Tabs>

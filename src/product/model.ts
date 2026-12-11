@@ -56,17 +56,17 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
   if (reply === 'confirmed') log.push(
     { at: 'ter 09:31', who: 'aurelia', text: 'Reservou o Privativo e enviou a confirmação aos Hartley', result: 'Concluído' },
     { at: 'ter 09:31', who: 'sofia', text: 'Confirmou o Privativo, €1.400', result: 'Autorização por escrito dos Hartley' });
-  if (reply) log.push({ at: 'ter 09:31', who: 'James Hartley', text: 'Respondeu: escolheu o Privativo e autorizou €1.400 por escrito', simulated: true });
+  if (reply) log.push({ at: 'ter 09:31', who: 'James Hartley', text: 'Respondeu: escolheu o Privativo e autorizou €1.400 por escrito', simulated: true, msg: true });
   // Taking the case over is recorded while it lasts; giving it back restores Aurelia, and the entry goes with it.
   if (st === 'sent' && s.owned) log.push({ at: `ter ${CLOCK[s.clock]}`, who: 'sofia', text: 'Assumiu o caso', result: 'Ações autônomas da Aurelia pausadas' });
-  if (st === 'sent') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Enviou a mensagem aos Hartley', result: 'Aguardando a resposta' });
+  if (st === 'sent') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Enviou a mensagem aos Hartley', result: 'Aguardando a resposta', msg: true });
   if (st === 'queued') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Pôs a mensagem na fila de envio', result: 'Pode ser cancelada até sair' });
   if (s.note) log.push({ at: 'ter 09:18', who: 'sofia', text: 'Adicionou o aniversário ao caso', result: s.profile ? 'Salvo no perfil' : 'Só neste caso' });
   log.push(
     { at: 'seg 23:30', who: 'aurelia', text: 'Reservou o jantar de sábado, 20:30', result: 'Confirmado' },
     { at: 'seg 22:18', who: 'aurelia', text: 'Confirmou o transfer de sexta, 14:20', result: 'Confirmado' },
     { at: 'seg 17:40', who: 'aurelia', text: 'Pediu o tratamento ao spa', result: 'Aguardando o fornecedor' },
-    { at: 'seg 16:02', who: 'James Hartley', text: 'Enviou o pedido por e-mail' },
+    { at: 'seg 16:02', who: 'James Hartley', text: 'Enviou o pedido por e-mail', msg: true },
   );
   const context: Prop[] | undefined = s.note
     ? [{ label: 'Aniversário', value: anniversaryFact.value, source: s.profile ? 'Você · salvo no perfil' : 'Você · só neste caso', group: 'hospede' }, ...(cases.find((c) => c.id === 'hartley')!.context ?? [])]

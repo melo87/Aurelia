@@ -48,7 +48,7 @@ export interface Progress {
   until?: number;
   resume?: string;
   next?: string;
-  log: { at: string; who: string; text: string; result?: string; simulated?: boolean }[]; // newest first
+  log: { at: string; who: string; text: string; result?: string; simulated?: boolean; msg?: boolean }[]; // newest first
 }
 
 // Three views of the same cases. Inbox is the default: by priority, risk, deadline and need of intervention.
@@ -154,7 +154,7 @@ interface Ctx {
   send: () => boolean;     // false if it was not a draft: a message is never queued twice
   cancelSend: () => boolean;
   sendLeft: number | null; // seconds until the queued message leaves
-  progress: (id: string, p: Partial<Progress> & { event?: { who: string; text: string; result?: string; simulated?: boolean } }) => void;
+  progress: (id: string, p: Partial<Progress> & { event?: { who: string; text: string; result?: string; simulated?: boolean; msg?: boolean } }) => void;
   queueCase: (id: string, next: string) => boolean;
   cancelCase: (id: string) => boolean;
   leftOf: (id: string) => number | null;

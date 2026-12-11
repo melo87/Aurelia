@@ -233,7 +233,7 @@ export function NakamuraIntervention() {
       {step === 'escalated' && (
         <Block label="Próxima ação">
           <EmptyState kind="waiting" title="Aguardando o chef, por escrito">O caso fica com você por ser de segurança. Sem resposta até 15:00, volta para a sua fila com a opção de trocar a mesa.</EmptyState>
-          <Simulate onClick={() => progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true } })}
+          <Simulate onClick={() => progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true, msg: true } })}
             note="Dado simulado: nesta demonstração não há cozinha real. A resposta é inventada.">Simular resposta do chef</Simulate>
         </Block>
       )}

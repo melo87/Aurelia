@@ -104,7 +104,7 @@ export function Notices() {
     if (!chefDue) return;
     const t = window.setTimeout(() => {
       if (sRef.current.cases.nakamura?.step !== 'escalated') return;
-      progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true } });
+      progress('nakamura', { step: 'replied', event: { who: CHEF, text: 'Enviou o protocolo por escrito', simulated: true, msg: true } });
       update((x) => ({ unread: addUnread(x, 'nakamura') }));
       notify('nakamura', 'urgent', 'O chef enviou o protocolo de alérgenos', 'Mesa do chef, Família Nakamura. Só você confirma a mesa, antes das 16:00.');
     }, ARRIVAL_MS.nakamura);
