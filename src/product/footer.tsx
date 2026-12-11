@@ -53,8 +53,10 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   if (st === 'queued') return { label: sendLeft !== null ? `Aguardando envio · sai em ${sendLeft} s` : 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', progress: windowDone(sendLeft),
     action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelSend(); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> } as Foot;
   // Waiting: the header and Contexto say on whom; the footer keeps only the control.
-  // Sent: no footer (11/12, Léo). The header says on whom it waits; Atividades carries what follows.
-  if (st === 'sent') return null;
+  // Sent: the message is the last thing read in Comunicação, so its footer leads on to Atividades, the next tab
+  // (11/12, Léo). Elsewhere no footer: the header says on whom it waits.
+  if (st === 'sent') return tab === 'comunicacao' ? {
+    action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot : null;
   if (tab === 'comunicacao' && s.leadChosen) {
     const { pendings, keptConflicts, posOf, authorship } = draft;
     const open = pendings.length;
