@@ -171,4 +171,12 @@
     .explain-dim, .explain-focus, .explain-note { transition: none; }
     .explain-mark { animation: none; }
   }
+  /* The Pedido arrives closed; Aurelia's mark on it breathes softly until it is opened: an invitation, not an alert. */
+  /* Unseen Pedido: the Aurelia mark turns slowly (one turn, a pause, again), like something still being worked. */
+  .pedido-pulse { animation: pedido-spin 3.2s cubic-bezier(0.65, 0, 0.35, 1) 0.8s infinite; transform-origin: center; }
+  @keyframes pedido-spin {
+    0% { transform: rotate(0deg); }
+    55%, 100% { transform: rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pedido-pulse { animation: none; } }
 }

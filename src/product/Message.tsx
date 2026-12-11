@@ -132,7 +132,12 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
   const editorRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!chosen) return;
-    editorRef.current?.scrollIntoView({ block: 'nearest' });
+    // The anchor is the tab strip (Léo, 10/12): the case header scrolls out, the tabs and "Opção selecionada" sit on top.
+    const el = editorRef.current;
+    const sc = el?.closest<HTMLElement>('[data-case-scroll]');
+    const tabs = sc?.querySelector<HTMLElement>('[role="tablist"]');
+    if (sc && tabs) sc.scrollTop += tabs.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
+    else el?.scrollIntoView({ block: 'nearest' });
     editorRef.current?.focus({ preventScroll: true }); // keyboard and screen reader land on the message being reviewed
   }, [chosen]);
   const useNoteHere = () => { if (!submit()) { onTab('intervencao'); setTimeout(() => document.getElementById('know')?.focus(), 200); } };
@@ -140,11 +145,9 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
   return (
     <div className={cn('grid gap-5.5', expanded && 'grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] items-start')}>
       {/* 1 · Intention */}
-      <section aria-label="Abordagem" className="grid content-start gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Abordagem</h3>
-          <Button variant="outline" size="sm" onClick={() => onTab('intervencao')}>Ver pedido</Button>
-        </div>
+      <section aria-label="Opção selecionada" className="grid content-start gap-3">
+        {/* No "Ver pedido" (Léo, 10/12): the guest's own words are right below, in Histórico. */}
+        <h3 className="text-sm font-semibold">Opção selecionada</h3>
         {pendingNote && (
           <Alert id="pending-note" variant="warning" tabIndex={-1}>
             <AlertTriangle />
@@ -159,7 +162,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
           </Alert>
         )}
         {chosen && !changing
-          ? <HartleyRecord action={<Button variant="ghost" size="sm" className="-my-1 h-7 shrink-0" onClick={() => setChanging(true)} aria-expanded={false}>Alterar</Button>} />
+          ? <HartleyRecord action={<Button variant="link" size="sm" className="-my-1 h-7 shrink-0 px-0" onClick={() => setChanging(true)} aria-expanded={false}>Alterar</Button>} />
           : <>
               <HartleyIntent idPrefix="rev" label="Opções" dense />
               {chosen && <span className="flex justify-end"><Button variant="ghost" size="sm" className="h-7" onClick={() => setChanging(false)} aria-expanded>Concluir</Button></span>}
@@ -176,7 +179,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
         </div>
         {chosen ? (
           <>
-            <dl className="grid grid-cols-[72px_1fr] items-center px-4 text-sm [&>dd]:border-b [&>dd]:py-2 [&>dt]:border-b [&>dt]:py-2 [&>dt]:text-xs [&>dt]:text-muted-foreground">
+            <dl className="grid grid-cols-[72px_1fr] px-4 text-sm [&>dd]:flex [&>dd]:min-h-11 [&>dd]:items-center [&>dd]:border-b [&>dd]:py-2 [&>dt]:flex [&>dt]:items-center [&>dt]:border-b [&>dt]:py-2 [&>dt]:text-xs [&>dt]:text-muted-foreground">
               <dt>De</dt><dd className="flex items-center gap-2"><SofiaAvatar size="sm" />Sofia Marchetti</dd>
               <dt>Para</dt><dd className="flex items-center gap-2"><GuestAvatar name="James Hartley" size="sm" />James Hartley <span className="text-muted-foreground">· e-mail</span></dd>
               <dt>Assunto</dt><dd className="font-medium" lang="en">{draft.subject}</dd>

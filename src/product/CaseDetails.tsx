@@ -7,8 +7,8 @@
 // properties: Responsável, Agir até, the date of the service · (4) the original request, one expandable line ·
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import { CheckCircle2, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CheckCircle2, CornerDownLeft, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,12 +20,11 @@ import { requestOf, type Prop as PropData, type PropGroup } from '../data/cases'
 import { useNow, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
-import { STATE_ICON, StatusLabel, useCaseSheet, type DetailTab } from './caseui';
+import { STATE_ICON, StatusLabel, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforIntervention, Outcome } from './interventions';
 import { CommunicationView, Marked } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
-import { HartleyFollowUp } from './FollowUp';
 import { CaseFooter } from './footer';
 import { AureliaMark } from '@/components/aurelia-mark';
 
@@ -39,10 +38,8 @@ export function CaseKind({ c }: { c: LiveCase }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm" aria-label="Status e tipo do caso">
       <StatusLabel c={c} />
-      <span aria-hidden className="text-muted-foreground">·</span>
-      {risk
-        ? <SafetyMark />
-        : <span className="text-muted-foreground">{c.kind}</span>}
+      {/* The kind alone ("Serviço indisponível") read as the state of the case; only safety stays in the header. */}
+      {risk && <><span aria-hidden className="text-muted-foreground">·</span><SafetyMark /></>}
     </span>
   );
 }
@@ -206,23 +203,28 @@ export function Origin({ c }: { c: LiveCase }) {
 // The opening of Intervenção: the problem Aurelia read and what she recommends, in plain text, no container.
 // What each alternative gains or loses stays on the alternatives, never repeated here.
 // Only the current step's reading: a step without a recommendation shows none, never an earlier one.
+// Whether she opened each case's Pedido in this visit: it stays as she left it when she changes tab or case.
+const pedidoOpen = new Map<string, boolean>();
+
 export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
+  const [open, setOpen] = useState(() => pedidoOpen.get(c.id) ?? false);
+  const seen = pedidoOpen.has(c.id);
+  const toggle = (v: string) => { const on = v === 'pedido'; pedidoOpen.set(c.id, on); setOpen(on); };
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
-  // A case that words the demand (marks) opens with it, in an accordion named Pedido, open by default: Aurelia's summary
+  // A case that words the demand (marks) opens with it, in an accordion named Pedido, closed on arrival and breathing
+  // with Aurelia's mark breathing softly until she opens it (Léo, 10/12: open, it was noise at first sight): Aurelia's summary
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …").
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible defaultValue="pedido" className="min-w-0 rounded-lg border px-4" aria-label="Pedido, leitura da Aurelia">
+    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
-        <AccordionTrigger className="items-center py-2 text-sm font-medium hover:no-underline">
-          <span className="flex items-center gap-2"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Pedido</span>
+        {/* Hover fills the whole bar (Léo, 10/12): the trigger carries the padding, so the tint reaches the border. */}
+        <AccordionTrigger className="items-center rounded-[calc(var(--radius-lg)-1px)] px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60 hover:no-underline data-[state=open]:rounded-b-none">
+          <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
         </AccordionTrigger>
-        <AccordionContent className="grid gap-3 pb-3">
-          <div className="grid gap-1">
-            <span className="text-xs text-muted-foreground">Resumo da Aurelia</span>
-            <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
-          </div>
+        <AccordionContent className="grid gap-3 px-4 pt-1 pb-3">
+          <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
           {extra}
           {c.workspace === 'hartley' && <Note inline />}
         </AccordionContent>
@@ -267,43 +269,44 @@ const GROUPS: { id: PropGroup; label: string }[] = [
 // ("só se houver algo para decidir") is not repeated. The full history stays in Atividades.
 export function Situation({ c }: { c: LiveCase }) {
   const done = c.state === 'done';
-  const hartley = c.id === 'hartley' && c.state === 'waiting'; // its own follow-up names the next milestone
   const named = c.state === 'waiting' && !!c.waitingOn && c.status.toLowerCase().includes(c.waitingOn.toLowerCase().replace(/^(a|o) /, ''));
   const dep = !done && !named ? dependencyOf(c) : null;
   const next = c.paused ? undefined : c.brief.next ?? (!c.headline && (c.state === 'with-aurelia' || c.state === 'waiting') ? c.nextStep : undefined);
-  const back = hartley || done ? undefined : (c.returnsWhen && !/^Só se houver/.test(c.returnsWhen) ? c.returnsWhen : undefined);
+  const back = done ? undefined : (c.returnsWhen && !/^Só se houver/.test(c.returnsWhen) ? c.returnsWhen : undefined);
   const last = c.log[0];
   const lastMeta = last && (done
     ? `${last.who === 'aurelia' ? 'Concluído pela Aurelia' : 'Concluído'} · ${last.at}`
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
-  return (
+  return (<>
     <Block label={done ? 'Resultado' : 'Situação atual'}>
-      <p className="flex items-start gap-2 text-sm" data-follow-up>
-        <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} aria-hidden />
+      {/* A card, set apart from the guest's file below it (Léo, 10/12): the case's state, not a record about the guest. */}
+      <p className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm" data-follow-up>
+        <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-primary')} aria-hidden />
         <span className="grid gap-0.5"><span className={cn('leading-5', done ? 'font-semibold' : 'font-medium')}>{c.brief.situation}</span>
           {lastMeta && <span className="text-xs leading-4 tabular-nums text-muted-foreground">{lastMeta}</span>}</span>
       </p>
-      {(dep || next || back) && (
-        <dl className="grid divide-y border-t">
+    </Block>
+    {/* Its own titled section, like the ones below (Léo, 11/12): who it depends on, what the Aurelia does next, when it returns. */}
+    {(dep || next || back) && (
+      <Block label="Acompanhamento">
+        <dl className="grid divide-y">
           {dep && <Row label="Dependência">{dep}{c.dependency?.detail && <span className="block text-xs text-muted-foreground">{c.dependency.detail}</span>}</Row>}
           {next && <Row label="Próximo passo da Aurelia">{next}</Row>}
           {back && <Row label="Volta para você">{back}</Row>}
         </dl>
-      )}
-      {hartley && <HartleyFollowUp />}
-    </Block>
-  );
+      </Block>
+    )}
+  </>);
 }
 
 // Context in shared groups, in the same order in every case. A group appears only when the case has something for it.
 export function ContextSection({ c }: { c: LiveCase }) {
-  const { all } = useCases();
   const { open } = useCaseSheet();
   const g = guestById(c.guestId);
   const nights = Math.round((new Date(g.departure).getTime() - new Date(g.arrival).getTime()) / 864e5);
-  const related = all.filter((x) => x.guestId === c.guestId && x.id !== c.id);
-  const deps = c.depends?.filter((d) => !d.caseId || !related.some((r) => r.id === d.caseId)) ?? [];
+  // Other requests of the same guest are not listed here: the Timeline gathers them on the stay.
+  const deps = c.depends ?? [];
   const props = c.context ?? [];
   const limits = c.limits ?? [];
   return (
@@ -345,40 +348,28 @@ export function ContextSection({ c }: { c: LiveCase }) {
           </ul>
         </Block>
       )}
-      {related.length > 0 && (
-        <Block label="Casos relacionados" aside="Mesmo hóspede">
-          <ul className="grid gap-1">
-            {related.map((r) => {
-              const I = STATE_ICON[r.state];
-              return (
-                <li key={r.id}>
-                  <button type="button" onClick={() => open(r.id)} className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                    <I className={cn('size-3.5 shrink-0', r.state === 'done' ? 'text-success' : r.state === 'needs-you' ? 'text-warning' : 'text-muted-foreground')} aria-hidden />
-                    <span className="grid min-w-0 flex-1 leading-tight"><span className="truncate">{r.title}</span><span className="truncate text-xs text-muted-foreground">{r.status}</span></span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </Block>
-      )}
     </div>
   );
 }
 
 /* ─── Atividades ───────────────────────────────────────────────────────────── */
-// History: actor, event, time and, when it matters, what it led to. Aurelia, the concierge and outside parties are
-// told apart by avatar and by role; simulated replies are marked.
+// One timeline, read top to bottom (Léo, 10/12): what happened, oldest first, then, while the case is open on a known
+// path, what is still to come. Actor, event, time and, when it matters, what it led to. Aurelia, the concierge and
+// outside parties are told apart by avatar and by role; simulated replies are marked. Done segments of the rail are
+// solid; the stretch still ahead is dashed.
+const RAIL = 'relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-5 [&:not(:last-child)]:before:-bottom-3 [&:not(:last-child)]:before:left-[9.5px] [&:not(:last-child)]:before:w-px';
 export function ActivitySection({ c }: { c: LiveCase }) {
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
   const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
+  const ahead = c.ahead ?? [];
   if (!c.log.length) return <EmptyState kind="none" title="Nenhuma atividade registrada" />;
+  const past = [...c.log].reverse();
   return (
-    <ol className="relative grid gap-3 before:absolute before:top-2 before:bottom-2 before:left-[9px] before:w-px before:bg-border" aria-label="Atividade do caso">
-      {c.log.map((a, i) => (
-        <li key={i} className="relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm">
-          <span className="relative z-10 rounded-full bg-background"><Who who={a.who} size="sm" /></span>
+    <ol className="grid gap-3" aria-label="Atividade do caso">
+      {past.map((a, i) => (
+        <li key={i} className={cn(RAIL, i === past.length - 1 && ahead.length ? '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border' : '[&:not(:last-child)]:before:bg-border')}>
+          <span className="flex size-5 items-center justify-center self-start"><Who who={a.who} size="sm" /></span>
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
               {a.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}</span>
@@ -386,6 +377,20 @@ export function ActivitySection({ c }: { c: LiveCase }) {
             {a.result && <span className="text-xs text-muted-foreground">→ {a.result}</span>}
           </span>
           <span className="tabular-nums text-xs leading-5 text-muted-foreground">{a.at}</span>
+        </li>
+      ))}
+      {ahead.map((n) => (
+        <li key={n.title} data-next aria-current={n.current ? 'step' : undefined}
+          className={cn(RAIL, '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border')}>
+          <span className="flex size-5 items-center justify-center self-start">
+            <span className={cn('size-2.5 rounded-full border-[1.5px]', n.current ? 'border-foreground ring-4 ring-muted' : 'border-muted-foreground/60')} aria-hidden />
+          </span>
+          <span className="grid min-w-0 gap-0.5 leading-snug">
+            <span className={cn('font-medium', !n.current && 'text-muted-foreground')}><span className="sr-only">A seguir: </span>{n.title}</span>
+            {n.text && <span className="text-pretty text-muted-foreground">{n.text}</span>}
+            {n.back && <span className="flex items-start gap-1.5 text-xs"><CornerDownLeft className="mt-px size-3.5 shrink-0 text-warning" aria-hidden /><span><span className="sr-only">Volta para você: </span>{n.back}</span></span>}
+          </span>
+          <span className="text-xs leading-5 text-muted-foreground">{n.meta ?? ''}</span>
         </li>
       ))}
     </ol>
@@ -408,7 +413,9 @@ function NotBuilt({ c }: { c: LiveCase }) {
 }
 
 export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) => void }) {
-  const open = c.state === 'needs-you';
+  const { s } = useSession();
+  // Hartley after the send reads back what was decided and what came of it: the Pedido summary belongs to the decision.
+  const open = c.state === 'needs-you' && !(c.workspace === 'hartley' && s.send.status !== 'draft');
   let body: ReactNode;
   if (c.workspace === 'hartley') body = <HartleyIntervention c={c} onTab={onTab} />;
   else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;
@@ -438,9 +445,10 @@ export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTa
 
 /* ─── (5–6) Tabs: places to consult and work, never mandatory steps ─────────── */
 const TABS: { v: DetailTab; label: string }[] = [
-  // The work first (decide, then communicate), then the reference (context, history). Same order in every case.
+  // The work first (decide, then communicate), then what follows from it (Atividades), then the
+  // reference (Contexto). Same order in every case (Léo, 10/12).
   { v: 'intervencao', label: 'Intervenção' }, { v: 'comunicacao', label: 'Comunicação' },
-  { v: 'contexto', label: 'Contexto' }, { v: 'atividades', label: 'Atividades' },
+  { v: 'atividades', label: 'Atividades' }, { v: 'contexto', label: 'Contexto' },
 ];
 // Something to do opens on Intervenção; a case someone else holds, or a closed one, opens on its follow-up (Contexto).
 export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ? 'intervencao' : 'contexto');
@@ -479,6 +487,11 @@ export function CasePanel() {
   const { byId } = useCases();
   const { s, update } = useSession();
   const c = id ? byId(id) : undefined;
+  // Right after the entry intro, the case takes a longer, softer slide (once; reopening it is the usual one).
+  const slideFor = useRef<string | null>(null);
+  if (!c) slideFor.current = null;
+  else if (slideFor.current === null && takeEntrySlide()) slideFor.current = c.id;
+  const entrySlide = !!c && slideFor.current === c.id;
   // The default tab is decided when the case opens; a change of state while it is open never moves her to another tab.
   const first = useRef<{ id: string; tab: DetailTab } | null>(null);
   if (c && first.current?.id !== c.id) first.current = { id: c.id, tab: defaultTab(c) };
@@ -504,24 +517,31 @@ export function CasePanel() {
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (c?.id) head.current?.focus({ preventScroll: true }); }, [c?.id]);
   if (!c || !t) return null;
+  // Expand and close belong to the surface, not to the reading column: in the drawer they sit at its top right, beside
+  // the status; expanded, they stay in the surface's corner (Léo, 11/12), where the hand already finds them.
+  const controls = (
+    <span className={cn('flex shrink-0 items-center', expanded ? 'absolute top-5 right-4 z-20' : '-mr-2')}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => setExpanded(!expanded)} aria-label={expanded ? 'Recolher' : 'Expandir'}>{expanded ? <Minimize2 /> : <Maximize2 />}</Button>
+        </TooltipTrigger>
+        <TooltipContent>{expanded ? 'Recolher ao lado da lista' : 'Expandir na área de trabalho'}</TooltipContent>
+      </Tooltip>
+      <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
+    </span>
+  );
   return (
     <section aria-label="Detalhes do caso" data-case-panel={expanded ? 'expanded' : 'drawer'}
-      className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : 'w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in slide-in-from-right-4 fade-in-0 duration-200 motion-reduce:animate-none')}>
+      className={cn('relative flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : cn('w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in fade-in-0 motion-reduce:animate-none', entrySlide ? 'slide-in-from-right-[35%] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]' : 'slide-in-from-right-4 duration-200'))}>
+      {expanded && controls}
       <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
         <div className={cn('grid gap-4', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-5')}>
-          <div className="flex items-center justify-between gap-3">
+          {/* Status sits close to the title it qualifies (Léo, 10/12): the 32 px controls no longer push the title down. */}
+          <div className="-mb-2.5 flex items-center justify-between gap-3">
             <CaseKind c={c} />
-            <span className="-mr-2 flex shrink-0 items-center">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => setExpanded(!expanded)} aria-label={expanded ? 'Recolher' : 'Expandir'}>{expanded ? <Minimize2 /> : <Maximize2 />}</Button>
-                </TooltipTrigger>
-                <TooltipContent>{expanded ? 'Recolher ao lado da lista' : 'Expandir na área de trabalho'}</TooltipContent>
-              </Tooltip>
-              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
-            </span>
+            {!expanded && controls}
           </div>
-          <div className="grid gap-5">
+          <div className="grid gap-4">
             <div ref={head} tabIndex={-1} className="outline-none"><CaseTitle c={c} /></div>
             <KeyFacts c={c} />
           </div>

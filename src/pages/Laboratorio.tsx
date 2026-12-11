@@ -288,7 +288,7 @@ const PRINCIPLES: { term: string; meaning: string; evidence: string; where: stri
   { term: 'Human-in-the-loop', meaning: 'Nada chega ao hóspede sem uma pessoa.', evidence: 'Só a Sofia envia, e o Enviar diz o que sai.', where: 'Decidir · Intervir' },
   { term: 'Mixed-initiative interaction', meaning: 'IA e pessoa contribuem com o que cada uma sabe.', evidence: 'A nota do aniversário muda a sugestão, que passa a citar a nota como fonte.', where: 'Intervir' },
   { term: 'Progressive disclosure', meaning: 'O detalhe aparece quando é pedido.', evidence: 'Linha → painel do caso → quatro abas; o plano operacional começa recolhido.', where: 'Entender' },
-  { term: 'Error prevention and recovery', meaning: 'Evitar o erro antes; desfazer depois.', evidence: 'Enviar trava com pendência aberta; depois, 10 s para cancelar.', where: 'Intervir · Continuar' },
+  { term: 'Error prevention and recovery', meaning: 'Evitar o erro antes; desfazer depois.', evidence: 'Enviar trava com pendência aberta; depois, 6 s para cancelar.', where: 'Intervir · Continuar' },
   { term: 'Human oversight', meaning: 'A pessoa vê e pode retomar o que a IA faz.', evidence: 'Cada ação vai para Atividades; “Assumir este caso” faz a Aurelia parar.', where: 'Continuar' },
 ];
 

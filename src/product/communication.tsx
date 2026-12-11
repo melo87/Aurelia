@@ -25,14 +25,16 @@ const name = (who: string) => (who === 'sofia' ? 'Você' : who === 'aurelia' ? '
 // it keeps sender, time and a one-line preview; opening it shows the full original, never a mutable copy.
 // The phrases Aurelia used from a guest's message, highlighted in the message itself (the request is read here, in
 // the conversation, and nowhere else in the case).
-export function Marked({ text, marks }: { text: string; marks: string[] }) {
+// quiet: inside Aurelia's own summary (the Pedido), the phrases are underlined only, no fill, so the paragraph reads
+// as one line of thought; on the guest's words (Comunicação) they keep the fill that says "used by Aurelia".
+export function Marked({ text, marks, quiet }: { text: string; marks: string[]; quiet?: boolean }) {
   const re = new RegExp(`(${marks.map((x) => x.replace(/[.*+?^${}()|[\]\\€]/g, '\\$&')).join('|')})`, 'g');
   return <>{text.split(re).map((part, i) => marks.includes(part)
-    ? <mark key={i} className="rounded-sm bg-ai-highlight px-0.5 whitespace-nowrap text-foreground underline decoration-ai-accent underline-offset-[3px]" title="Usado pela Aurelia">{part}</mark>
+    ? <mark key={i} className={cn('whitespace-nowrap text-foreground underline decoration-ai-accent', quiet ? 'bg-transparent decoration-[1.5px] underline-offset-4' : 'rounded-sm bg-ai-highlight px-0.5 underline-offset-[3px]')} title="Usado pela Aurelia">{part}</mark>
     : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 
-export function MessageItem({ m, collapsed }: { m: Message; collapsed?: boolean }) {
+export function MessageItem({ m, collapsed, id }: { m: Message; collapsed?: boolean; id?: string }) {
   const out = m.direction === 'out';
   const head = (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4 text-muted-foreground">
@@ -50,7 +52,7 @@ export function MessageItem({ m, collapsed }: { m: Message; collapsed?: boolean 
     </div>
   );
   if (collapsed) return (
-    <li>
+    <li id={id} className="scroll-mt-4">
       <details className="group/msg" data-message-collapsed>
         <summary className="grid cursor-pointer list-none grid-cols-[24px_1fr_auto] items-start gap-2.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
           <Who who={m.from} size="md" />
@@ -63,7 +65,7 @@ export function MessageItem({ m, collapsed }: { m: Message; collapsed?: boolean 
     </li>
   );
   return (
-    <li className="grid grid-cols-[24px_1fr] gap-2.5">
+    <li id={id} tabIndex={id ? -1 : undefined} className="grid scroll-mt-4 grid-cols-[24px_1fr] gap-2.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <Who who={m.from} size="md" />
       <div className="grid min-w-0 gap-1.5">
         {head}
@@ -100,7 +102,7 @@ export function Composer({ to, channel, state, children, footer, lang }: {
   );
 }
 
-function Conversation({ title, channel, guest, messages, end, collapsed }: { title: string; channel?: Channel; guest?: boolean; messages: Message[]; end: ReactNode; collapsed?: boolean }) {
+function Conversation({ title, channel, guest, messages, end, collapsed, requestFirst }: { title: string; channel?: Channel; guest?: boolean; messages: Message[]; end: ReactNode; collapsed?: boolean; requestFirst?: boolean }) {
   const C = channel ? CHANNEL[channel] : null;
   return (
     <section className="grid gap-3" aria-label={`Conversa com ${title}`}>
@@ -108,11 +110,20 @@ function Conversation({ title, channel, guest, messages, end, collapsed }: { tit
         {C ? <C.icon className="size-3.5" aria-hidden /> : <MessageSquare className="size-3.5" aria-hidden />}
         <span className="text-foreground">{title}</span>{guest ? '· hóspede' : '· fornecedor ou equipe'}{C && <span>· {C.label}</span>}
       </h3>
-      {messages.length > 0 && <ol className={cn('grid', collapsed ? 'gap-3' : 'gap-6')}>{messages.map((m, i) => <MessageItem key={i} m={m} collapsed={collapsed} />)}</ol>}
+      {messages.length > 0 && <ol className={cn('grid', collapsed ? 'gap-3' : 'gap-6')}>{messages.map((m, i) => <MessageItem key={i} m={m} collapsed={collapsed} id={requestFirst && i === 0 ? 'case-request' : undefined} />)}</ol>}
       {end}
     </section>
   );
 }
+
+// "Ver pedido" from the reply under review: the guest's own request, in this same tab (opened when folded).
+export const goToRequest = () => {
+  const li = document.getElementById('case-request'); if (!li) return false;
+  const d = li.querySelector('details'); if (d) d.open = true;
+  li.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  (li.querySelector<HTMLElement>('summary') ?? li).focus?.({ preventScroll: true });
+  return true;
+};
 
 // Who the conversation is with: the party that is neither Sofia nor Aurelia.
 const counterpart = (m: Message) => (m.direction === 'out' ? m.to : m.from);
@@ -152,7 +163,7 @@ export function CommunicationView({ c, composer, guestEnd, goIntervention, colla
 
   return (
     <div className="grid gap-6">
-      <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} end={guestEndNode} collapsed={collapseHistory} />
+      <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} end={guestEndNode} collapsed={collapseHistory} requestFirst={!!req} />
       {[...others].map(([who, msgs]) => {
         const since = waitingSince(msgs);
         return (

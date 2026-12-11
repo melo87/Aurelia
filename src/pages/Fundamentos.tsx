@@ -4,10 +4,9 @@
 // efeito (risco × urgência; abordagem → mensagem). Depois, a autonomia, os riscos aceitos e os limites do protótipo.
 // Cada momento abre no produto pela porta de cena, que nunca substitui trabalho em andamento sem perguntar.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GUEST_REPLY_WINDOW_H } from '../data/scenario';
-import { ENTRY, Lead, PageIntro, Shot, SiteFrame } from './Site';
+import { ENTRY, Lead, PageIntro, SiteFrame } from './Site';
 import { Annotated } from './case/Annotated';
 import { Autonomy } from './case/Autonomy';
 import { ApproachDemo, RiskDemo } from './case/Motion';
@@ -133,17 +132,10 @@ export default function Fundamentos() {
 
           <Moment n={3}>
             <div className="grid gap-5">
-              <Claim title="O envio pode ser cancelado por 10 segundos">Depois, a Aurelia acompanha, e a concierge reassume quando quiser.</Claim>
-              <div className="grid gap-3">
-                <Shot src={`${IMG}continuar-janela-de-envio.webp`} w={573} h={64} className="max-w-xl" alt="Aguardando envio: a mensagem ainda é sua e pode ser cancelada, com Cancelar envio." />
-                <ArrowDown className="ml-8 size-4 text-muted-foreground" aria-hidden />
-                <Shot src={`${IMG}continuar-enviado.webp`} w={972} h={323} alt="O caso depois do envio: situação atual, próximo passo da Aurelia, próximo marco e quando volta para você." />
-              </div>
-            </div>
-            <div className="grid gap-5">
               <Claim title="Autonomia proporcional ao risco">Quem age depende do risco, da reversibilidade e da autorização.</Claim>
               <Autonomy />
             </div>
+            {/* 10/12 (Léo): o envio cancelável saiu; Continuar fica só com a Autonomia. */}
           </Moment>
 
           <section id="riscos" aria-label="Riscos e limites" className="grid scroll-mt-24 grid-cols-2 gap-10 border-t pt-10">

@@ -36,9 +36,9 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
 
 // Pinned above the priority order: the briefing's case (the Hartley's boat), so whoever opens the prototype meets it
 // first. Marked with a pin, so the order below still reads as the rule (safety, then deadline).
-// Only while it needs her: once sent, it follows the rule like any other case.
+// Also after the send (10/12, Léo): the demo's case stays on top while open; closed, it follows the rule.
 const PINNED = ['hartley'];
-const isPinned = (c: LiveCase) => PINNED.includes(c.id) && c.state === 'needs-you';
+const isPinned = (c: LiveCase) => PINNED.includes(c.id) && c.state !== 'done';
 
 // What the case needs next, in a few words: Aurelia's recommendation or what the decision requires when it is hers,
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
@@ -48,7 +48,7 @@ const nextOf = (c: LiveCase) =>
       : (c.brief.next ?? c.nextStep ?? c.returnsWhen);
 
 export function Inbox() {
-  const { all: every, now } = useCases();
+  const { all: every, now, s } = useCases();
   const { inScope } = useScope();
   const { id: openId, open } = useCaseSheet();
   const compact = useCompact();
@@ -107,23 +107,24 @@ export function Inbox() {
         )}
       </div>
 
-      <div className="min-w-0 overflow-x-auto">
+      <div className="@container min-w-0 overflow-x-auto">
         <Table aria-label="Casos por prioridade" data-layout={compact ? 'compact' : 'wide'} className="table-fixed">
           {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só.
               Compacta (caso aberto ao lado): Responsável e Agir até têm largura fixa, a do próprio rótulo e a do prazo
-              relativo, para não encostarem quando a lista estreita; o título do caso quebra no espaço que sobra. */}
+              relativo, para não encostarem quando a lista estreita; o título do caso quebra no espaço que sobra. Em janelas
+              estreitas (container), Status sai abaixo de 28rem (1280 com a lateral aberta) e Agir até abaixo de 20rem: o caso nunca se sobrepõe. */}
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-10 pl-3 font-normal text-muted-foreground">Caso</TableHead>
               {!compact && <TableHead className="h-10 w-[17%] font-normal text-muted-foreground">Hóspede</TableHead>}
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[11rem]' : 'w-[19%]')}>Status</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[11rem] @max-[28rem]:hidden' : 'w-[19%]')}>Status</TableHead>
               {!compact && <TableHead className="h-10 w-[11%] font-normal text-muted-foreground">Responsável</TableHead>}
-              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.25rem] pr-3' : 'w-[10%]')}>Agir até</TableHead>
+              <TableHead className={cn('h-10 font-normal text-muted-foreground', compact ? 'w-[6.25rem] pr-3 @max-[20rem]:hidden' : 'w-[10%]')}>Agir até</TableHead>
               {!compact && <TableHead className="h-10 w-[21%] pr-3 font-normal text-muted-foreground">Próxima ação</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && isPinned(c)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && isPinned(c)} unread={s.unread.includes(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
             {rows.length === 0 && <TableRow><TableCell colSpan={cols} className="h-24 text-center text-muted-foreground">{extras.length ? 'Nenhum caso com esses filtros neste escopo' : 'Nenhum caso neste escopo'}</TableCell></TableRow>}
           </TableBody>
         </Table>
@@ -135,7 +136,7 @@ export function Inbox() {
 // One row, one case, the same for every state. Wide: case (title, nature, safety), guest, status, owner, deadline to
 // act, next action (one line; the full reading is in the details). Compact (the case open beside it): the guest's
 // name goes inside the case cell; owner and next action stay in the details panel, so status reads on one line. The title button covers the row; the selected case stays marked while it is open.
-function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compact: boolean; pinned: boolean; selected: boolean; onOpen: () => void }) {
+function CaseRow({ c, compact, pinned, unread, selected, onOpen }: { c: LiveCase; compact: boolean; pinned: boolean; unread: boolean; selected: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
   const place = placeOf(c.guestId);
   const risk = c.safety && c.state !== 'done';
@@ -144,12 +145,15 @@ function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compac
     : <span className="text-muted-foreground">{c.kind}</span>;
   const next = nextOf(c);
   return (
-    <TableRow className="group/row relative align-top" data-state={selected ? 'selected' : undefined} data-case={c.id}>
+    // Unread (11/12): changed while she was elsewhere. A dot and a bold title, like a new message; the row arrives with a
+    // short fade so the move between scopes is seen. Opening the case clears it.
+    <TableRow className={cn('group/row relative align-top', unread && 'bg-primary/[0.04] animate-in fade-in-0 slide-in-from-top-1 duration-500 motion-reduce:animate-none')} data-state={selected ? 'selected' : undefined} data-case={c.id} data-unread={unread ? '' : undefined}>
       <TableCell className="py-3.5 align-top pl-3 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
           <span className="flex items-start gap-1.5">
             {pinned && <Pin className="mt-0.5 size-3.5 shrink-0 rotate-45 text-muted-foreground" aria-label="Fixado" />}
-            <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+            {unread && <span aria-hidden data-unread-dot className={cn('mt-1.5 size-2 shrink-0 rounded-full', c.safety && c.state !== 'done' ? 'bg-destructive' : 'bg-primary')} />}
+            <button type="button" className={cn(hitArea, 'text-left', unread ? 'font-semibold' : 'font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}${unread ? ', novo' : ''}`}>{c.title}</button>
           </span>
           {compact && <span className="text-muted-foreground">{g.name}</span>}
           {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}
@@ -161,9 +165,9 @@ function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compac
           <span className="grid gap-0.5"><span>{g.name}</span><span className="text-xs text-muted-foreground">{place}{g.vip && ' · VIP'}</span></span>
         </TableCell>
       )}
-      <TableCell className="py-3.5 align-top whitespace-normal"><StatusLabel c={c} /></TableCell>
+      <TableCell className={cn('py-3.5 align-top whitespace-normal', compact && '@max-[28rem]:hidden')}><StatusLabel c={c} short /></TableCell>
       {!compact && <TableCell className="py-3.5 align-top whitespace-normal"><OwnerLabel c={c} /></TableCell>}
-      <TableCell className={cn('py-3.5 align-top', compact && 'pr-3')}><Due c={c} align="start" actOnly /></TableCell>
+      <TableCell className={cn('py-3.5 align-top', compact && 'pr-3 @max-[20rem]:hidden')}><Due c={c} align="start" actOnly /></TableCell>
       {!compact && <TableCell className="py-3.5 align-top pr-3 whitespace-normal text-muted-foreground">{next ? <span className="line-clamp-1" title={next}>{next}</span> : <span className="text-muted-foreground/60">—</span>}</TableCell>}
     </TableRow>
   );

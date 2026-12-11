@@ -1,6 +1,6 @@
 // The vocabulary every view uses to show a case: state, nature, owner, deadline, guest. One component per idea,
 // so a case reads the same in a table row, a card, a timeline marker, a search result and the details panel.
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import { CheckCircle2, CircleDot, Clock, Hourglass, Layers, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -105,9 +105,28 @@ export function GuestLine({ guestId, size = 'lg', room = true, wrap }: { guestId
 // Expanding only changes the composition: same case, same tab, same work, the view kept (hidden) behind it.
 export type DetailTab = 'contexto' | 'atividades' | 'intervencao' | 'comunicacao';
 let opener: HTMLElement | null = null;
+
+// Entering from the case study: the Inbox shows for a beat, then the Hartley case slides in next to it (the queue,
+// then the exception). Only on that click, never on reload or a shared link, and never with reduced motion. While it
+// holds, the open case reads as closed; the address already names it, so nothing else changes.
+let introHold = false;
+const introSubs = new Set<() => void>();
+const setIntro = (v: boolean) => { introHold = v; introSubs.forEach((f) => f()); };
+// The navigation arrives folded (icons); the Inbox shows for a beat, then the case slides in. Nothing else moves.
+export const ENTRY_INTRO = { openCase: 600 };
+let slideNext = false; // the case panel that mounts right after the intro takes the long, soft slide
+export const takeEntrySlide = () => { const v = slideNext; slideNext = false; return v; };
+export function startEntryIntro() {
+  if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setIntro(true);
+}
+export const endEntryIntro = () => { slideNext = true; setIntro(false); };
+export function useEntryIntro() {
+  return useSyncExternalStore((f) => { introSubs.add(f); return () => { introSubs.delete(f); }; }, () => introHold);
+}
 export function useCaseSheet() {
   const [params, setParams] = useSearchParams();
-  const id = params.get('caso');
+  const hold = useEntryIntro();
+  const id = hold ? null : params.get('caso');
   const tab = params.get('aba') as DetailTab | null;
   const expanded = !!id && params.get('expandido') === '1';
   const open = useCallback((caseId: string, t?: DetailTab) => {
@@ -155,11 +174,14 @@ export function useScope() {
 
 // Status = a situação operacional, em ícone + palavra, com a cor do estado (DESIGN.md §2). Não diz quem conduz:
 // isso é o Responsável, numa coluna própria. Os textos são os do modelo (c.status), nunca deduzidos do responsável.
-export function StatusLabel({ c }: { c: LiveCase }) {
+// In a list (short), waiting reads only "Aguardando", the scope's own word (Léo, 10/12): on whom it waits (guest,
+// supplier, an internal team) is in the case header; the full text stays for screen readers.
+export function StatusLabel({ c, short }: { c: LiveCase; short?: boolean }) {
+  const brief = short && c.state === 'waiting' && c.queuedLeft === null;
   const queued = c.queuedLeft !== null;
   const Icon = queued ? Hourglass : STATE_ICON[c.state];
   const tone = c.state === 'needs-you' ? 'text-warning' : c.state === 'with-aurelia' ? 'text-ai' : c.state === 'done' ? 'text-success' : 'text-muted-foreground';
-  return <span className={cn('flex min-w-0 items-start gap-1.5 [&>svg]:mt-0.5', tone)} data-status={c.state}><Icon className="size-3.5 shrink-0" aria-hidden /><span>{c.status}</span></span>;
+  return <span className={cn('flex min-w-0 items-start gap-1.5 [&>svg]:mt-0.5', tone)} data-status={c.state}><Icon className="size-3.5 shrink-0" aria-hidden />{brief ? <span title={c.status}>Aguardando<span className="sr-only">: {c.status}</span></span> : <span>{c.status}</span>}</span>;
 }
 
 // Responsável = quem conduz o caso agora (a concierge ou a Aurelia), com avatar.

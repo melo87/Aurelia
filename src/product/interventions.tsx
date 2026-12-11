@@ -3,14 +3,13 @@
 // Replies from the kitchen, the front desk and the guests are simulated, and say so where they appear.
 import type { ReactNode } from 'react';
 import {
-  Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, MessageCircle, Undo2, X,
+  Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, Mail, MessageCircle, Undo2, X,
   Split, Forward,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldContent, FieldLabel, FieldTitle } from '@/components/ui/field';
-import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { boatOptions, budgetCapEur } from '../data/scenario';
@@ -60,7 +59,7 @@ export function Evidence({ kind, children, meta }: { kind: Line; children: React
 export function DecisionRecord({ title, detail, value, action, id }: { title: ReactNode; detail?: ReactNode; value?: string; action?: ReactNode; id?: string }) {
   return (
     <div id={id} className="flex items-start gap-2.5 rounded-md border px-3 py-3 text-sm" data-decision-record>
-      <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex items-baseline gap-3"><span className="font-semibold">{title}</span>{value && <span className="tabular-nums ml-auto shrink-0 font-medium">{value}</span>}</span>
         {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
@@ -125,7 +124,7 @@ function AlternativeBody({ o, radio }: { o: Alternative; radio?: ReactNode }) {
           <span className="grid gap-1 border-t pt-2">
             {o.conditions.map((x) => {
               const I = CONDITION_ICON[x.kind];
-              return <span key={x.text} className={cn('flex items-start gap-1.5 text-sm', x.kind === 'authorization' ? 'font-medium text-warning' : 'text-muted-foreground')}><I className="mt-0.5 size-3.5 shrink-0" aria-hidden />{x.text}</span>;
+              return <span key={x.text} className={cn('flex items-start gap-1.5 text-xs leading-4 font-normal', x.kind === 'authorization' ? 'text-warning' : 'text-muted-foreground')}><I className="size-3.5 shrink-0" aria-hidden />{x.text}</span>;
             })}
           </span>
         )}
@@ -195,25 +194,6 @@ export function EmptyState({ kind, title, children }: { kind: 'none' | 'no-actio
       <Icon className={cn('mt-0.5 size-4 shrink-0', kind === 'no-action' ? 'text-success' : 'text-muted-foreground')} aria-hidden />
       <div className="grid gap-0.5 text-sm"><span className="font-medium">{title}</span>{children && <span className="text-muted-foreground">{children}</span>}</div>
     </div>
-  );
-}
-
-// The send window, the same in every case: 10 s, visible, cancelable from wherever she is.
-export function SendWindow({ left, to, onCancel }: { left: number; to: string; onCancel?: () => void }) {
-  return (
-    <Alert variant="warning" role="status" className="has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]">
-      <Hourglass />
-      <AlertTitle>Aguardando envio · sai em {left} s</AlertTitle>
-      <AlertDescription className="w-full">
-        <span>A mensagem para {to} ainda não saiu.</span>
-        <Progress value={((SEND_WINDOW_S - left) / SEND_WINDOW_S) * 100} className="mt-1 h-1 bg-warning/20 [&>div]:bg-warning" aria-label="Tempo até o envio" />
-      </AlertDescription>
-      {onCancel && (
-        <div className="col-start-3 row-span-2 row-start-1 self-center">
-          <Button variant="outline" size="sm" className="bg-background" onClick={onCancel} autoFocus><Undo2 />Cancelar envio</Button>
-        </div>
-      )}
-    </Alert>
   );
 }
 
@@ -409,16 +389,15 @@ export function OkaforIntervention() {
 }
 
 export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) => void }) {
-  const { s, leftOf } = useSession();
+  const { s } = useSession();
   const p = s.cases.okafor;
   const step = (p?.step ?? 'open') as OkaforStep;
   const option = p?.option as OkaforOption | undefined;
-  const left = leftOf('okafor');
   const sent = step === 'sent' || step === 'done';
   const waitingReception = option === 'move' && (step === 'open' || step === 'reception');
   let composer: ReactNode;
   if (!option) composer = <ConversationState kind="approach">Nenhuma resposta escolhida. <Button variant="link" className="h-auto p-0" onClick={() => onTab('intervencao')}>Ir para Intervenção</Button></ConversationState>;
-  else if (step === 'queued' && left !== null) composer = <SendWindow left={left} to="Chidi Okafor" />;
+  else if (step === 'queued') composer = undefined; // the send window lives on the footer's edge (10/12)
   else if (!sent) composer = (
     <Composer to="Chidi & Ada Okafor" channel="app" state="draft" lang="en" footer={waitingReception
       ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" aria-hidden />Envio bloqueado até a recepção confirmar o 315</span>
@@ -453,7 +432,8 @@ export function HartleyRecord({ action }: { action?: ReactNode }) {
 
 /* ─── Hartley, seen from the panel: where it stands, and the way into its workspace ─── */
 export function HartleyBrief() {
-  const { s } = useSession();
+  const { s, update } = useSession();
+  const reply = s.hartleyReply;
   const edited = Object.values(s.edits).filter((x) => x.text !== x.base).length;
   const st = s.send.status;
   const pendingNote = !s.note && s.noteInput.trim();
@@ -472,17 +452,20 @@ export function HartleyBrief() {
         </Block>
       )}
       {st !== 'draft' && <Block label="Resultado">{st === 'sent'
-        ? <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta.</Outcome>
+        ? (reply === 'confirmed' ? <Outcome title="Privativo reservado · ter 09:31">A Aurelia revalidou a disponibilidade, reservou o barco para domingo, 19:00, e enviou a confirmação aos Hartley.</Outcome>
+          : reply === 'chose' ? <Alert><Mail /><AlertTitle>Os Hartley escolheram o Privativo · ter 09:31 · e-mail</AlertTitle><AlertDescription>Autorizaram os €1.400 por escrito. Falta a sua confirmação para a Aurelia reservar.</AlertDescription></Alert>
+          : <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta.</Outcome>)
         : <p className="text-sm text-muted-foreground">A mensagem está na fila de envio.</p>}</Block>}
+      {/* The answer also arrives on its own while she works on another case (product/notices.tsx); here, on demand. */}
+      {st === 'sent' && !reply && (
+        <Simulate onClick={() => update({ hartleyReply: 'chose', clock: 4 })}
+          note="Dado simulado: nesta demonstração a resposta chega sozinha uns segundos depois do envio.">Simular resposta dos Hartley</Simulate>
+      )}
     </div>
   );
 }
 
 export function HartleyComms({ c, collapse }: { c: LiveCase; collapse?: boolean }) {
-  const { s, sendLeft } = useSession();
-  const st = s.send.status;
-  const composer = st === 'queued' && sendLeft !== null
-    ? <SendWindow left={sendLeft} to="James Hartley" />
-    : undefined;
-  return <CommunicationView c={c} composer={composer} collapseHistory={collapse} />;
+  // While queued, the send window lives on the footer's edge (10/12): no card here.
+  return <CommunicationView c={c} collapseHistory={collapse} />;
 }

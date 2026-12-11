@@ -20,7 +20,7 @@ const TONE: Record<CaseState, string> = {
 };
 
 export function Kanban() {
-  const { inState } = useCases();
+  const { inState, s: { unread } } = useCases();
   const { scope } = useScope();
   // Num escopo, só a coluna dele, com os cartões em grade: nenhuma coluna vazia por obrigação.
   const cols = scope.state ? [scope.state] : STATES;
@@ -64,7 +64,7 @@ export function Kanban() {
                 </header>
                 <ul className={cn('grid min-h-0 content-start gap-2', single ? 'contents' : 'mt-1')}>
                   {list.length === 0 && <li className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">Nenhum caso</li>}
-                  {list.map((c) => <Card key={`${c.id}-${c.state}`} c={c} moved={moved.has(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+                  {list.map((c) => <Card key={`${c.id}-${c.state}`} c={c} moved={moved.has(c.id)} unread={unread.includes(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
                 </ul>
               </section>
             );
@@ -78,7 +78,7 @@ export function Kanban() {
 const SHORT: Record<CaseState, string> = { 'needs-you': 'Precisa de você', 'with-aurelia': 'Com a Aurelia', waiting: 'Aguardando', done: 'Concluídos' };
 
 // A closed card: type, title, guest and room, who holds it, and the deadline or the dependency that matters.
-function Card({ c, selected, moved, onOpen }: { c: LiveCase; selected: boolean; moved: boolean; onOpen: () => void }) {
+function Card({ c, selected, moved, unread, onOpen }: { c: LiveCase; selected: boolean; moved: boolean; unread: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
   const compact = c.state === 'done';
   const special = c.queuedLeft !== null || (c.state === 'needs-you' && c.status !== 'Precisa de você');
@@ -92,7 +92,11 @@ function Card({ c, selected, moved, onOpen }: { c: LiveCase; selected: boolean; 
       {c.safety && c.state !== 'done'
         ? <span className="flex items-center gap-1 text-xs font-medium text-destructive"><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>
         : <span className="text-xs text-muted-foreground">{c.kind}</span>}
-      <button type="button" onClick={onOpen} className={cn(hitArea, 'text-sm leading-snug font-semibold')} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+      {/* Unread (11/12): the same dot as the Inbox; the card title is already bold. */}
+      <span className="flex items-start gap-1.5">
+        {unread && <span aria-hidden data-unread-dot className={cn('mt-1.5 size-2 shrink-0 rounded-full', c.safety && c.state !== 'done' ? 'bg-destructive' : 'bg-primary')} />}
+        <button type="button" onClick={onOpen} className={cn(hitArea, 'text-sm leading-snug font-semibold')} aria-label={`Abrir: ${g.name}, ${c.title}${unread ? ', novo' : ''}`}>{c.title}</button>
+      </span>
       <span className="truncate text-xs text-muted-foreground">{g.name.replace('Família ', '')}{g.room ? ` · ${g.room}` : ''}</span>
       {special && <span className="mt-0.5"><StateBadge c={c} /></span>}
       {!compact && (

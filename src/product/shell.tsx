@@ -1,12 +1,12 @@
 // The workspace shell: shadcn Sidebar (inset variant) + a header. The sidebar has one destination, Casos; the scope
 // (which cases) is chosen inside the workspace, and the views (Inbox, Timeline, Kanban) choose how to see them. Recentes keeps the cases she opened, with their state. The shift is
 // context, not a destination: it lives in the header (time) and the footer (who, which shift). Search is in the header.
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
-  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
+  SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -24,7 +24,8 @@ import { guestById } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Perspective } from '../session';
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
-import { STATE_ICON, scopeHref, useCaseSheet, useScope } from './caseui';
+import { ENTRY_INTRO, STATE_ICON, endEntryIntro, scopeHref, useCaseSheet, useEntryIntro, useScope } from './caseui';
+import { Notices } from './notices';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 import { AureliaMark } from '@/components/aurelia-mark';
@@ -45,23 +46,48 @@ const SHORT_TITLE: Record<string, string> = {
 };
 
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
-  const { expanded } = useCaseSheet();
+  const { expanded, id: caseOpen } = useCaseSheet();
+  const intro = useEntryIntro();
+  const [enteredFromStudy] = useState(() => intro); // from the case study, the navigation starts folded
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider className="h-svh overflow-hidden" style={{ '--sidebar-width': '16rem' } as CSSProperties}>
+      <SidebarProvider defaultOpen={!enteredFromStudy} className="h-svh overflow-hidden" style={{ '--sidebar-width': '16rem' } as CSSProperties}>
         <AppSidebar view={view} />
+        {intro && <EntryIntro />}
+        <FoldOnCase />
+        <Notices />
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
           <SiteHeader />
           {/* The work area: the view and, next to it, the case. Expanded, the case takes the area and the view waits,
               hidden but mounted, so collapsing returns to the same view, scope and scroll position. */}
           <div className="flex min-h-0 min-w-0 flex-1">
-            <div id="work" className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto', expanded && 'hidden')}>{children}</div>
+            {/* With a case open beside it, a light veil steps the list back so the case leads (Léo, 10/12). It never
+                blocks: clicks go through, and it lifts while the pointer is on the list. */}
+            <div className={cn('group/work relative flex min-h-0 min-w-0 flex-1', expanded && 'hidden')}>
+              <div id="work" className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+              <div aria-hidden data-work-veil className={cn('pointer-events-none absolute inset-0 z-10 bg-background/45 transition-opacity duration-200 group-hover/work:opacity-0 motion-reduce:transition-none', caseOpen ? 'opacity-100' : 'opacity-0')} />
+            </div>
             <CasePanel />
           </div>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
   );
+}
+
+// Opening a case folds the navigation to icons (Léo, 10/12): the case needs the room, and the list stays beside it.
+// Only when the open case changes, so a sidebar she reopens by hand stays open while she works on that case.
+function FoldOnCase() {
+  const { id } = useCaseSheet();
+  const { setOpen, isMobile } = useSidebar();
+  useEffect(() => { if (id && !isMobile) setOpen(false); }, [id, isMobile, setOpen]);
+  return null;
+}
+
+// Entering from the case study (see startEntryIntro): the Inbox shows for a beat, then the case opens.
+function EntryIntro() {
+  useEffect(() => { const t = setTimeout(endEntryIntro, ENTRY_INTRO.openCase); return () => clearTimeout(t); }, []);
+  return null;
 }
 
 function AppSidebar({ view }: { view: View }) {
@@ -72,6 +98,8 @@ function AppSidebar({ view }: { view: View }) {
   const home = PERSPECTIVES[s.perspective].path;
   const inList = isPerspective(view);
   const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
+  const unread = s.unread.map(byId).filter(Boolean);
+  const urgentUnread = unread.some((c) => c!.safety && c!.state !== 'done');
 
   return (
     <Sidebar variant="inset" collapsible="icon" aria-label="Navegação" className="[&_[data-slot=sidebar-inner]]:px-1.5 [&_[data-slot=sidebar-inner]]:pt-2">
@@ -95,9 +123,14 @@ function AppSidebar({ view }: { view: View }) {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={inList} tooltip="Casos">
-                <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}><Layers /><span>Casos</span></Link>
+              <SidebarMenuButton asChild isActive={inList} tooltip={unread.length ? `Casos · ${unread.length} ${unread.length === 1 ? 'novo' : 'novos'}` : 'Casos'}>
+                <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}>
+                  {/* Unread, as in a messenger (11/12): a dot on the icon when folded, the count when open; red if one is safety. */}
+                  <span className="relative flex"><Layers />{unread.length > 0 && <span aria-hidden data-unread-dot className={cn('absolute -top-1 -right-1 hidden size-2 rounded-full ring-2 ring-sidebar group-data-[collapsible=icon]:block', urgentUnread ? 'bg-destructive' : 'bg-primary')} />}</span>
+                  <span>Casos</span>{unread.length > 0 && <span className="sr-only">, {unread.length} {unread.length === 1 ? 'caso novo' : 'casos novos'}</span>}
+                </Link>
               </SidebarMenuButton>
+              {unread.length > 0 && <SidebarMenuBadge data-unread-count className={cn('rounded-full px-1.5 text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground', urgentUnread ? 'bg-destructive' : 'bg-primary')}>{unread.length}</SidebarMenuBadge>}
             </SidebarMenuItem>
             {/* The way back to the case study, right under Casos (Léo, 07/12): the product is one stop of the
                 presentation, not a dead end. It returns to the page she came from. */}

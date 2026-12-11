@@ -1,9 +1,7 @@
-// Visão geral: what the Aurelia is, the problem, the concierge's role and the way in, over the real workspace;
+// Visão geral: what the Aurelia is, the problem, the concierge's role, over the real workspace;
 // then the morning this work is about, in three facts. Continuity is the header and the footer, nothing else.
-import { Link } from 'react-router';
-import { ArrowRight, CalendarHeart, Scale, Sailboat } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ENTRY, Lead, Shot, SiteFrame } from './Site';
+import { CalendarHeart, Scale, Sailboat } from 'lucide-react';
+import { Lead, Shot, SiteFrame } from './Site';
 
 const HARTLEY = {
   asked: { label: 'O pedido', value: 'Barco privativo no domingo, de preferência até €1.000.', note: 'Esgotado.' },
@@ -20,10 +18,6 @@ export default function Home() {
           <p className="max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
             Concierge de hotel de luxo com agentes de IA. Uma concierge acompanha 40 hóspedes; a interface mostra só o que exige o julgamento dela.
           </p>
-          <div className="flex items-center gap-4">
-            <Button size="lg" asChild><Link to={ENTRY}>Abrir a Aurelia<ArrowRight /></Link></Button>
-            <span className="text-sm text-muted-foreground">Turno da concierge Sofia Marchetti, terça, 09:10.</span>
-          </div>
         </div>
         <Shot src="/case/visao-geral-workspace.webp" w={1440} h={900} className="[&>div]:shadow-xl [&>div]:shadow-black/5"
           alt="A Aurelia com o caso dos Hartley maximizado, na aba Intervenção: a sugestão da Aurelia e as duas alternativas que a concierge ordena." />

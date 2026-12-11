@@ -1,6 +1,6 @@
 // Autonomia proporcional ao risco. Primeiro o Privativo atravessando os mecanismos, do rascunho à reserva (quem
 // recomenda, quem decide a abordagem, quem envia, quem autoriza o valor, quem revalida e reserva). Abaixo, para
-// aprofundar, os cinco mecanismos de controle e responsabilidade, não uma escala: quem age e a regra (o exemplo
+// aprofundar, os cinco mecanismos como lista discreta (referência, não uma segunda figura): quem age e a regra (o exemplo
 // é o fluxo acima; os exemplos por mecanismo ficam no código, para a apresentação).
 import { ArrowRight, Ban } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -56,17 +56,19 @@ export function Autonomy() {
           ))}
         </ol>
       </figure>
-      <div className="grid gap-3">
+      {/* Reference, not a second figure: the flow above already shows the mechanisms at work, so this is a quiet list
+          (no cards, no avatars), one line per mechanism: name, who, rule. */}
+      <div className="grid gap-2">
         <h4 className="text-xs font-medium text-muted-foreground">Os cinco mecanismos, para aprofundar</h4>
-        <ul className="grid grid-cols-5 gap-x-3" aria-label="Mecanismos de controle">
+        <dl className="grid grid-cols-[11rem_13rem_minmax(0,1fr)] divide-y border-y text-sm" aria-label="Mecanismos de controle">
           {MECHANISMS.map((m) => (
-            <li key={m.name} className={cn('row-span-3 grid grid-rows-subgrid gap-y-2 rounded-xl border p-4', m.who === 'none' && 'border-destructive/25 bg-destructive-muted/40')}>
-              <span className="grid content-start justify-items-start gap-1.5 text-xs text-muted-foreground"><WhoMark who={m.who} />{m.whoLabel}</span>
-              <span className={cn('text-sm font-semibold', m.who === 'none' && 'text-destructive')}>{m.name}</span>
-              <span className="text-sm text-pretty text-muted-foreground">{m.rule}</span>
-            </li>
+            <div key={m.name} className="col-span-3 grid grid-cols-subgrid items-baseline gap-x-6 py-2.5">
+              <dt className={cn('font-medium', m.who === 'none' && 'text-destructive')}>{m.name}</dt>
+              <dd className="text-xs text-muted-foreground">{m.whoLabel}</dd>
+              <dd className="text-pretty text-muted-foreground">{m.rule}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </div>
     </div>
   );

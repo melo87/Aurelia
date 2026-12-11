@@ -22,6 +22,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 import { useCases } from '../product/model';
 import { Analysis, CaseKind, KeyFacts, CaseTitle, CaseNotice, Situation } from '../product/CaseDetails';
+import { Notice } from '../product/notices';
 import { CaseFooter } from '../product/footer';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
@@ -166,7 +167,7 @@ export default function Sistema() {
               <span className="flex items-center gap-2 text-sm"><GuestAvatar name="James Hartley" size="md" />Hóspede</span>
             </Spec>
             <Spec label="Texto que veio da nota da Sofia, no rascunho da Aurelia">
-              <p className="text-sm">We look forward to welcoming you back on Friday<mark className="rounded-sm bg-ai-highlight px-0.5 underline decoration-ai-accent underline-offset-[3px]">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
+              <p className="text-sm">We look forward to welcoming you on Friday<mark className="rounded-sm bg-ai-highlight px-0.5 underline decoration-ai-accent underline-offset-[3px]">, and wish you a very happy tenth anniversary on Sunday.</mark></p>
             </Spec>
           </Block>
 
@@ -264,7 +265,7 @@ export default function Sistema() {
             <div className="grid gap-2">
               <span className="text-xs font-medium text-muted-foreground">Barra de envio · presa ao conteúdo que sai</span>
               <div className="flex items-center gap-4 rounded-xl border px-5 py-3">
-                <div className="grid flex-1 gap-0.5 text-sm"><span className="font-medium">1 parágrafo seu, o resto da Aurelia</span><span className="text-xs text-muted-foreground">Revisão humana · sai após 10 s, cancelável</span></div>
+                <div className="grid flex-1 gap-0.5 text-sm"><span className="font-medium">1 parágrafo seu, o resto da Aurelia</span><span className="text-xs text-muted-foreground">Revisão humana · sai após 6 s, cancelável</span></div>
                 <Button><Send />Enviar para James Hartley</Button>
               </div>
             </div>
@@ -418,6 +419,11 @@ function CaseGrammar() {
           </div>
         </div>
         <div className="grid content-start gap-6">
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Notice · aviso de mudança (Sonner) e aviso urgente, de segurança</span>
+            <Notice id="sistema-a" tone="notice" title="Os Hartley responderam" onOpen={() => {}}>Escolheram o Privativo e autorizaram os €1.400 por escrito. A confirmação é sua.</Notice>
+            <Notice id="sistema-b" tone="urgent" title="O chef enviou o protocolo de alérgenos" onOpen={() => {}}>Mesa do chef, Família Nakamura. Só você confirma a mesa, antes das 16:00.</Notice>
+          </div>
           <div className="grid gap-2">
             <span className="text-xs font-medium text-muted-foreground">CaseNotice · segurança e caso assumido (pausa)</span>
             <CaseNotice c={n} />

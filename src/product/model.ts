@@ -8,6 +8,7 @@ import {
   type Activity, type CaseRecord, type CaseState, type Message, type OkaforOption, type Prop,
 } from '../data/cases';
 import { CLOCK, hartleyBody, simNow, useSession, type Progress, type Session } from '../session';
+import { hartleyAhead, type NextStep } from './FollowUp';
 
 // Aurelia's reading of a case, in the parts a decision needs: what is going on, what she recommends, what she does
 // next, and when a person has to step in. Only the parts that apply are filled; one sentence is often enough.
@@ -30,6 +31,7 @@ export interface LiveCase extends CaseRecord {
   brief: Brief;
   synthesis: string;       // the situation alone, for one-line uses
   messages: Message[];     // recorded communication, oldest first
+  ahead?: NextStep[];      // what is still to come, read as the tail of Atividades (Hartley after the send)
 }
 
 export const STATE_LABEL: Record<CaseState, string> = {
@@ -45,9 +47,16 @@ const sameDay = (iso: string | undefined, now: string) => !!iso && iso.slice(0, 
 const atOf = (p: Progress | undefined, who: string) => p?.log.find((l) => l.who === who)?.at ?? 'ter 09:10';
 
 /* ─── Hartley: the case developed end to end ─────────────────────────────── */
+// The Hartleys' answer, simulated: it arrives while Sofia is on another case (product/notices.tsx).
+export const HARTLEY_REPLY = 'Dear Sofia,\n\nThank you for the options. We would love the private cruise, just the two of us. We are happy to go ahead at €1,400 and confirm our approval in writing.\n\nBest regards,\nJames Hartley';
 function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
   const st = s.send.status;
+  const reply = st === 'sent' ? s.hartleyReply : undefined;
   const log: Activity[] = [];
+  if (reply === 'confirmed') log.push(
+    { at: 'ter 09:31', who: 'aurelia', text: 'Reservou o Privativo e enviou a confirmação aos Hartley', result: 'Concluído' },
+    { at: 'ter 09:31', who: 'sofia', text: 'Confirmou o Privativo, €1.400', result: 'Autorização por escrito dos Hartley' });
+  if (reply) log.push({ at: 'ter 09:31', who: 'James Hartley', text: 'Respondeu: escolheu o Privativo e autorizou €1.400 por escrito', simulated: true });
   // Taking the case over is recorded while it lasts; giving it back restores Aurelia, and the entry goes with it.
   if (st === 'sent' && s.owned) log.push({ at: `ter ${CLOCK[s.clock]}`, who: 'sofia', text: 'Assumiu o caso', result: 'Ações autônomas da Aurelia pausadas' });
   if (st === 'sent') log.push({ at: 'ter 09:24', who: 'sofia', text: 'Enviou a mensagem aos Hartley', result: 'Aguardando a resposta' });
@@ -65,6 +74,13 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
   const messages: Message[] = st === 'sent'
     ? [{ at: 'ter 09:24', channel: 'e-mail', from: 'sofia', to: 'James Hartley', direction: 'out', lang: 'en', subject: hartleyDraft.subject, text: s.send.status === 'sent' ? (s.send.body ?? hartleyBody(s)) : '' }]
     : [];
+  if (reply) messages.push({ at: 'ter 09:31', channel: 'e-mail', from: 'James Hartley', to: 'Sofia Marchetti', direction: 'in', lang: 'en', simulated: true, text: HARTLEY_REPLY });
+  if (reply === 'chose') return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages, ahead: hartleyAhead('chose'),
+    brief: { situation: 'Os Hartley escolheram o Privativo e autorizaram os €1.400 por escrito.',
+      next: 'Confirmar o Privativo: a Aurelia revalida a disponibilidade, reserva e confirma aos Hartley.',
+      human: 'A confirmação é sua.' } };
+  if (reply === 'confirmed') return { state: 'done', owner: 'sofia', status: 'Concluído', log, context, messages,
+    brief: { situation: 'Privativo reservado para domingo, 19:00. A Aurelia enviou a confirmação aos Hartley.' } };
   if (st === 'draft') {
     return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages,
       brief: {
@@ -79,11 +95,11 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
     return { state: 'needs-you', owner: 'sofia', status: 'Aguardando envio', queuedLeft: sendLeft, log, context, messages,
       brief: { situation: 'A mensagem está na fila de envio. Até sair, ainda é sua e pode ser cancelada.' } };
   }
-  return { state: 'waiting', owner: s.owned ? 'sofia' : 'aurelia', paused: s.owned, status: s.owned ? 'Aguardando os Hartley · Aurelia pausada' : 'Aguardando os Hartley', waitingOn: 'James Hartley', log, context, messages,
+  return { ahead: hartleyAhead('waiting'), state: 'waiting', owner: s.owned ? 'sofia' : 'aurelia', paused: s.owned, status: s.owned ? 'Aguardando os Hartley · Aurelia pausada' : 'Aguardando os Hartley', waitingOn: 'James Hartley', log, context, messages,
     returnsWhen: 'Quando responderem; sem resposta, qua 18:00',
     brief: s.owned
-      ? { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado. Nada é reservado antes da resposta.', human: 'Quando responderem; sem resposta, qua 18:00.' }
-      : { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado. Nada é reservado antes da resposta.', next: 'Acompanhar a resposta, cobrar o spa e pedir a extensão da pré-reserva na qua 10:00.', human: 'Quando responderem; sem resposta, qua 18:00.' } };
+      ? { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado.', human: 'Quando responderem; sem resposta, qua 18:00.' }
+      : { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado.', next: 'Acompanhar a resposta, cobrar o spa e pedir a extensão da pré-reserva na qua 10:00.', human: 'Quando responderem; sem resposta, qua 18:00.' } };
 }
 
 /* ─── Nakamura: a safety exception, investigated and escalated ───────────── */

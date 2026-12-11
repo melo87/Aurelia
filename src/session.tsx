@@ -1,10 +1,12 @@
 // One place for everything Sofia has done in this session. The URL only says where she is; this says what
-// she did. Kept in sessionStorage so navigating, reloading or using the browser's Back never loses or
-// repeats work. Nothing here is a presentation state: it is the product's own memory of the shift.
+// she did. Kept in sessionStorage so navigating or using the browser's Back never loses or repeats work. A reload
+// starts the simulation over (Léo, 10/12): whoever evaluates can always replay the case from zero. Nothing here is a presentation state: it is the product's own memory of the shift.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
 
-export const SEND_WINDOW_S = 10;
+export const SEND_WINDOW_S = 6; // 11/12 (Léo): 10 s era longo para o ritmo da demonstração
+// The Hartleys answer a few seconds after the message leaves (Léo, 11/12): whoever evaluates feels a live product.
+export const REPLY_AFTER_MS = 3000;
 export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
 
 // A Sofia edit. base = Aurelia's text when she edited it. fromMention = she edited a version that mentioned
@@ -26,11 +28,16 @@ export interface Session {
   edits: Record<string, Edit>;
   send: Send;
   owned: boolean;         // Sofia took the case back from Aurelia
-  clock: number;          // furthest moment reached: 0 shift, 1 case, 2 message, 3 sent. Time never runs back.
+  clock: number;          // furthest moment reached: 0 shift, 1 case, 2 message, 3 sent, 4 the Hartleys' answer. Time never runs back.
   lastPath: string;       // where she was, for "continue where I left off"
   perspective: Perspective; // the way she chose to look at the cases: same work, another organisation
   recent: string[];       // cases she opened, newest first: "continue where I left off"
   cases: Record<string, Progress>; // work on cases other than Hartley's boat (Nakamura, Okafor)
+  // The Hartleys' answer, simulated (11/12): it arrives while Sofia works on another case. 'chose' = they chose the
+  // Privativo and authorised it in writing; 'confirmed' = she confirmed and the Aurelia booked it.
+  hartleyReply?: 'chose' | 'confirmed';
+  replyAt?: number;       // when the Hartleys' answer arrives: set only when the message leaves in this session
+  unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
 }
 
 // Work on a case outside the Hartley flow. step is the case's own state machine (see product/model.ts); a message
@@ -55,7 +62,7 @@ export const PERSPECTIVES: Record<Perspective, { label: string; path: string }> 
 export const initialSession: Session = {
   note: false, noteText: '', noteInput: '', profile: false, tone: 'mention', lead: 'B', leadChosen: false,
   edits: {}, send: { status: 'draft' }, owned: false, clock: 0, lastPath: '/aurelia', perspective: 'inbox',
-  recent: [], cases: {},
+  recent: [], cases: {}, unread: [],
 };
 
 // The text of the Hartley e-mail as it stands: each paragraph, Sofia's edit when she made one, otherwise Aurelia's.
@@ -67,7 +74,7 @@ export function hartleyBody(s: Pick<Session, 'note' | 'tone' | 'lead' | 'edits'>
   }).join('\n\n');
 }
 
-export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
+export const CLOCK = ['09:10', '09:18', '09:22', '09:24', '09:31'];
 // The one time reference of the simulation: the shift's date (scenario NOW) at the clock the session has reached.
 // Relative deadlines, urgency, the Timeline's "now" and the header clock all read it; nothing reads the real time.
 export const simNow = (clock: number) => `${NOW.slice(0, 10)}T${CLOCK[clock] ?? CLOCK[0]}`;
@@ -83,12 +90,17 @@ export const PATHS = {
 } as const;
 
 const KEY = 'aurelia:session:v1';
+let booted = false; // only the page's first read can be a reload
 function load(): Session {
   try {
+    const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const first = !booted; booted = true;
+    if (first && nav?.type === 'reload') { sessionStorage.removeItem(KEY); return initialSession; }
     const raw = sessionStorage.getItem(KEY);
     if (!raw) return initialSession;
     const s = { ...initialSession, ...JSON.parse(raw) } as Session;
     if (!(s.perspective in PERSPECTIVES)) s.perspective = 'inbox'; // the old Briefing view is now a synthesis
+    if (!Array.isArray(s.unread)) s.unread = [];
     return s;
   } catch { return initialSession; }
 }
@@ -99,6 +111,8 @@ function save(s: Session) {
 // Anything Sofia did that a reset would lose. Looking around (opening the case, the clock) is not work.
 export function progressOf(s: Session): string[] {
   const out: string[] = [];
+  if (s.hartleyReply === 'confirmed') out.push('o Privativo confirmado aos Hartley');
+  else if (s.hartleyReply) out.push('a resposta dos Hartley');
   if (s.send.status === 'sent') out.push('a mensagem enviada aos Hartley');
   if (s.send.status === 'queued') out.push('a mensagem aguardando envio');
   if (s.note) out.push(s.profile ? 'a nota do aniversário, salva no perfil' : 'a nota do aniversário');
@@ -117,7 +131,7 @@ const CASE_NAMES: Record<string, string> = { nakamura: 'Nakamura', okafor: 'Okaf
 
 const same = (a: Session, b: Session) =>
   a.note === b.note && a.profile === b.profile && a.tone === b.tone && a.lead === b.lead && a.leadChosen === b.leadChosen &&
-  a.send.status === b.send.status && a.owned === b.owned && a.noteInput.trim() === b.noteInput.trim() &&
+  a.send.status === b.send.status && a.hartleyReply === b.hartleyReply && a.owned === b.owned && a.noteInput.trim() === b.noteInput.trim() &&
   JSON.stringify(a.edits) === JSON.stringify(b.edits) && JSON.stringify(a.cases) === JSON.stringify(b.cases);
 
 // Moments the case study can open directly. Each is a complete, coherent state plus where it opens.
@@ -170,7 +184,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setNow(t);
       setS((p) => {
         let n = p;
-        if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent', body: n.send.body }, clock: 3 };
+        if (n.send.status === 'queued' && t >= n.send.until) n = { ...n, send: { status: 'sent', body: n.send.body }, clock: 3, replyAt: t + REPLY_AFTER_MS };
         for (const [id, c] of Object.entries(n.cases)) {
           if (c.step === 'queued' && c.until && t >= c.until) {
             n = { ...n, cases: { ...n.cases, [id]: { ...c, step: c.next ?? 'sent', until: undefined, resume: undefined, next: undefined,
