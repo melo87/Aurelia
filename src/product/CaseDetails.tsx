@@ -20,7 +20,7 @@ import { requestOf, type Prop as PropData, type PropGroup } from '../data/cases'
 import { useNow, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, relDue } from './shared';
 import { useCases, type LiveCase } from './model';
-import { STATE_ICON, StatusLabel, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
+import { STATE_ICON, SafetyBadge, StateBadge, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforIntervention, Outcome } from './interventions';
 import { CommunicationView, Marked, revealMessage } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
@@ -37,17 +37,14 @@ export function CaseKind({ c }: { c: LiveCase }) {
   const risk = c.safety && c.state !== 'done';
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm" aria-label="Status e tipo do caso">
-      <StatusLabel c={c} />
+      {/* Filled (soft) badge in the header only, where the state is the case's headline (Léo, 11/12); lists keep icon + word. */}
+      <StateBadge c={c} />
       {/* The kind alone ("Serviço indisponível") read as the state of the case; only safety stays in the header. */}
-      {risk && <><span aria-hidden className="text-muted-foreground">·</span><SafetyMark /></>}
+      {risk && <span data-safety className="contents"><SafetyBadge /></span>}
     </span>
   );
 }
 
-// The kind says it is a safety case; the specific risk and what is blocked live in the persistent notice (CaseNotice).
-function SafetyMark() {
-  return <span className="flex items-center gap-1 font-medium text-destructive" data-safety><ShieldAlert className="size-3.5" aria-hidden />Segurança</span>;
-}
 
 /* ─── (2) Title and the stay ────────────────────────────────────────────────── */
 export function CaseTitle({ c, as: H = 'h2', className, title }: { c: LiveCase; as?: 'h1' | 'h2'; className?: string; title?: string }) {
@@ -279,7 +276,7 @@ export function Situation({ c }: { c: LiveCase }) {
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
   return (<>
-    <Block label="Status">{/* One name in every state (Léo, 11/12); the card says whether it is open or done. */}
+    <Block label="Situação">{/* One name in every state, apart from the Status of the lists (Léo, 11/12); the card says whether it is open or done. */}
       {/* A card, set apart from the guest's file below it (Léo, 10/12): the case's state, not a record about the guest. */}
       <p className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm" data-follow-up>
         <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-primary')} aria-hidden />

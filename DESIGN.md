@@ -226,3 +226,4 @@ As páginas `/`, `/explore`, `/decide` e `/fundamentos` usam a mesma fundação 
 ## 10. Anatomia da Aurelia
 
 Peça isométrica única (`src/components/anatomy/`), só em Decidir: três perspectivas, um caso, o ciclo entre a concierge (forest, metade da frente do anel) e a Aurelia (íris tracejada, metade de trás). Seis momentos, toca uma vez ao entrar na tela, para na composição completa; com `prefers-reduced-motion` não anima. A linguagem isométrica não se repete em outras páginas.
+- Cabeçalho do caso (11/12): o estado vai em chip preenchido suave (`StateBadge`, variantes `warning`/`success`/`ai`/`outline` do Badge) e Segurança em `SafetyBadge`; listas seguem só ícone + palavra. No Contexto, o cartão do estado se chama *Situação* (Status é a coluna das listas). Nas Atividades, entradas que são mensagens levam à mensagem na Comunicação, destacada por um instante.
