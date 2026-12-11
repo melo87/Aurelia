@@ -40,7 +40,7 @@ export function Marked({ text, marks, quiet }: { text: string; marks: string[]; 
 function useIsNew(m: Message) {
   const { s } = useSession();
   if (!m.simulated || m.direction !== 'in') return false;
-  return (m.from === 'James Hartley' && s.send.status === 'sent' && s.hartleyReply === 'chose') || (m.from === CHEF && s.cases.nakamura?.step === 'replied');
+  return (m.from === 'James Hartley' && s.send.status === 'sent' && s.hartleyReply === 'chose') || (m.from === CHEF && s.cases.nakamura?.step === 'replied') || (m.from === 'Recepção' && s.cases.okafor?.step === 'ready');
 }
 
 // From an Atividades entry to the message itself: Comunicação, scrolled to it, the bubble marked for a moment (Léo, 11/12).

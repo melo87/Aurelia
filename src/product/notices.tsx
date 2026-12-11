@@ -111,6 +111,25 @@ export function Notices() {
     return () => window.clearTimeout(t);
   }, [chefDue]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Closing a live case (Léo, 11/12), the same in every case: one "done" notice over the list, and the case scrolls
+  // back to its top, where the Concluído chip is the result to see. Only on the change, never for a seeded state.
+  const okaforOption = s.cases.okafor?.option;
+  const closed = { hartley: s.send.status === 'sent' && s.hartleyReply === 'confirmed', nakamura: s.cases.nakamura?.step === 'confirmed', okafor: s.cases.okafor?.step === 'done' };
+  const wasClosed = useRef(closed);
+  useEffect(() => {
+    const before = wasClosed.current; wasClosed.current = closed;
+    const DONE: Record<keyof typeof closed, [string, string]> = {
+      hartley: ['Privativo reservado', 'Domingo, 19:00, só os dois. A Aurelia enviou a confirmação aos Hartley.'],
+      nakamura: ['Mesa do chef confirmada', 'Hoje, 20:00, com o protocolo de alérgenos do chef.'],
+      okafor: ['Late checkout resolvido', okaforOption === 'keep' ? 'Saída às 11:00, com bagagem e lounge.' : okaforOption === 'move' ? 'Saída às 15:00 com a meia diária aceita. A Chiara Bianchi fica no 315.' : 'Saída às 12:30. A governança prepara o 214 até as 14:00.'],
+    };
+    for (const id of Object.keys(closed) as (keyof typeof closed)[]) {
+      if (!closed[id] || before[id]) continue;
+      notifyDone(...DONE[id]);
+      if (idRef.current === id) requestAnimationFrame(() => document.querySelector('[data-case-panel] [data-case-scroll]')?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    }
+  }, [closed.hartley, closed.nakamura, closed.okafor]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Opening a case from elsewhere dismisses its own notice: it has been seen.
   const prevOpen = useRef(openId);
   useEffect(() => { if (openId && openId !== prevOpen.current) toast.dismiss(`notice-${openId}`); prevOpen.current = openId; }, [openId]);

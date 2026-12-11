@@ -365,12 +365,18 @@ export function ActivitySection({ c, onTab }: { c: LiveCase; onTab?: (t: DetailT
   const seen = seenLog.get(c.id) ?? c.log.length;
   for (let i = seen; i < c.log.length; i++) if (!fresh.current.has(i)) fresh.current.set(i, (fresh.current.size % 8) * STAGGER_MS + 150);
   useEffect(() => { seenLog.set(c.id, c.log.length); }, [c.id, c.log.length]);
+  // Any entry that is a message (same time and sender as one in Comunicação) links to it, in every case (11/12).
+  const req = requestOf(c);
+  const msgKeys = new Set([...(req ? [`${req.at}|${req.from}`] : []), ...c.messages.map((m) => `${m.at}|${m.from}`)]);
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
   const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
   const ahead = c.ahead ?? [];
   if (!c.log.length) return <EmptyState kind="none" title="Nenhuma atividade registrada" />;
   const past = [...c.log].reverse();
+  // One link per message: the oldest entry with its time and sender (two entries can share a clock minute).
+  const linked = new Set<number>(); const used = new Set<string>();
+  past.forEach((a, i) => { const k = `${a.at}|${a.who}`; if ((a.msg || msgKeys.has(k)) && !used.has(k)) { used.add(k); linked.add(i); } });
   return (
     <ol className="grid gap-3" aria-label="Atividade do caso">
       {past.map((a, i) => (
@@ -380,7 +386,7 @@ export function ActivitySection({ c, onTab }: { c: LiveCase; onTab?: (t: DetailT
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
 </span>
-            {a.msg && onTab
+            {linked.has(i) && onTab
               ? <button type="button" data-to-message className="w-fit text-left underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   onClick={() => { onTab('comunicacao'); revealMessage(`${a.at}|${a.who}`); }} title="Ver a mensagem na Comunicação">{a.text}</button>
               : <span>{a.text}</span>}
