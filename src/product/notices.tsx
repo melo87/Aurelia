@@ -7,7 +7,7 @@
 // 3. Aviso urgente: only safety (or a deadline about to pass). It stays until she acts or dismisses it.
 // Toasts sit at the bottom left, over the list: never over the case she is working on or its footer action.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { CornerDownLeft, ShieldAlert, X } from 'lucide-react';
+import { CircleCheck, CornerDownLeft, ShieldAlert, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
@@ -22,30 +22,40 @@ import { useCaseSheet } from './caseui';
 export const ARRIVAL_MS = { nakamura: 8000 } as const;
 const NOTICE_MS = 8000;
 
-type Tone = 'notice' | 'urgent';
-export function Notice({ id, tone, title, children, onOpen, action = 'Abrir caso' }: { id: string | number; tone: Tone; title: string; children: ReactNode; onOpen: () => void; action?: string }) {
+type Tone = 'notice' | 'urgent' | 'done';
+export function Notice({ id, tone, title, children, onOpen, action = 'Abrir caso' }: { id: string | number; tone: Tone; title: string; children: ReactNode; onOpen?: () => void; action?: string }) {
   const urgent = tone === 'urgent';
-  const Icon = urgent ? ShieldAlert : CornerDownLeft;
+  const Icon = urgent ? ShieldAlert : tone === 'done' ? CircleCheck : CornerDownLeft;
   return (
     <div data-notice={tone} className={cn('flex w-[22rem] items-start gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg', urgent && 'border-destructive/50')}>
-      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : 'text-warning')} aria-hidden />
+      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : tone === 'done' ? 'text-primary' : 'text-warning')} aria-hidden />
       <div className="grid min-w-0 flex-1 gap-1">
         {urgent && <span className="text-xs font-medium text-destructive">Segurança</span>}
         <p className="text-sm font-medium leading-5">{title}</p>
         <p className="text-sm leading-5 text-muted-foreground">{children}</p>
-        <Button size="sm" variant={urgent ? 'default' : 'outline'} className="mt-2 w-fit" onClick={() => { toast.dismiss(id); onOpen(); }}>{action}</Button>
+        {onOpen && <Button size="sm" variant={urgent ? 'default' : 'outline'} className="mt-2 w-fit" onClick={() => { toast.dismiss(id); onOpen(); }}>{action}</Button>}
       </div>
       <Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-7 text-muted-foreground" aria-label="Dispensar aviso" onClick={() => toast.dismiss(id)}><X /></Button>
     </div>
   );
 }
 
-// "Ver resposta" lands on the answer itself: the newest message, at the end of the conversation.
+// "Ver resposta" lands on the answer itself: the newest message, at the end of the conversation. The scroll glides
+// down to it and the bubble keeps a shadow for a moment, so the eye finds what arrived (Léo, 11/12).
+const ARRIVED_MS = 2600;
 function showLatest() {
   window.setTimeout(() => {
-    const last = [...document.querySelectorAll('[data-case-panel] [data-message-body]')].at(-1);
-    last?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const last = [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-message-body]')].at(-1);
+    if (!last) return;
+    last.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    last.dataset.arrived = '';
+    window.setTimeout(() => { delete last.dataset.arrived; }, ARRIVED_MS);
   }, 120);
+}
+
+// Closing the case says so once, over the list; the footer then leads on to Atividades (Léo, 11/12).
+export function notifyDone(title: string, text: string) {
+  toast.custom((t) => <Notice id={t} tone="done" title={title}>{text}</Notice>, { id: 'notice-done', duration: NOTICE_MS });
 }
 
 const addUnread = (p: Session, id: string) => (p.unread.includes(id) ? p.unread : [...p.unread, id]);

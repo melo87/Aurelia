@@ -13,6 +13,7 @@ import type { LiveCase, NakamuraStep, OkaforOption, OkaforStep } from './model';
 import type { DetailTab } from './caseui';
 import { goToPendingNote, useNote } from './Case';
 import { goToTarget, useHartleyDraft } from './Message';
+import { notifyDone } from './notices';
 
 // Cancelar envio takes the place of Enviar: the second click of a double click on Enviar must not cancel it (e.detail > 1).
 // target: the id of the choice still to make (kept on the model; the footer no longer offers a shortcut to it, 10/12).
@@ -59,8 +60,10 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   // (11/12, Léo). Elsewhere no footer: the header says on whom it waits.
   // The Hartleys answered (11/12): their written approval is in; the booking waits on her confirmation.
   if (st === 'sent' && s.hartleyReply === 'chose') return { label: 'Próxima ação', value: 'Confirmar o Privativo, €1.400',
-    action: <Button onClick={() => { update({ hartleyReply: 'confirmed' }); toTop(); }}><Check />Confirmar o Privativo</Button> } as Foot;
-  if (st === 'sent' && s.hartleyReply === 'confirmed') return null;
+    action: <Button onClick={() => { update({ hartleyReply: 'confirmed' }); toTop(); notifyDone('Privativo reservado', 'Domingo, 19:00, só os dois. A Aurelia enviou a confirmação aos Hartley.'); }}><Check />Confirmar o Privativo</Button> } as Foot;
+  // Closed (11/12, Léo): the footer leads on to Atividades, where the timeline shows what the confirmation set off.
+  if (st === 'sent' && s.hartleyReply === 'confirmed') return tab === 'atividades' ? null : {
+    action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot;
   if (st === 'sent') return tab === 'comunicacao' ? {
     action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot : null;
   if (tab === 'comunicacao' && s.leadChosen) {

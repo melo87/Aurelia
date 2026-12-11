@@ -358,7 +358,16 @@ export function ContextSection({ c }: { c: LiveCase }) {
 // outside parties are told apart by avatar and by role; simulated replies are marked. Done segments of the rail are
 // solid; the stretch still ahead is dashed.
 const RAIL = 'relative grid grid-cols-[20px_1fr_auto] gap-x-2.5 text-sm [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-5 [&:not(:last-child)]:before:-bottom-3 [&:not(:last-child)]:before:left-[9.5px] [&:not(:last-child)]:before:w-px';
+// What happened since she last looked comes in one entry at a time, so the timeline reads as updating (Léo, 11/12).
+// "Last looked" starts when the case is opened; entries that already existed then appear as they are.
+const seenLog = new Map<string, number>();
+export const markCaseOpened = (c: LiveCase) => { if (!seenLog.has(c.id)) seenLog.set(c.id, c.log.length); };
+const STAGGER_MS = 220;
 export function ActivitySection({ c }: { c: LiveCase }) {
+  const fresh = useRef(new Map<number, number>());
+  const seen = seenLog.get(c.id) ?? c.log.length;
+  for (let i = seen; i < c.log.length; i++) if (!fresh.current.has(i)) fresh.current.set(i, (fresh.current.size % 8) * STAGGER_MS + 150);
+  useEffect(() => { seenLog.set(c.id, c.log.length); }, [c.id, c.log.length]);
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
   const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
@@ -368,7 +377,8 @@ export function ActivitySection({ c }: { c: LiveCase }) {
   return (
     <ol className="grid gap-3" aria-label="Atividade do caso">
       {past.map((a, i) => (
-        <li key={i} className={cn(RAIL, i === past.length - 1 && ahead.length ? '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border' : '[&:not(:last-child)]:before:bg-border')}>
+        <li key={i} data-fresh={fresh.current.has(i) || undefined} style={fresh.current.has(i) ? { animationDelay: `${fresh.current.get(i)}ms`, animationFillMode: 'both' } : undefined}
+          className={cn(RAIL, fresh.current.has(i) && 'animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none', i === past.length - 1 && ahead.length ? '[&:not(:last-child)]:before:border-l [&:not(:last-child)]:before:border-dashed [&:not(:last-child)]:before:border-border' : '[&:not(:last-child)]:before:bg-border')}>
           <span className="flex size-5 items-center justify-center self-start"><Who who={a.who} size="sm" /></span>
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
@@ -454,6 +464,7 @@ const TABS: { v: DetailTab; label: string }[] = [
 export const defaultTab = (c: LiveCase): DetailTab => (c.state === 'needs-you' ? 'intervencao' : 'contexto');
 
 function DetailTabs({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
+  markCaseOpened(c);
   return (
     <Tabs value={tab} onValueChange={(v) => onTab(v as DetailTab)} className="gap-5">
       <TabsList variant="line" className="h-auto w-full justify-start gap-5 border-b p-0">

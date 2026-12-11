@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
 
-export const SEND_WINDOW_S = 6; // 11/12 (Léo): 10 s era longo para o ritmo da demonstração
+export const SEND_WINDOW_S = 4; // 11/12 (Léo): 10 s, depois 6, ainda longos para o ritmo da demonstração
 // The Hartleys answer a few seconds after the message leaves (Léo, 11/12): whoever evaluates feels a live product.
 export const REPLY_AFTER_MS = 3000;
 export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
