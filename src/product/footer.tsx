@@ -61,8 +61,9 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   // The Hartleys answered (11/12): their written approval is in; the booking waits on her confirmation.
   if (st === 'sent' && s.hartleyReply === 'chose') return { label: 'Próxima ação', value: 'Confirmar o Privativo, €1.400',
     action: <Button onClick={() => { update({ hartleyReply: 'confirmed' }); toTop(); notifyDone('Privativo reservado', 'Domingo, 19:00, só os dois. A Aurelia enviou a confirmação aos Hartley.'); }}><Check />Confirmar o Privativo</Button> } as Foot;
-  // Closed (11/12, Léo): the footer leads on to Atividades, where the timeline shows what the confirmation set off.
-  if (st === 'sent' && s.hartleyReply === 'confirmed') return tab === 'atividades' ? null : {
+  // Closed (11/12, Léo): from where she confirmed (Intervenção, Comunicação) the footer leads on to Atividades, where the
+  // timeline shows what the confirmation set off. Contexto, where a closed case opens later, has no footer.
+  if (st === 'sent' && s.hartleyReply === 'confirmed') return tab === 'atividades' || tab === 'contexto' ? null : {
     action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot;
   if (st === 'sent') return tab === 'comunicacao' ? {
     action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot : null;

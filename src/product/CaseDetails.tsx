@@ -279,7 +279,7 @@ export function Situation({ c }: { c: LiveCase }) {
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
   return (<>
-    <Block label={done ? 'Resultado' : 'Situação atual'}>
+    <Block label="Status">{/* One name in every state (Léo, 11/12); the card says whether it is open or done. */}
       {/* A card, set apart from the guest's file below it (Léo, 10/12): the case's state, not a record about the guest. */}
       <p className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm" data-follow-up>
         <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-primary')} aria-hidden />
@@ -382,7 +382,7 @@ export function ActivitySection({ c }: { c: LiveCase }) {
           <span className="flex size-5 items-center justify-center self-start"><Who who={a.who} size="sm" /></span>
           <span className="grid min-w-0 leading-snug">
             <span className="flex flex-wrap items-center gap-x-1.5"><b className="font-medium">{a.who === 'aurelia' ? 'Aurelia' : a.who === 'sofia' ? 'Você' : a.who}</b><span className="text-xs text-muted-foreground">{role(a.who)}</span>
-              {a.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}</span>
+</span>
             <span>{a.text}</span>
             {a.result && <span className="text-xs text-muted-foreground">→ {a.result}</span>}
           </span>

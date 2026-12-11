@@ -31,7 +31,7 @@ export function Notice({ id, tone, title, children, onOpen, action = 'Abrir caso
   return (
     <div data-notice={tone} className={cn('flex w-[22rem] items-start gap-3 rounded-lg border p-4 shadow-lg',
       urgent ? 'border-destructive/50 bg-popover text-popover-foreground' : 'border-primary bg-primary text-primary-foreground')}>
-      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : tone === 'done' ? 'text-primary-foreground' : 'text-amber-400')} aria-hidden />
+      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : 'text-amber-400')} aria-hidden />
       <div className="grid min-w-0 flex-1 gap-1">
         {urgent && <span className="text-xs font-medium text-destructive">Segurança</span>}
         <p className="text-sm font-medium leading-5">{title}</p>
