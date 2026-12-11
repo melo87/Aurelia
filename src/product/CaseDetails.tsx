@@ -281,8 +281,9 @@ export function Situation({ c }: { c: LiveCase }) {
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
   return (
     <Block label={done ? 'Resultado' : 'Situação atual'}>
-      <p className="flex items-start gap-2 text-sm" data-follow-up>
-        <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-muted-foreground')} aria-hidden />
+      {/* A card, set apart from the guest's file below it (Léo, 10/12): the case's state, not a record about the guest. */}
+      <p className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm" data-follow-up>
+        <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : c.state === 'with-aurelia' ? 'text-ai' : 'text-primary')} aria-hidden />
         <span className="grid gap-0.5"><span className={cn('leading-5', done ? 'font-semibold' : 'font-medium')}>{c.brief.situation}</span>
           {lastMeta && <span className="text-xs leading-4 tabular-nums text-muted-foreground">{lastMeta}</span>}</span>
       </p>
