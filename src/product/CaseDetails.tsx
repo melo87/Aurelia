@@ -279,7 +279,7 @@ export function Situation({ c }: { c: LiveCase }) {
     ? `${last.who === 'aurelia' ? 'Concluído pela Aurelia' : 'Concluído'} · ${last.at}`
     : last.text === c.brief.situation ? last.at : `Última atividade: ${last.text} · ${last.at}`);
   const Icon = done ? CheckCircle2 : c.state === 'with-aurelia' ? AureliaMark : Hourglass;
-  return (
+  return (<>
     <Block label={done ? 'Resultado' : 'Situação atual'}>
       {/* A card, set apart from the guest's file below it (Léo, 10/12): the case's state, not a record about the guest. */}
       <p className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm" data-follow-up>
@@ -287,15 +287,18 @@ export function Situation({ c }: { c: LiveCase }) {
         <span className="grid gap-0.5"><span className={cn('leading-5', done ? 'font-semibold' : 'font-medium')}>{c.brief.situation}</span>
           {lastMeta && <span className="text-xs leading-4 tabular-nums text-muted-foreground">{lastMeta}</span>}</span>
       </p>
-      {(dep || next || back) && (
-        <dl className="mt-2 grid divide-y">
+    </Block>
+    {/* Its own titled section, like the ones below (Léo, 11/12): who it depends on, what the Aurelia does next, when it returns. */}
+    {(dep || next || back) && (
+      <Block label="Acompanhamento">
+        <dl className="grid divide-y">
           {dep && <Row label="Dependência">{dep}{c.dependency?.detail && <span className="block text-xs text-muted-foreground">{c.dependency.detail}</span>}</Row>}
           {next && <Row label="Próximo passo da Aurelia">{next}</Row>}
           {back && <Row label="Volta para você">{back}</Row>}
         </dl>
-      )}
-    </Block>
-  );
+      </Block>
+    )}
+  </>);
 }
 
 // Context in shared groups, in the same order in every case. A group appears only when the case has something for it.
