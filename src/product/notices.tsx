@@ -52,7 +52,8 @@ const addUnread = (p: Session, id: string) => (p.unread.includes(id) ? p.unread 
 
 export function Notices() {
   const { s, update, progress } = useSession();
-  const { id: openId, open } = useCaseSheet();
+  const { id: openId, open, tab: openTab } = useCaseSheet();
+  const tabRef = useRef(openTab); tabRef.current = openTab;
   const { open: sideOpen, isMobile } = useSidebar();
   const sRef = useRef(s); sRef.current = s;
   const openRef = useRef(open); openRef.current = open;
@@ -77,6 +78,8 @@ export function Notices() {
       if (p.send.status !== 'sent' || p.hartleyReply) return;
       const here = idRef.current === 'hartley';
       update((x) => ({ hartleyReply: 'chose', clock: Math.max(x.clock, 4), unread: here ? x.unread : addUnread(x, 'hartley') }));
+      // Already reading the conversation: the answer comes into view with the notice (Léo, 11/12).
+      if (here && tabRef.current === 'comunicacao') showLatest();
       notify('hartley', 'notice', 'Os Hartley responderam', 'Escolheram o Privativo e autorizaram os €1.400 por escrito. A confirmação é sua.', here ? 'comunicacao' : undefined);
     }, Math.max(0, replyAt - Date.now()));
     return () => window.clearTimeout(t);
