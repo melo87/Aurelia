@@ -421,7 +421,7 @@ function CaseGrammar() {
         <div className="grid content-start gap-6">
           <div className="grid gap-2">
             <span className="text-xs font-medium text-muted-foreground">Notice · aviso de mudança (Sonner) e aviso urgente, de segurança</span>
-            <Notice id="sistema-a" tone="notice" title="Os Hartley responderam" onOpen={() => {}}>Escolheram o Privativo e autorizaram os €1.400 por escrito. A confirmação é sua.</Notice>
+            <Notice id="sistema-a" tone="notice" title="Os Hartley responderam" onOpen={() => {}}>Escolheram o Privativo e autorizaram os €1.400 por escrito.</Notice>
             <Notice id="sistema-b" tone="urgent" title="O chef enviou o protocolo de alérgenos" onOpen={() => {}}>Mesa do chef, Família Nakamura. Só você confirma a mesa, antes das 16:00.</Notice>
           </div>
           <div className="grid gap-2">

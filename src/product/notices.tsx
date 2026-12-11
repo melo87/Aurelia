@@ -26,16 +26,19 @@ type Tone = 'notice' | 'urgent' | 'done';
 export function Notice({ id, tone, title, children, onOpen, action = 'Abrir caso' }: { id: string | number; tone: Tone; title: string; children: ReactNode; onOpen?: () => void; action?: string }) {
   const urgent = tone === 'urgent';
   const Icon = urgent ? ShieldAlert : tone === 'done' ? CircleCheck : CornerDownLeft;
+  // Notice and done read in the brand's dark green, apart from the light list (Léo, 11/12). The urgent one stays light
+  // with a red contour: the contrast between the two is itself the signal, and red on dark green would read poorly.
   return (
-    <div data-notice={tone} className={cn('flex w-[22rem] items-start gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg', urgent && 'border-destructive/50')}>
-      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : tone === 'done' ? 'text-primary' : 'text-warning')} aria-hidden />
+    <div data-notice={tone} className={cn('flex w-[22rem] items-start gap-3 rounded-lg border p-4 shadow-lg',
+      urgent ? 'border-destructive/50 bg-popover text-popover-foreground' : 'border-primary bg-primary text-primary-foreground')}>
+      <Icon className={cn('mt-0.5 size-4 shrink-0', urgent ? 'text-destructive' : tone === 'done' ? 'text-primary-foreground' : 'text-amber-400')} aria-hidden />
       <div className="grid min-w-0 flex-1 gap-1">
         {urgent && <span className="text-xs font-medium text-destructive">Segurança</span>}
         <p className="text-sm font-medium leading-5">{title}</p>
-        <p className="text-sm leading-5 text-muted-foreground">{children}</p>
-        {onOpen && <Button size="sm" variant={urgent ? 'default' : 'outline'} className="mt-2 w-fit" onClick={() => { toast.dismiss(id); onOpen(); }}>{action}</Button>}
+        <p className={cn('text-sm leading-5', urgent ? 'text-muted-foreground' : 'text-primary-foreground/80')}>{children}</p>
+        {onOpen && <Button size="sm" variant={urgent ? 'default' : 'outline'} className={cn('mt-2 w-fit', !urgent && 'border-transparent bg-background text-foreground hover:bg-background/90')} onClick={() => { toast.dismiss(id); onOpen(); }}>{action}</Button>}
       </div>
-      <Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-7 text-muted-foreground" aria-label="Dispensar aviso" onClick={() => toast.dismiss(id)}><X /></Button>
+      <Button variant="ghost" size="icon" className={cn('-mt-1 -mr-1 size-7', urgent ? 'text-muted-foreground' : 'text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground')} aria-label="Dispensar aviso" onClick={() => toast.dismiss(id)}><X /></Button>
     </div>
   );
 }
@@ -90,7 +93,7 @@ export function Notices() {
       update((x) => ({ hartleyReply: 'chose', clock: Math.max(x.clock, 4), unread: here ? x.unread : addUnread(x, 'hartley') }));
       // Already reading the conversation: the answer comes into view with the notice (Léo, 11/12).
       if (here && tabRef.current === 'comunicacao') showLatest();
-      notify('hartley', 'notice', 'Os Hartley responderam', 'Escolheram o Privativo e autorizaram os €1.400 por escrito. A confirmação é sua.', here ? 'comunicacao' : undefined);
+      notify('hartley', 'notice', 'Os Hartley responderam', 'Escolheram o Privativo e autorizaram os €1.400 por escrito.', here ? 'comunicacao' : undefined);
     }, Math.max(0, replyAt - Date.now()));
     return () => window.clearTimeout(t);
   }, [replyAt]); // eslint-disable-line react-hooks/exhaustive-deps
