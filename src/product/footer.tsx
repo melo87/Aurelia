@@ -43,6 +43,8 @@ function Shell({ f, expanded }: { f: Foot; expanded: boolean }) {
   );
 }
 
+// After closing the case, back to its top: the status (Concluído) is the result to see (Léo, 11/12).
+const toTop = () => requestAnimationFrame(() => document.querySelector('[data-case-panel] [data-case-scroll]')?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 const windowDone = (left: number | null) => (left === null ? 100 : ((SEND_WINDOW_S - left + 1) / SEND_WINDOW_S) * 100);
 
 function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
@@ -57,7 +59,7 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   // (11/12, Léo). Elsewhere no footer: the header says on whom it waits.
   // The Hartleys answered (11/12): their written approval is in; the booking waits on her confirmation.
   if (st === 'sent' && s.hartleyReply === 'chose') return { label: 'Próxima ação', value: 'Confirmar o Privativo, €1.400',
-    action: <Button onClick={() => update({ hartleyReply: 'confirmed' })}><Check />Confirmar o Privativo</Button> } as Foot;
+    action: <Button onClick={() => { update({ hartleyReply: 'confirmed' }); toTop(); }}><Check />Confirmar o Privativo</Button> } as Foot;
   if (st === 'sent' && s.hartleyReply === 'confirmed') return null;
   if (st === 'sent') return tab === 'comunicacao' ? {
     action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot : null;
