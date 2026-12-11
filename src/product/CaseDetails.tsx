@@ -441,7 +441,7 @@ export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTa
 
 /* ─── (5–6) Tabs: places to consult and work, never mandatory steps ─────────── */
 const TABS: { v: DetailTab; label: string }[] = [
-  // The work first (decide, then communicate), then what follows from it (Atividades, where Ver atividades leads), then the
+  // The work first (decide, then communicate), then what follows from it (Atividades), then the
   // reference (Contexto). Same order in every case (Léo, 10/12).
   { v: 'intervencao', label: 'Intervenção' }, { v: 'comunicacao', label: 'Comunicação' },
   { v: 'atividades', label: 'Atividades' }, { v: 'contexto', label: 'Contexto' },

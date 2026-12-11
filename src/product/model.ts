@@ -82,8 +82,8 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
   return { state: 'waiting', owner: s.owned ? 'sofia' : 'aurelia', paused: s.owned, status: s.owned ? 'Aguardando os Hartley · Aurelia pausada' : 'Aguardando os Hartley', waitingOn: 'James Hartley', log, context, messages,
     returnsWhen: 'Quando responderem; sem resposta, qua 18:00',
     brief: s.owned
-      ? { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado. Nada é reservado antes da resposta.', human: 'Quando responderem; sem resposta, qua 18:00.' }
-      : { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado. Nada é reservado antes da resposta.', next: 'Acompanhar a resposta, cobrar o spa e pedir a extensão da pré-reserva na qua 10:00.', human: 'Quando responderem; sem resposta, qua 18:00.' } };
+      ? { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado.', human: 'Quando responderem; sem resposta, qua 18:00.' }
+      : { situation: 'Os Hartley escolhem entre o Privativo e o Compartilhado.', next: 'Acompanhar a resposta, cobrar o spa e pedir a extensão da pré-reserva na qua 10:00.', human: 'Quando responderem; sem resposta, qua 18:00.' } };
 }
 
 /* ─── Nakamura: a safety exception, investigated and escalated ───────────── */
