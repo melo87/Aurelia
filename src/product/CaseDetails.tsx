@@ -518,7 +518,8 @@ export function CasePanel() {
       className={cn('flex min-h-0 min-w-0 flex-col bg-background', expanded ? 'flex-1' : cn('w-[574px] max-w-[70%] shrink-0 border-l shadow-[-4px_0_16px_-12px_rgb(0_0_0/0.12)] animate-in fade-in-0 motion-reduce:animate-none', entrySlide ? 'slide-in-from-right-[35%] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]' : 'slide-in-from-right-4 duration-200'))}>
       <div className="min-h-0 flex-1 overflow-y-auto" data-case-scroll>
         <div className={cn('grid gap-4', expanded ? 'mx-auto max-w-[1020px] px-8.5 py-6' : 'px-6 py-5')}>
-          <div className="flex items-center justify-between gap-3">
+          {/* Status sits close to the title it qualifies (Léo, 10/12): the 32 px controls no longer push the title down. */}
+          <div className="-mb-2.5 flex items-center justify-between gap-3">
             <CaseKind c={c} />
             <span className="-mr-2 flex shrink-0 items-center">
               <Tooltip>
@@ -530,7 +531,7 @@ export function CasePanel() {
               <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={close} aria-label="Fechar caso"><X /></Button>
             </span>
           </div>
-          <div className="grid gap-5">
+          <div className="grid gap-4">
             <div ref={head} tabIndex={-1} className="outline-none"><CaseTitle c={c} /></div>
             <KeyFacts c={c} />
           </div>
