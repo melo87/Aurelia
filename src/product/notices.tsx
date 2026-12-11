@@ -119,7 +119,7 @@ export function Notices() {
   useEffect(() => {
     const before = wasClosed.current; wasClosed.current = closed;
     const DONE: Record<keyof typeof closed, [string, string]> = {
-      hartley: ['Privativo reservado', 'Domingo, 19:00, só os dois. A Aurelia enviou a confirmação aos Hartley.'],
+      hartley: ['Confirmação enviada aos Hartley', 'Privativo reservado para domingo, 19:00, só os dois.'],
       nakamura: ['Mesa do chef confirmada', 'Hoje, 20:00, com o protocolo de alérgenos do chef.'],
       okafor: ['Late checkout resolvido', okaforOption === 'keep' ? 'Saída às 11:00, com bagagem e lounge.' : okaforOption === 'move' ? 'Saída às 15:00 com a meia diária aceita. A Chiara Bianchi fica no 315.' : 'Saída às 12:30. A governança prepara o 214 até as 14:00.'],
     };

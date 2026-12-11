@@ -51,7 +51,7 @@ const closedFoot = (tab: DetailTab, onTab: (t: DetailTab) => void): Foot | null 
 const windowDone = (left: number | null) => (left === null ? 100 : ((SEND_WINDOW_S - left + 1) / SEND_WINDOW_S) * 100);
 
 function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
-  const { s, update, send, cancelSend, sendLeft } = useSession();
+  const { s, update, send, cancelSend, sendLeft, sendConfirm, cancelConfirm, confirmLeft } = useSession();
   const { pending } = useNote();
   const draft = useHartleyDraft();
   const st = s.send.status;
@@ -61,8 +61,17 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   // Sent: the message is the last thing read in Comunicação, so its footer leads on to Atividades, the next tab
   // (11/12, Léo). Elsewhere no footer: the header says on whom it waits.
   // The Hartleys answered (11/12): their written approval is in; the booking waits on her confirmation.
+  // Confirming books it and has the Aurelia draft the confirmation; Comunicação opens on it (11/12, Léo).
   if (st === 'sent' && s.hartleyReply === 'chose') return { label: 'Próxima ação', value: 'Confirmar o Privativo, €1.400',
-    action: <Button onClick={() => update({ hartleyReply: 'confirmed' })}><Check />Confirmar o Privativo</Button> } as Foot;
+    action: <Button onClick={() => { update({ hartleyReply: 'booked' }); onTab('comunicacao'); }}><Check />Confirmar o Privativo</Button> } as Foot;
+  // The confirmation is a message to the guest: only she sends it, with the same send window as the first one.
+  if (st === 'sent' && s.hartleyReply === 'booked') return tab === 'comunicacao'
+    ? { label: 'Para', value: 'James Hartley · E-mail',
+      action: <Button aria-describedby="case-footer-status" onClick={(e) => { if (e.detail > 1) return; sendConfirm(); }}><Send />Enviar confirmação</Button> } as Foot
+    : { label: 'Próxima ação', value: 'Enviar a confirmação aos Hartley',
+      action: <Button onClick={() => onTab('comunicacao')}>Revisar confirmação<ArrowRight /></Button> } as Foot;
+  if (st === 'sent' && s.hartleyReply === 'queued') return { label: confirmLeft !== null ? `Aguardando envio · sai em ${confirmLeft} s` : 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', progress: windowDone(confirmLeft),
+    action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelConfirm(); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> } as Foot;
   // Closed (11/12, Léo): from where she confirmed (Intervenção, Comunicação) the footer leads on to Atividades, where the
   // timeline shows what the confirmation set off. Contexto, where a closed case opens later, has no footer.
   if (st === 'sent' && s.hartleyReply === 'confirmed') return closedFoot(tab, onTab);

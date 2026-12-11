@@ -3,7 +3,7 @@
 // Each conversation ends in exactly one state: a composer (replying is available and authorised), waiting for a
 // reply, an approach still to define, or nothing recorded. Only the concierge sends to guests.
 import { Fragment, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, FlaskConical, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -35,8 +35,8 @@ export function Marked({ text, marks, quiet }: { text: string; marks: string[]; 
     : <Fragment key={i}>{part}</Fragment>)}</>;
 }
 
-// An answer that just arrived and still waits on her reads "Nova" (Léo, 11/12); once she has acted on it, it goes
-// back to the plain "simulado" mark.
+// An answer that just arrived and still waits on her reads "Nova" (Léo, 11/12); once she has acted on it, no mark.
+// Messages carry no "simulado" chip (Léo, 11/12): the Simular buttons and the data say so, not the conversation.
 function useIsNew(m: Message) {
   const { s } = useSession();
   if (!m.simulated || m.direction !== 'in') return false;
@@ -64,8 +64,7 @@ export function MessageItem({ m, collapsed, id }: { m: Message; collapsed?: bool
       <span>para {m.to === 'Sofia Marchetti' ? 'você' : m.to}</span>
       <span className="tabular-nums">· {m.at}</span>
       {out && <Badge variant="outline" className="h-4 px-1 py-0 font-normal">{m.from === 'sofia' ? 'Enviada por você' : 'Enviada pela Aurelia'}</Badge>}
-      {isNew ? <Badge className="h-4 px-1.5 py-0" data-new>Nova</Badge>
-        : m.simulated && <Badge variant="outline" className="h-4 gap-1 border-dashed px-1 py-0 font-normal"><FlaskConical className="size-2.5" />simulado</Badge>}
+      {isNew && <Badge className="h-4 px-1.5 py-0" data-new>Nova</Badge>}
     </span>
   );
   const body = (

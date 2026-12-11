@@ -12,8 +12,12 @@ export const hartleyNextSteps: NextStep[] = [
   ACCEPT, CONFIRM,
 ];
 // After the answer (11/12): the acceptance is in, the booking waits on the concierge's confirmation.
-export const hartleyAhead = (phase: 'waiting' | 'chose'): NextStep[] => phase === 'waiting' ? hartleyNextSteps : [
+export const hartleyAhead = (phase: 'waiting' | 'chose' | 'booked'): NextStep[] => phase === 'waiting' ? hartleyNextSteps : phase === 'chose' ? [
   { title: 'Confirmação do Privativo', meta: 'com você', current: true,
     text: 'Os Hartley autorizaram os €1.400 por escrito. Com a sua confirmação, a Aurelia revalida a disponibilidade e reserva.' },
-  { title: 'Confirmação aos Hartley', text: 'A Aurelia envia a confirmação da reserva. Depois, o caso fecha.' },
+  { title: 'Confirmação aos Hartley', text: 'A Aurelia escreve a confirmação da reserva; você revisa e envia. Depois, o caso fecha.' },
+] : [
+  { title: 'Confirmação aos Hartley', meta: 'com você', current: true,
+    text: 'A Aurelia reservou o Privativo e escreveu a confirmação. Só você envia ao hóspede.' },
+  { title: 'Caso fechado', text: 'Com a confirmação enviada, o caso fecha.' },
 ];

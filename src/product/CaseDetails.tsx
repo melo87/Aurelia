@@ -447,13 +447,23 @@ export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTa
   // Once the message has left, Comunicação moves on to the conversation, with the message just sent in view.
   const sendSt = s.send.status;
   const prevSend = useRef(sendSt);
+  // The confirmation (11/12): drafted, it comes into view. Once it has left the case closes, and closing goes to the top (Notices).
+  const conf = s.hartleyReply;
+  const prevConf = useRef(conf);
   useEffect(() => {
-    if (prevSend.current === 'queued' && sendSt === 'sent') requestAnimationFrame(() => {
-      const last = [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-message-body]')].at(-1);
-      last?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    });
+    const smooth = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const toLast = () => [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-message-body]')].at(-1)?.scrollIntoView({ block: 'start', behavior: smooth });
+    if (prevSend.current === 'queued' && sendSt === 'sent') requestAnimationFrame(toLast);
+    if (prevConf.current === 'chose' && conf === 'booked') requestAnimationFrame(() => document.getElementById('hartley-confirmation')?.scrollIntoView({ block: 'start', behavior: smooth }));
     prevSend.current = sendSt;
-  }, [sendSt]);
+    prevConf.current = conf;
+  }, [sendSt, conf]);
+  // Arriving on Comunicação with the confirmation still to send (from Confirmar or Revisar confirmação): the draft in view.
+  useEffect(() => {
+    if (conf !== 'booked') return;
+    const t = window.setTimeout(() => document.getElementById('hartley-confirmation')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+    return () => window.clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (c.workspace === 'hartley') {
     const review = s.send.status === 'draft' || s.send.status === 'queued';
     return (

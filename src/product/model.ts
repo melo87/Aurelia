@@ -48,13 +48,18 @@ const atOf = (p: Progress | undefined, who: string) => p?.log.find((l) => l.who 
 
 /* ─── Hartley: the case developed end to end ─────────────────────────────── */
 // The Hartleys' answer, simulated: it arrives while Sofia is on another case (product/notices.tsx).
+// The confirmation the Aurelia drafts once Sofia confirms (11/12, Léo): only she sends it to the guest.
+export const HARTLEY_CONFIRMATION = { subject: 'Your private sunset cruise is confirmed',
+  text: 'Dear Mr and Mrs Hartley,\n\nThank you for your approval. Your private sunset cruise is confirmed for Sunday at 19:00, just the two of you, at €1,400.\n\nWe will send you the boarding details on Saturday.\n\nWarm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' };
 export const HARTLEY_REPLY = 'Dear Sofia,\n\nThank you for the options. We would love the private cruise, just the two of us. We are happy to go ahead at €1,400 and confirm our approval in writing.\n\nBest regards,\nJames Hartley';
-function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
+function hartleyLive(s: Session, sendLeft: number | null, confirmLeft: number | null): Partial<LiveCase> {
   const st = s.send.status;
   const reply = st === 'sent' ? s.hartleyReply : undefined;
   const log: Activity[] = [];
-  if (reply === 'confirmed') log.push(
-    { at: 'ter 09:31', who: 'aurelia', text: 'Reservou o Privativo e enviou a confirmação aos Hartley', result: 'Concluído' },
+  if (reply === 'confirmed') log.push({ at: 'ter 09:33', who: 'sofia', text: 'Enviou a confirmação aos Hartley', result: 'Concluído', msg: true });
+  if (reply === 'queued') log.push({ at: 'ter 09:33', who: 'sofia', text: 'Pôs a confirmação na fila de envio', result: 'Pode ser cancelada até sair' });
+  if (reply === 'booked' || reply === 'queued' || reply === 'confirmed') log.push(
+    { at: 'ter 09:31', who: 'aurelia', text: 'Reservou o Privativo para domingo, 19:00, e escreveu a confirmação', result: reply === 'booked' ? 'Para você revisar e enviar' : 'Reservado' },
     { at: 'ter 09:31', who: 'sofia', text: 'Confirmou o Privativo, €1.400', result: 'Autorização por escrito dos Hartley' });
   if (reply) log.push({ at: 'ter 09:31', who: 'James Hartley', text: 'Respondeu: escolheu o Privativo e autorizou €1.400 por escrito', simulated: true, msg: true });
   // Taking the case over is recorded while it lasts; giving it back restores Aurelia, and the entry goes with it.
@@ -75,12 +80,18 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
     ? [{ at: 'ter 09:24', channel: 'e-mail', from: 'sofia', to: 'James Hartley', direction: 'out', lang: 'en', subject: hartleyDraft.subject, text: s.send.status === 'sent' ? (s.send.body ?? hartleyBody(s)) : '' }]
     : [];
   if (reply) messages.push({ at: 'ter 09:31', channel: 'e-mail', from: 'James Hartley', to: 'Sofia Marchetti', direction: 'in', lang: 'en', simulated: true, text: HARTLEY_REPLY });
+  if (reply === 'confirmed') messages.push({ at: 'ter 09:33', channel: 'e-mail', from: 'sofia', to: 'James Hartley', direction: 'out', lang: 'en', subject: HARTLEY_CONFIRMATION.subject, text: HARTLEY_CONFIRMATION.text });
   if (reply === 'chose') return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages, ahead: hartleyAhead('chose'),
     brief: { situation: 'Os Hartley escolheram o Privativo e autorizaram os €1.400 por escrito.',
-      next: 'Confirmar o Privativo: a Aurelia revalida a disponibilidade, reserva e confirma aos Hartley.',
+      next: 'Confirmar o Privativo: a Aurelia revalida a disponibilidade, reserva e escreve a confirmação aos Hartley.',
       human: 'A confirmação é sua.' } };
+  if (reply === 'booked') return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages, ahead: hartleyAhead('booked'),
+    brief: { situation: 'Privativo reservado para domingo, 19:00. A confirmação aos Hartley está pronta.',
+      human: 'Só você escreve ao hóspede: revise e envie a confirmação.' } };
+  if (reply === 'queued') return { state: 'needs-you', owner: 'sofia', status: 'Aguardando envio', queuedLeft: confirmLeft, log, context, messages, ahead: hartleyAhead('booked'),
+    brief: { situation: 'A confirmação está na fila de envio. Até sair, ainda é sua e pode ser cancelada.' } };
   if (reply === 'confirmed') return { state: 'done', owner: 'sofia', status: 'Concluído', log, context, messages,
-    brief: { situation: 'Privativo reservado para domingo, 19:00. A Aurelia enviou a confirmação aos Hartley.' } };
+    brief: { situation: 'Privativo reservado para domingo, 19:00. Você enviou a confirmação aos Hartley.' } };
   if (st === 'draft') {
     return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages,
       brief: {
@@ -198,12 +209,12 @@ export function rank(a: LiveCase, b: LiveCase, now: string) {
 }
 
 export function useCases() {
-  const { s, sendLeft, leftOf } = useSession();
+  const { s, sendLeft, confirmLeft, leftOf } = useSession();
   return useMemo(() => {
     const now = simNow(s.clock); // the one time reference of the simulation
     const all: LiveCase[] = cases.map((c) => {
       let live: Partial<LiveCase>;
-      if (c.id === 'hartley') live = hartleyLive(s, sendLeft);
+      if (c.id === 'hartley') live = hartleyLive(s, sendLeft, confirmLeft);
       else if (c.id === 'nakamura') live = nakamuraLive(s.cases.nakamura);
       else if (c.id === 'okafor') live = okaforLive(s.cases.okafor, leftOf('okafor'));
       else live = baseLive(c);
@@ -223,5 +234,5 @@ export function useCases() {
     const today = all.filter((c) => c.today);
     const next = today.filter((c) => !c.safety && c.actBy).sort((a, b) => minutesLeft(a.actBy!, now) - minutesLeft(b.actBy!, now))[0];
     return { all, byId, inState, today, next, s, now };
-  }, [s, sendLeft, leftOf]);
+  }, [s, sendLeft, confirmLeft, leftOf]);
 }
