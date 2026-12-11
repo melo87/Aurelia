@@ -397,15 +397,17 @@ export function OkaforComms({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) =
   const waitingReception = option === 'move' && (step === 'open' || step === 'reception');
   let composer: ReactNode;
   if (!option) composer = <ConversationState kind="approach">Nenhuma resposta escolhida. <Button variant="link" className="h-auto p-0" onClick={() => onTab('intervencao')}>Ir para Intervenção</Button></ConversationState>;
-  else if (step === 'queued') composer = undefined; // the send window lives on the footer's edge (10/12)
+  // In the send window the reply stays in view, read-only, as it will leave; the countdown is on the footer (Léo, 11/12).
   else if (!sent) composer = (
-    <Composer to="Chidi & Ada Okafor" channel="app" state="draft" lang="en" footer={waitingReception
+    <Composer to="Chidi & Ada Okafor" channel="app" state="draft" lang="en" footer={step === 'queued'
+      ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground" data-sending><Hourglass className="size-3" aria-hidden />Na fila de envio · ainda pode ser cancelada no rodapé</span>
+      : waitingReception
       ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" aria-hidden />Envio bloqueado até a recepção confirmar o 315</span>
       : <span className="text-xs text-muted-foreground">{`Sai ${SEND_WINDOW_S} s depois de enviar, com opção de cancelar. Só você envia ao hóspede.${option === 'move' ? ' A meia diária só é cobrada com o aceite.' : ''}`}</span>}>
       {OKAFOR_DRAFTS[option]}
     </Composer>
   );
-  return <CommunicationView c={c} composer={composer} collapseHistory={!!option && !sent && step !== 'queued'} />;
+  return <CommunicationView c={c} composer={composer} collapseHistory={!!option && !sent} />;
 }
 
 /* ─── Hartley's two boats, in the shared grammar: one list for the choice, the review and the reading after sending ─── */

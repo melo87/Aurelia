@@ -438,8 +438,18 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
 /* ─── Comunicação ─────────────────────────────────────────────────────────── */
 export function CommunicationSection({ c, onTab, expanded }: { c: LiveCase; onTab: (t: DetailTab) => void; expanded: boolean }) {
   const { s } = useSession();
+  // Once the message has left, Comunicação moves on to the conversation, with the message just sent in view.
+  const sendSt = s.send.status;
+  const prevSend = useRef(sendSt);
+  useEffect(() => {
+    if (prevSend.current === 'queued' && sendSt === 'sent') requestAnimationFrame(() => {
+      const last = [...document.querySelectorAll<HTMLElement>('[data-case-panel] [data-message-body]')].at(-1);
+      last?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    prevSend.current = sendSt;
+  }, [sendSt]);
   if (c.workspace === 'hartley') {
-    const review = s.send.status === 'draft';
+    const review = s.send.status === 'draft' || s.send.status === 'queued';
     return (
       <div className="grid gap-8">
         {review && <HartleyReview expanded={expanded} onTab={onTab} />}

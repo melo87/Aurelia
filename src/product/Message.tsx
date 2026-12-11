@@ -3,7 +3,7 @@
 // review and edit in place → resolve divergences where they are. Sending is the footer's one action.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Pencil, Undo2 } from 'lucide-react';
+import { AlertTriangle, Hourglass, Pencil, Undo2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -121,6 +121,9 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
   const { submit, discard } = useNote();
   const { paragraphs, openConflicts, pendingNote } = useHartleyDraft();
   const chosen = s.leadChosen;
+  // In the send window the message stays in view, as it will leave (Léo, 11/12): read-only, with the countdown and
+  // Cancelar envio on the footer. Only once it has left does Comunicação move on to the conversation.
+  const locked = s.send.status === 'queued';
   const setEdits = (e: Record<string, Edit>) => update({ edits: e });
   const revert = (id: string) => { const n = { ...edits }; delete n[id]; setEdits(n); };
   const keepEdit = (p: DraftParagraph) => setEdits({ ...edits, [p.id]: { ...edits[p.id], base: flat(p), kept: true } });
@@ -148,7 +151,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
       <section aria-label="Opção selecionada" className="grid content-start gap-3">
         {/* No "Ver pedido" (Léo, 10/12): the guest's own words are right below, in Histórico. */}
         <h3 className="text-sm font-semibold">Opção selecionada</h3>
-        {pendingNote && (
+        {pendingNote && !locked && (
           <Alert id="pending-note" variant="warning" tabIndex={-1}>
             <AlertTriangle />
             <AlertTitle>Nota ainda não usada</AlertTitle>
@@ -161,13 +164,14 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
             </AlertDescription>
           </Alert>
         )}
-        {chosen && !changing
+        {locked ? <HartleyRecord />
+        : chosen && !changing
           ? <HartleyRecord action={<Button variant="link" size="sm" className="-my-1 h-7 shrink-0 px-0" onClick={() => setChanging(true)} aria-expanded={false}>Alterar</Button>} />
           : <>
               <HartleyIntent idPrefix="rev" label="Opções" dense />
               {chosen && <span className="flex justify-end"><Button variant="ghost" size="sm" className="h-7" onClick={() => setChanging(false)} aria-expanded>Concluir</Button></span>}
             </>}
-        <AnniversaryTone idPrefix="rev" />
+        {!locked && <AnniversaryTone idPrefix="rev" />}
         {s.note && <p className="grid gap-0.5 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><SofiaAvatar size="xs" />Contexto adicional · você</span><span className="text-foreground">{s.noteText || NOTE_TEXT}</span></p>}
       </section>
 
@@ -175,7 +179,9 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
       <section ref={editorRef} tabIndex={-1} aria-label="Mensagem" className="grid min-w-0 scroll-mt-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 content-start overflow-hidden rounded-lg border">
         <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
           <h3 className="text-sm font-semibold">Mensagem</h3>
-          <span className="flex items-center gap-1 text-xs text-ai"><AureliaMark className="size-3.5" aria-hidden />Rascunho da Aurelia</span>
+          {locked
+            ? <span className="flex items-center gap-1 text-xs text-muted-foreground" data-sending><Hourglass className="size-3.5" aria-hidden />Na fila de envio</span>
+            : <span className="flex items-center gap-1 text-xs text-ai"><AureliaMark className="size-3.5" aria-hidden />Rascunho da Aurelia</span>}
         </div>
         {chosen ? (
           <>
@@ -184,6 +190,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
               <dt>Para</dt><dd className="flex items-center gap-2"><GuestAvatar name="James Hartley" size="sm" />James Hartley <span className="text-muted-foreground">· e-mail</span></dd>
               <dt>Assunto</dt><dd className="font-medium" lang="en">{draft.subject}</dd>
             </dl>
+            {locked ? <div lang="en" className="px-4 py-4 text-sm leading-relaxed whitespace-pre-line" data-message-locked>{s.send.status === 'queued' ? s.send.body : ''}</div> : <>
             <div className="grid gap-1 px-4 py-4">
               {paragraphs.map((p, i) => (
                 <motion.div key={p.id} layout={reduce ? false : 'position'} transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}>
@@ -197,6 +204,7 @@ export function HartleyReview({ expanded, onTab }: { expanded: boolean; onTab: (
               {aureliaChanged && <span className="flex items-center gap-1.5"><mark className="rounded-sm bg-ai-highlight px-1 text-foreground underline decoration-ai-accent underline-offset-[3px]">Destaque</mark>veio da sua nota · a marcação não vai no e-mail</span>}
               <span>Só você envia mensagens aos hóspedes.</span>
             </div>
+            </>}
           </>
         ) : (
           <p className="px-4 pt-2 pb-4 text-sm text-muted-foreground">A Aurelia escreve o rascunho depois que você escolher qual alternativa abre a mensagem.</p>
