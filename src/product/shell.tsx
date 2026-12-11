@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Clock, FlaskConical, Layers, ShieldAlert } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
-  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
+  SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -25,6 +25,7 @@ import { CLOCK, PERSPECTIVES, initialSession, progressOf, useSession, type Persp
 import { SofiaAvatar } from './shared';
 import { useCases } from './model';
 import { ENTRY_INTRO, STATE_ICON, endEntryIntro, scopeHref, useCaseSheet, useEntryIntro, useScope } from './caseui';
+import { Notices } from './notices';
 import { CasePanel, pathOf } from './CaseDetails';
 import { SearchButton } from './Search';
 import { AureliaMark } from '@/components/aurelia-mark';
@@ -54,6 +55,7 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
         <AppSidebar view={view} />
         {intro && <EntryIntro />}
         <FoldOnCase />
+        <Notices />
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
           <SiteHeader />
           {/* The work area: the view and, next to it, the case. Expanded, the case takes the area and the view waits,
@@ -96,6 +98,8 @@ function AppSidebar({ view }: { view: View }) {
   const home = PERSPECTIVES[s.perspective].path;
   const inList = isPerspective(view);
   const recent = s.recent.map(byId).filter(Boolean).slice(0, 5);
+  const unread = s.unread.map(byId).filter(Boolean);
+  const urgentUnread = unread.some((c) => c!.safety && c!.state !== 'done');
 
   return (
     <Sidebar variant="inset" collapsible="icon" aria-label="Navegação" className="[&_[data-slot=sidebar-inner]]:px-1.5 [&_[data-slot=sidebar-inner]]:pt-2">
@@ -119,9 +123,14 @@ function AppSidebar({ view }: { view: View }) {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={inList} tooltip="Casos">
-                <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}><Layers /><span>Casos</span></Link>
+              <SidebarMenuButton asChild isActive={inList} tooltip={unread.length ? `Casos · ${unread.length} ${unread.length === 1 ? 'novo' : 'novos'}` : 'Casos'}>
+                <Link to={scopeHref(home, scope.id)} aria-current={inList ? 'page' : undefined}>
+                  {/* Unread, as in a messenger (11/12): a dot on the icon when folded, the count when open; red if one is safety. */}
+                  <span className="relative flex"><Layers />{unread.length > 0 && <span aria-hidden data-unread-dot className={cn('absolute -top-1 -right-1 hidden size-2 rounded-full ring-2 ring-sidebar group-data-[collapsible=icon]:block', urgentUnread ? 'bg-destructive' : 'bg-primary')} />}</span>
+                  <span>Casos</span>{unread.length > 0 && <span className="sr-only">, {unread.length} {unread.length === 1 ? 'caso novo' : 'casos novos'}</span>}
+                </Link>
               </SidebarMenuButton>
+              {unread.length > 0 && <SidebarMenuBadge data-unread-count className={cn('rounded-full px-1.5 text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground', urgentUnread ? 'bg-destructive' : 'bg-primary')}>{unread.length}</SidebarMenuBadge>}
             </SidebarMenuItem>
             {/* The way back to the case study, right under Casos (Léo, 07/12): the product is one stop of the
                 presentation, not a dead end. It returns to the page she came from. */}

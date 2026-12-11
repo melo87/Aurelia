@@ -22,6 +22,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { AureliaAvatar, GuestAvatar, SofiaAvatar } from '../product/shared';
 import { useCases } from '../product/model';
 import { Analysis, CaseKind, KeyFacts, CaseTitle, CaseNotice, Situation } from '../product/CaseDetails';
+import { Notice } from '../product/notices';
 import { CaseFooter } from '../product/footer';
 import { Due, KindBadge, Owner, OwnerState, SafetyBadge, SCOPES, StateBadge } from '../product/caseui';
 import { Note } from './case/Motion';
@@ -418,6 +419,11 @@ function CaseGrammar() {
           </div>
         </div>
         <div className="grid content-start gap-6">
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Notice · aviso de mudança (Sonner) e aviso urgente, de segurança</span>
+            <Notice id="sistema-a" tone="notice" title="Os Hartley responderam" onOpen={() => {}}>Escolheram o Privativo e autorizaram os €1.400 por escrito. A confirmação é sua.</Notice>
+            <Notice id="sistema-b" tone="urgent" title="O chef enviou o protocolo de alérgenos" onOpen={() => {}}>Mesa do chef, Família Nakamura. Só você confirma a mesa, antes das 16:00.</Notice>
+          </div>
           <div className="grid gap-2">
             <span className="text-xs font-medium text-muted-foreground">CaseNotice · segurança e caso assumido (pausa)</span>
             <CaseNotice c={n} />

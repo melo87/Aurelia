@@ -26,11 +26,15 @@ export interface Session {
   edits: Record<string, Edit>;
   send: Send;
   owned: boolean;         // Sofia took the case back from Aurelia
-  clock: number;          // furthest moment reached: 0 shift, 1 case, 2 message, 3 sent. Time never runs back.
+  clock: number;          // furthest moment reached: 0 shift, 1 case, 2 message, 3 sent, 4 the Hartleys' answer. Time never runs back.
   lastPath: string;       // where she was, for "continue where I left off"
   perspective: Perspective; // the way she chose to look at the cases: same work, another organisation
   recent: string[];       // cases she opened, newest first: "continue where I left off"
   cases: Record<string, Progress>; // work on cases other than Hartley's boat (Nakamura, Okafor)
+  // The Hartleys' answer, simulated (11/12): it arrives while Sofia works on another case. 'chose' = they chose the
+  // Privativo and authorised it in writing; 'confirmed' = she confirmed and the Aurelia booked it.
+  hartleyReply?: 'chose' | 'confirmed';
+  unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
 }
 
 // Work on a case outside the Hartley flow. step is the case's own state machine (see product/model.ts); a message
@@ -55,7 +59,7 @@ export const PERSPECTIVES: Record<Perspective, { label: string; path: string }> 
 export const initialSession: Session = {
   note: false, noteText: '', noteInput: '', profile: false, tone: 'mention', lead: 'B', leadChosen: false,
   edits: {}, send: { status: 'draft' }, owned: false, clock: 0, lastPath: '/aurelia', perspective: 'inbox',
-  recent: [], cases: {},
+  recent: [], cases: {}, unread: [],
 };
 
 // The text of the Hartley e-mail as it stands: each paragraph, Sofia's edit when she made one, otherwise Aurelia's.
@@ -67,7 +71,7 @@ export function hartleyBody(s: Pick<Session, 'note' | 'tone' | 'lead' | 'edits'>
   }).join('\n\n');
 }
 
-export const CLOCK = ['09:10', '09:18', '09:22', '09:24'];
+export const CLOCK = ['09:10', '09:18', '09:22', '09:24', '09:31'];
 // The one time reference of the simulation: the shift's date (scenario NOW) at the clock the session has reached.
 // Relative deadlines, urgency, the Timeline's "now" and the header clock all read it; nothing reads the real time.
 export const simNow = (clock: number) => `${NOW.slice(0, 10)}T${CLOCK[clock] ?? CLOCK[0]}`;
@@ -93,6 +97,7 @@ function load(): Session {
     if (!raw) return initialSession;
     const s = { ...initialSession, ...JSON.parse(raw) } as Session;
     if (!(s.perspective in PERSPECTIVES)) s.perspective = 'inbox'; // the old Briefing view is now a synthesis
+    if (!Array.isArray(s.unread)) s.unread = [];
     return s;
   } catch { return initialSession; }
 }
@@ -103,6 +108,8 @@ function save(s: Session) {
 // Anything Sofia did that a reset would lose. Looking around (opening the case, the clock) is not work.
 export function progressOf(s: Session): string[] {
   const out: string[] = [];
+  if (s.hartleyReply === 'confirmed') out.push('o Privativo confirmado aos Hartley');
+  else if (s.hartleyReply) out.push('a resposta dos Hartley');
   if (s.send.status === 'sent') out.push('a mensagem enviada aos Hartley');
   if (s.send.status === 'queued') out.push('a mensagem aguardando envio');
   if (s.note) out.push(s.profile ? 'a nota do aniversário, salva no perfil' : 'a nota do aniversário');
@@ -121,7 +128,7 @@ const CASE_NAMES: Record<string, string> = { nakamura: 'Nakamura', okafor: 'Okaf
 
 const same = (a: Session, b: Session) =>
   a.note === b.note && a.profile === b.profile && a.tone === b.tone && a.lead === b.lead && a.leadChosen === b.leadChosen &&
-  a.send.status === b.send.status && a.owned === b.owned && a.noteInput.trim() === b.noteInput.trim() &&
+  a.send.status === b.send.status && a.hartleyReply === b.hartleyReply && a.owned === b.owned && a.noteInput.trim() === b.noteInput.trim() &&
   JSON.stringify(a.edits) === JSON.stringify(b.edits) && JSON.stringify(a.cases) === JSON.stringify(b.cases);
 
 // Moments the case study can open directly. Each is a complete, coherent state plus where it opens.

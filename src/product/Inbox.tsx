@@ -48,7 +48,7 @@ const nextOf = (c: LiveCase) =>
       : (c.brief.next ?? c.nextStep ?? c.returnsWhen);
 
 export function Inbox() {
-  const { all: every, now } = useCases();
+  const { all: every, now, s } = useCases();
   const { inScope } = useScope();
   const { id: openId, open } = useCaseSheet();
   const compact = useCompact();
@@ -124,7 +124,7 @@ export function Inbox() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && isPinned(c)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+            {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && isPinned(c)} unread={s.unread.includes(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
             {rows.length === 0 && <TableRow><TableCell colSpan={cols} className="h-24 text-center text-muted-foreground">{extras.length ? 'Nenhum caso com esses filtros neste escopo' : 'Nenhum caso neste escopo'}</TableCell></TableRow>}
           </TableBody>
         </Table>
@@ -136,7 +136,7 @@ export function Inbox() {
 // One row, one case, the same for every state. Wide: case (title, nature, safety), guest, status, owner, deadline to
 // act, next action (one line; the full reading is in the details). Compact (the case open beside it): the guest's
 // name goes inside the case cell; owner and next action stay in the details panel, so status reads on one line. The title button covers the row; the selected case stays marked while it is open.
-function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compact: boolean; pinned: boolean; selected: boolean; onOpen: () => void }) {
+function CaseRow({ c, compact, pinned, unread, selected, onOpen }: { c: LiveCase; compact: boolean; pinned: boolean; unread: boolean; selected: boolean; onOpen: () => void }) {
   const g = guestById(c.guestId);
   const place = placeOf(c.guestId);
   const risk = c.safety && c.state !== 'done';
@@ -145,12 +145,15 @@ function CaseRow({ c, compact, pinned, selected, onOpen }: { c: LiveCase; compac
     : <span className="text-muted-foreground">{c.kind}</span>;
   const next = nextOf(c);
   return (
-    <TableRow className="group/row relative align-top" data-state={selected ? 'selected' : undefined} data-case={c.id}>
+    // Unread (11/12): changed while she was elsewhere. A dot and a bold title, like a new message; the row arrives with a
+    // short fade so the move between scopes is seen. Opening the case clears it.
+    <TableRow className={cn('group/row relative align-top', unread && 'bg-primary/[0.04] animate-in fade-in-0 slide-in-from-top-1 duration-500 motion-reduce:animate-none')} data-state={selected ? 'selected' : undefined} data-case={c.id} data-unread={unread ? '' : undefined}>
       <TableCell className="py-3.5 align-top pl-3 whitespace-normal">
         <span className="grid min-w-0 gap-0.5">
           <span className="flex items-start gap-1.5">
             {pinned && <Pin className="mt-0.5 size-3.5 shrink-0 rotate-45 text-muted-foreground" aria-label="Fixado" />}
-            <button type="button" className={cn(hitArea, 'text-left font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}`}>{c.title}</button>
+            <button type="button" className={cn(hitArea, 'text-left', unread ? 'font-semibold' : 'font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}${unread ? ', novo' : ''}`}>{c.title}</button>
+            {unread && <span aria-hidden data-unread-dot className={cn('mt-1.5 size-2 shrink-0 rounded-full', c.safety && c.state !== 'done' ? 'bg-destructive' : 'bg-primary')} />}
           </span>
           {compact && <span className="text-muted-foreground">{g.name}</span>}
           {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}

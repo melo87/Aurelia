@@ -25,7 +25,6 @@ import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, N
 import { CommunicationView, Marked } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
-import { hartleyNextSteps } from './FollowUp';
 import { CaseFooter } from './footer';
 import { AureliaMark } from '@/components/aurelia-mark';
 
@@ -363,7 +362,7 @@ export function ActivitySection({ c }: { c: LiveCase }) {
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
   const role = (who: string) => (who === 'aurelia' ? 'IA' : who === 'sofia' ? 'Concierge' : who.includes(surname) ? 'Hóspede' : 'Externo');
-  const ahead = c.id === 'hartley' && c.state === 'waiting' ? hartleyNextSteps : [];
+  const ahead = c.ahead ?? [];
   if (!c.log.length) return <EmptyState kind="none" title="Nenhuma atividade registrada" />;
   const past = [...c.log].reverse();
   return (
@@ -414,7 +413,9 @@ function NotBuilt({ c }: { c: LiveCase }) {
 }
 
 export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: DetailTab) => void }) {
-  const open = c.state === 'needs-you';
+  const { s } = useSession();
+  // Hartley after the send reads back what was decided and what came of it: the Pedido summary belongs to the decision.
+  const open = c.state === 'needs-you' && !(c.workspace === 'hartley' && s.send.status !== 'draft');
   let body: ReactNode;
   if (c.workspace === 'hartley') body = <HartleyIntervention c={c} onTab={onTab} />;
   else if (c.workspace === 'nakamura') body = <NakamuraIntervention />;

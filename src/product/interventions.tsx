@@ -3,7 +3,7 @@
 // Replies from the kitchen, the front desk and the guests are simulated, and say so where they appear.
 import type { ReactNode } from 'react';
 import {
-  Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, MessageCircle, Undo2, X,
+  Building2, Check, CheckCircle2, CircleX, ClipboardCheck, FileText, FlaskConical, Hourglass, Inbox, Lock, Mail, MessageCircle, Undo2, X,
   Split, Forward,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -432,7 +432,8 @@ export function HartleyRecord({ action }: { action?: ReactNode }) {
 
 /* ─── Hartley, seen from the panel: where it stands, and the way into its workspace ─── */
 export function HartleyBrief() {
-  const { s } = useSession();
+  const { s, update } = useSession();
+  const reply = s.hartleyReply;
   const edited = Object.values(s.edits).filter((x) => x.text !== x.base).length;
   const st = s.send.status;
   const pendingNote = !s.note && s.noteInput.trim();
@@ -451,8 +452,15 @@ export function HartleyBrief() {
         </Block>
       )}
       {st !== 'draft' && <Block label="Resultado">{st === 'sent'
-        ? <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta.</Outcome>
+        ? (reply === 'confirmed' ? <Outcome title="Privativo reservado · ter 09:31">A Aurelia revalidou a disponibilidade, reservou o barco para domingo, 19:00, e enviou a confirmação aos Hartley.</Outcome>
+          : reply === 'chose' ? <Alert><Mail /><AlertTitle>Os Hartley escolheram o Privativo · ter 09:31 · e-mail</AlertTitle><AlertDescription>Autorizaram os €1.400 por escrito. Falta a sua confirmação para a Aurelia reservar.</AlertDescription></Alert>
+          : <Outcome title="Mensagem enviada aos Hartley · ter 09:24 · e-mail">Os Hartley escolhem; nada é reservado antes da resposta.</Outcome>)
         : <p className="text-sm text-muted-foreground">A mensagem está na fila de envio.</p>}</Block>}
+      {/* The answer also arrives on its own while she works on another case (product/notices.tsx); here, on demand. */}
+      {st === 'sent' && !reply && (
+        <Simulate onClick={() => update({ hartleyReply: 'chose', clock: 4 })}
+          note="Dado simulado: nesta demonstração a resposta também chega sozinha se você abrir outro caso.">Simular resposta dos Hartley</Simulate>
+      )}
     </div>
   );
 }

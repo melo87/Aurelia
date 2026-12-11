@@ -55,6 +55,10 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
   // Waiting: the header and Contexto say on whom; the footer keeps only the control.
   // Sent: the message is the last thing read in Comunicação, so its footer leads on to Atividades, the next tab
   // (11/12, Léo). Elsewhere no footer: the header says on whom it waits.
+  // The Hartleys answered (11/12): their written approval is in; the booking waits on her confirmation.
+  if (st === 'sent' && s.hartleyReply === 'chose') return { label: 'Próxima ação', value: 'Confirmar o Privativo, €1.400',
+    action: <Button onClick={() => update({ hartleyReply: 'confirmed' })}><Check />Confirmar o Privativo</Button> } as Foot;
+  if (st === 'sent' && s.hartleyReply === 'confirmed') return null;
   if (st === 'sent') return tab === 'comunicacao' ? {
     action: <Button variant="outline" onClick={() => onTab('atividades')}>Ver atividades<ArrowRight /></Button> } as Foot : null;
   if (tab === 'comunicacao' && s.leadChosen) {
