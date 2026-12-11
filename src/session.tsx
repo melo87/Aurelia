@@ -2,7 +2,7 @@
 // she did. Kept in sessionStorage so navigating or using the browser's Back never loses or repeats work. A reload
 // starts the simulation over (Léo, 10/12): whoever evaluates can always replay the case from zero. Nothing here is a presentation state: it is the product's own memory of the shift.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
+import { NOW, buildDraft, hartleyConfirmation, type Lead, type Tone } from './data/scenario';
 
 export const SEND_WINDOW_S = 4; // 11/12 (Léo): 10 s, depois 6, ainda longos para o ritmo da demonstração
 // The Hartleys answer a few seconds after the message leaves (Léo, 11/12): whoever evaluates feels a live product.
@@ -39,6 +39,8 @@ export interface Session {
   // waits the same send window (confirmUntil); 'confirmed' = it left and the case is closed. Only she writes to the guest.
   hartleyReply?: 'chose' | 'booked' | 'queued' | 'confirmed';
   confirmUntil?: number;
+  confirmEdits?: Record<string, Edit>; // her edits to the confirmation, by paragraph
+  confirmBody?: string;   // the confirmation as it left (or is leaving)
   replyAt?: number;       // when the Hartleys' answer arrives: set only when the message leaves in this session
   unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
 }
@@ -69,6 +71,9 @@ export const initialSession: Session = {
 };
 
 // The text of the Hartley e-mail as it stands: each paragraph, Sofia's edit when she made one, otherwise Aurelia's.
+export function confirmationBody(edits: Record<string, Edit> = {}) {
+  return hartleyConfirmation.paragraphs.map((p) => { const e = edits[p.id]; return e && e.text !== e.base ? e.text : p.parts.map((x) => x.text).join(''); }).join('\n\n');
+}
 export function hartleyBody(s: Pick<Session, 'note' | 'tone' | 'lead' | 'edits'>) {
   return buildDraft(s).map((p) => {
     const aurelia = p.parts.map((x) => x.text).join('');
@@ -227,7 +232,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const sendConfirm = useCallback(() => {
     if (ref.current.hartleyReply !== 'booked') return false;
-    const next: Session = { ...ref.current, hartleyReply: 'queued', confirmUntil: Date.now() + SEND_WINDOW_S * 1000 };
+    const next: Session = { ...ref.current, hartleyReply: 'queued', confirmUntil: Date.now() + SEND_WINDOW_S * 1000, confirmBody: confirmationBody(ref.current.confirmEdits) };
     ref.current = next;
     setS(next);
     return true;
