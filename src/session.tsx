@@ -6,7 +6,7 @@ import { NOW, buildDraft, type Lead, type Tone } from './data/scenario';
 
 export const SEND_WINDOW_S = 4; // 11/12 (Léo): 10 s, depois 6, ainda longos para o ritmo da demonstração
 // The Hartleys answer a few seconds after the message leaves (Léo, 11/12): whoever evaluates feels a live product.
-export const REPLY_AFTER_MS = 3000;
+export const REPLY_AFTER_MS = 4500; // 11/12 (Léo): +1,5 s, para a resposta não parecer instantânea
 export const NOTE_TEXT = 'Domingo é o aniversário de 10 anos de casamento. O James comentou na estadia de 2024.';
 
 // A Sofia edit. base = Aurelia's text when she edited it. fromMention = she edited a version that mentioned

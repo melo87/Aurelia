@@ -86,8 +86,8 @@ function hartleyLive(s: Session, sendLeft: number | null): Partial<LiveCase> {
       brief: {
         situation: 'Não há privativo livre dentro do orçamento; cada alternativa atende só parte do pedido.',
         recommendation: s.note ? 'Apresentar as duas alternativas, abrindo pelo Privativo: o aniversário reforça a privacidade.' : 'Apresentar as duas alternativas, abrindo pelo Privativo, que preserva a privacidade.',
-        analysis: 'Os Hartley querem um barco privativo ao pôr do sol no domingo, até €1.000, como uma experiência íntima. Não há privativo livre dentro desse orçamento: o único disponível custa €1.400. Nenhuma opção atende tudo.',
-        marks: ['barco privativo', 'até €1.000', 'experiência íntima', 'custa €1.400'],
+        analysis: 'Os Hartley querem um barco privativo ao pôr do sol no domingo, até €1.000, como uma experiência íntima. O privativo dentro desse orçamento está esgotado: nenhuma opção atende tudo.',
+        marks: ['barco privativo', 'até €1.000', 'experiência íntima', 'esgotado'],
         human: 'Você define a abordagem e envia. Os Hartley escolhem; o Privativo exige autorização por escrito.',
       } };
   }
