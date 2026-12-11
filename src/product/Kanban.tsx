@@ -94,8 +94,8 @@ function Card({ c, selected, moved, unread, onOpen }: { c: LiveCase; selected: b
         : <span className="text-xs text-muted-foreground">{c.kind}</span>}
       {/* Unread (11/12): the same dot as the Inbox; the card title is already bold. */}
       <span className="flex items-start gap-1.5">
-        <button type="button" onClick={onOpen} className={cn(hitArea, 'text-sm leading-snug font-semibold')} aria-label={`Abrir: ${g.name}, ${c.title}${unread ? ', novo' : ''}`}>{c.title}</button>
         {unread && <span aria-hidden data-unread-dot className={cn('mt-1.5 size-2 shrink-0 rounded-full', c.safety && c.state !== 'done' ? 'bg-destructive' : 'bg-primary')} />}
+        <button type="button" onClick={onOpen} className={cn(hitArea, 'text-sm leading-snug font-semibold')} aria-label={`Abrir: ${g.name}, ${c.title}${unread ? ', novo' : ''}`}>{c.title}</button>
       </span>
       <span className="truncate text-xs text-muted-foreground">{g.name.replace('Família ', '')}{g.room ? ` · ${g.room}` : ''}</span>
       {special && <span className="mt-0.5"><StateBadge c={c} /></span>}

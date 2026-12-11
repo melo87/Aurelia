@@ -152,8 +152,8 @@ function CaseRow({ c, compact, pinned, unread, selected, onOpen }: { c: LiveCase
         <span className="grid min-w-0 gap-0.5">
           <span className="flex items-start gap-1.5">
             {pinned && <Pin className="mt-0.5 size-3.5 shrink-0 rotate-45 text-muted-foreground" aria-label="Fixado" />}
-            <button type="button" className={cn(hitArea, 'text-left', unread ? 'font-semibold' : 'font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}${unread ? ', novo' : ''}`}>{c.title}</button>
             {unread && <span aria-hidden data-unread-dot className={cn('mt-1.5 size-2 shrink-0 rounded-full', c.safety && c.state !== 'done' ? 'bg-destructive' : 'bg-primary')} />}
+            <button type="button" className={cn(hitArea, 'text-left', unread ? 'font-semibold' : 'font-medium')} onClick={onOpen} aria-label={`Abrir: ${g.name}, ${c.title}${unread ? ', novo' : ''}`}>{c.title}</button>
           </span>
           {compact && <span className="text-muted-foreground">{g.name}</span>}
           {/* Compact: a routine category adds nothing next to the guest line; safety and conflicts always stay. */}
