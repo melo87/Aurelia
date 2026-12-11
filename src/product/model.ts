@@ -2,12 +2,12 @@
 // never compute a state on their own: they all ask here. A change made anywhere is the same change everywhere.
 // States follow from the data and from what happened in the session; nothing here can be set by dragging a card.
 import { useMemo } from 'react';
-import { anniversaryFact, draft as hartleyDraft, exceptions, minutesLeft } from '../data/scenario';
+import { anniversaryFact, draft as hartleyDraft, exceptions, hartleyConfirmation, minutesLeft } from '../data/scenario';
 import {
   CHEF, CHEF_REPLY, CHEF_REQUEST, OKAFOR_DRAFTS, cases,
   type Activity, type CaseRecord, type CaseState, type Message, type OkaforOption, type Prop,
 } from '../data/cases';
-import { CLOCK, hartleyBody, simNow, useSession, type Progress, type Session } from '../session';
+import { CLOCK, confirmationBody, hartleyBody, simNow, useSession, type Progress, type Session } from '../session';
 import { hartleyAhead, type NextStep } from './FollowUp';
 
 // Aurelia's reading of a case, in the parts a decision needs: what is going on, what she recommends, what she does
@@ -48,9 +48,6 @@ const atOf = (p: Progress | undefined, who: string) => p?.log.find((l) => l.who 
 
 /* ─── Hartley: the case developed end to end ─────────────────────────────── */
 // The Hartleys' answer, simulated: it arrives while Sofia is on another case (product/notices.tsx).
-// The confirmation the Aurelia drafts once Sofia confirms (11/12, Léo): only she sends it to the guest.
-export const HARTLEY_CONFIRMATION = { subject: 'Your private sunset cruise is confirmed',
-  text: 'Dear Mr and Mrs Hartley,\n\nThank you for your approval. Your private sunset cruise is confirmed for Sunday at 19:00, just the two of you, at €1,400.\n\nWe will send you the boarding details on Saturday.\n\nWarm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' };
 export const HARTLEY_REPLY = 'Dear Sofia,\n\nThank you for the options. We would love the private cruise, just the two of us. We are happy to go ahead at €1,400 and confirm our approval in writing.\n\nBest regards,\nJames Hartley';
 function hartleyLive(s: Session, sendLeft: number | null, confirmLeft: number | null): Partial<LiveCase> {
   const st = s.send.status;
@@ -80,7 +77,7 @@ function hartleyLive(s: Session, sendLeft: number | null, confirmLeft: number | 
     ? [{ at: 'ter 09:24', channel: 'e-mail', from: 'sofia', to: 'James Hartley', direction: 'out', lang: 'en', subject: hartleyDraft.subject, text: s.send.status === 'sent' ? (s.send.body ?? hartleyBody(s)) : '' }]
     : [];
   if (reply) messages.push({ at: 'ter 09:31', channel: 'e-mail', from: 'James Hartley', to: 'Sofia Marchetti', direction: 'in', lang: 'en', simulated: true, text: HARTLEY_REPLY });
-  if (reply === 'confirmed') messages.push({ at: 'ter 09:33', channel: 'e-mail', from: 'sofia', to: 'James Hartley', direction: 'out', lang: 'en', subject: HARTLEY_CONFIRMATION.subject, text: HARTLEY_CONFIRMATION.text });
+  if (reply === 'confirmed') messages.push({ at: 'ter 09:33', channel: 'e-mail', from: 'sofia', to: 'James Hartley', direction: 'out', lang: 'en', subject: hartleyConfirmation.subject, text: s.confirmBody ?? confirmationBody(s.confirmEdits) });
   if (reply === 'chose') return { state: 'needs-you', owner: 'sofia', status: 'Precisa de você', log, context, messages, ahead: hartleyAhead('chose'),
     brief: { situation: 'Os Hartley escolheram o Privativo e autorizaram os €1.400 por escrito.',
       next: 'Confirmar o Privativo: a Aurelia revalida a disponibilidade, reserva e escreve a confirmação aos Hartley.',

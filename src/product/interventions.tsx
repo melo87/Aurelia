@@ -17,7 +17,7 @@ import { CHEF, CHEF_REPLY, CHEF_REQUEST, OKAFOR_DRAFTS } from '../data/cases';
 import { SEND_WINDOW_S, useSession } from '../session';
 import { AureliaAvatar, SofiaAvatar, eur } from './shared';
 import type { LiveCase, NakamuraStep, OkaforOption, OkaforStep } from './model';
-import { HARTLEY_CONFIRMATION } from './model';
+import { ConfirmationDraft } from './Message';
 import type { DetailTab } from './caseui';
 import { CommunicationView, Composer, ConversationState } from './communication';
 import { AureliaMark } from '@/components/aurelia-mark';
@@ -478,8 +478,8 @@ export function HartleyComms({ c, collapse }: { c: LiveCase; collapse?: boolean 
     <div id="hartley-confirmation" className="scroll-mt-4">
       <Composer to="James Hartley" channel="e-mail" state="draft" lang="en" footer={r === 'queued'
         ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground" data-sending><Hourglass className="size-3" aria-hidden />Na fila de envio · ainda pode ser cancelada no rodapé</span>
-        : <span className="text-xs text-muted-foreground">{`Privativo já reservado. Sai ${SEND_WINDOW_S} s depois de enviar, com opção de cancelar. Só você envia ao hóspede.`}</span>}>
-        {HARTLEY_CONFIRMATION.text}
+        : <span className="text-xs text-muted-foreground">{`Privativo já reservado. Clique num parágrafo para editar. Sai ${SEND_WINDOW_S} s depois de enviar, com opção de cancelar.`}</span>}>
+        <ConfirmationDraft />
       </Composer>
     </div>
   ) : undefined;

@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { buildDraft, draft, type DraftParagraph } from '../data/scenario';
+import { buildDraft, draft, hartleyConfirmation, type DraftParagraph } from '../data/scenario';
 import { NOTE_TEXT, useSession, type Edit } from '../session';
 import { GuestAvatar, ORDINAL, SofiaAvatar } from './shared';
 import type { DetailTab } from './caseui';
@@ -73,6 +73,25 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
           {edit!.kept ? 'Editado e mantido por você' : 'Editado por você'} ·
           <Button variant="link" size="sm" className="h-auto gap-1 p-0 text-xs" onClick={onRevert}><Undo2 className="size-3" />Voltar ao texto da Aurelia</Button>
         </span>
+      ))}
+    </div>
+  );
+}
+
+// The confirmation to the Hartleys (11/12, Léo): the Aurelia's draft, editable in place like the first message.
+// In the send window it stays in view as it will leave, read-only.
+export function ConfirmationDraft() {
+  const { s, update } = useSession();
+  const edits = s.confirmEdits ?? {};
+  if (s.hartleyReply === 'queued') return <div lang="en" className="whitespace-pre-line" data-message-locked>{s.confirmBody}</div>;
+  const set = (e: Record<string, Edit>) => update({ confirmEdits: e });
+  return (
+    <div className="-ml-1 grid gap-1 whitespace-normal">
+      {hartleyConfirmation.paragraphs.map((p, i) => (
+        <Paragraph key={p.id} p={p} n={i} edit={edits[p.id]} conflict={false}
+          onEdit={(v) => set({ ...edits, [p.id]: { text: v, base: flat(p), fromMention: false } })}
+          onRevert={() => { const n = { ...edits }; delete n[p.id]; set(n); }}
+          onKeep={() => set({ ...edits, [p.id]: { ...edits[p.id], kept: true } })} />
       ))}
     </div>
   );

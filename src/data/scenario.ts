@@ -375,3 +375,12 @@ export const limits = [
   'Trocar o spa ou o tratamento sozinha',
   'Usar verba do hotel (desconto ou cortesia)',
 ];
+
+// The confirmation the Aurelia drafts once Sofia confirms the Privativo (11/12, Léo). Editable like the first message,
+// paragraph by paragraph; only she sends it to the guest.
+export const hartleyConfirmation = { subject: 'Your private sunset cruise is confirmed', paragraphs: [
+  P('c1', { text: 'Dear Mr and Mrs Hartley,' }),
+  P('c2', { text: 'Thank you for your approval. Your private sunset cruise is confirmed for Sunday at 19:00, just the two of you, at €1,400.' }),
+  P('c3', { text: 'We will send you the boarding details on Saturday.' }),
+  P('c4', { text: 'Warm regards,\nSofia Marchetti\nConcierge, Palazzo Lumen' }),
+] };
