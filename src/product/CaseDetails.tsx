@@ -8,7 +8,7 @@
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckCircle2, CornerDownLeft, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CornerDownLeft, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -214,25 +214,24 @@ export function Analysis({ c, extra, onTab }: { c: LiveCase; extra?: ReactNode; 
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …").
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Resumo do caso, by Aurelia">
-      <AccordionItem value="pedido" className="min-w-0 border-b-0">
+    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Resumo do caso">
+      <AccordionItem value="pedido" className="relative min-w-0 border-b-0">
         {/* Hover fills the whole bar (Léo, 10/12): the trigger carries the padding, so the tint reaches the border.
             Closed, the summary already shows its first two lines and "Ver mais" (Léo, 12/12): the context that justifies
             the options never depends on a click; opening reveals the rest of it, then Contexto adicional. */}
         <AccordionTrigger className="group items-start rounded-[calc(var(--radius-lg)-1px)] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted/60 hover:no-underline data-[state=open]:rounded-b-none">
           <span className="grid min-w-0 gap-1.5">
-            <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Resumo do caso<span className="text-xs font-normal text-muted-foreground">· by Aurelia</span></span>
+            <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Resumo do caso</span>
             <span className="line-clamp-2 text-sm leading-relaxed font-normal text-muted-foreground group-data-[state=open]:line-clamp-none" data-pedido-summary><Marked text={c.brief.analysis} marks={c.brief.marks} /></span>
             <span className="text-xs font-medium text-primary underline-offset-4 group-hover:underline group-data-[state=open]:hidden" aria-hidden>Ver mais</span>
           </span>
         </AccordionTrigger>
+        {/* The guest's own words, one click away from the header in every state (Léo, 12/12): a sibling of the trigger,
+            never inside it, so it is its own button. */}
+        {onTab && <Button variant="link" size="sm" className="absolute top-2.5 right-11 h-5 gap-1 p-0 text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline" onClick={() => { onTab('comunicacao'); setTimeout(goToRequest, 80); }}>Mensagem original<ArrowRight className="size-3.5" aria-hidden /></Button>}
         <AccordionContent className="grid gap-3 px-4 pt-1 pb-3 empty:hidden">
           {extra}
-          {/* One row (Léo, 12/12): the guest's own words a click away on the left, what Sofia adds on the right. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {onTab && <Button variant="link" size="sm" className="h-auto p-0 text-muted-foreground hover:text-foreground" onClick={() => { onTab('comunicacao'); setTimeout(goToRequest, 80); }}>Ver mensagem original</Button>}
-            {c.workspace === 'hartley' && <Note inline />}
-          </div>
+          {c.workspace === 'hartley' && <div className="flex flex-wrap items-center"><Note inline /></div>}
         </AccordionContent>
       </AccordionItem>
     </Accordion>

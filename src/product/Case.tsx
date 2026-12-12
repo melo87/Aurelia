@@ -65,7 +65,7 @@ export function Note({ inline }: { inline?: boolean } = {}) {
       {/* Empty, a single button that names what it adds (Léo, 12/12): "+ Contexto adicional", no title on the other side;
           on the right, a black link without a box, so it stays light. */}
       {!s.note && !showEditor ? (
-        <Button variant="link" size="sm" className="h-auto justify-self-end p-0 text-foreground" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Contexto adicional</Button>
+        <Button variant="link" size="sm" className="h-auto justify-self-end p-0 text-foreground hover:text-foreground/70 hover:no-underline" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Contexto adicional</Button>
       ) : (
         <div className="flex min-h-8 items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 text-sm font-medium"><UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}</h3>
