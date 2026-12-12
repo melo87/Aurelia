@@ -22,7 +22,7 @@ import { AureliaAvatar, SofiaAvatar, WEEKDAYS, Who, dayTime, hhmm, isUrgent, rel
 import { useCases, type LiveCase } from './model';
 import { STATE_ICON, SafetyBadge, StateBadge, takeEntrySlide, useCaseSheet, type DetailTab } from './caseui';
 import { Block, EmptyState, HartleyComms, NakamuraComms, NakamuraIntervention, NakamuraPedidoEvidence, OkaforComms, OkaforIntervention, Outcome } from './interventions';
-import { CommunicationView, Marked, revealMessage } from './communication';
+import { CommunicationView, Marked, revealMessage, goToRequest } from './communication';
 import { HartleyIntervention, Note, Underlined } from './Case';
 import { HartleyReview } from './Message';
 import { CaseFooter } from './footer';
@@ -203,7 +203,7 @@ export function Origin({ c }: { c: LiveCase }) {
 // Whether she opened each case's Pedido in this visit: it stays as she left it when she changes tab or case.
 const pedidoOpen = new Map<string, boolean>();
 
-export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
+export function Analysis({ c, extra, onTab }: { c: LiveCase; extra?: ReactNode; onTab?: (t: DetailTab) => void }) {
   const [open, setOpen] = useState(() => pedidoOpen.get(c.id) ?? false);
   const seen = pedidoOpen.has(c.id);
   const toggle = (v: string) => { const on = v === 'pedido'; pedidoOpen.set(c.id, on); setOpen(on); };
@@ -214,21 +214,25 @@ export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …").
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Pedido, leitura da Aurelia">
+    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Resumo do caso, by Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
         {/* Hover fills the whole bar (Léo, 10/12): the trigger carries the padding, so the tint reaches the border.
             Closed, the summary already shows its first two lines and "Ver mais" (Léo, 12/12): the context that justifies
             the options never depends on a click; opening reveals the rest of it, then Contexto adicional. */}
         <AccordionTrigger className="group items-start rounded-[calc(var(--radius-lg)-1px)] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted/60 hover:no-underline data-[state=open]:rounded-b-none">
           <span className="grid min-w-0 gap-1.5">
-            <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
+            <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Resumo do caso<span className="text-xs font-normal text-muted-foreground">· by Aurelia</span></span>
             <span className="line-clamp-2 text-sm leading-relaxed font-normal text-muted-foreground group-data-[state=open]:line-clamp-none" data-pedido-summary><Marked text={c.brief.analysis} marks={c.brief.marks} /></span>
-            <span className="text-xs font-medium text-foreground underline-offset-4 group-hover:underline group-data-[state=open]:hidden" aria-hidden>Ver mais</span>
+            <span className="text-xs font-medium text-primary underline-offset-4 group-hover:underline group-data-[state=open]:hidden" aria-hidden>Ver mais</span>
           </span>
         </AccordionTrigger>
         <AccordionContent className="grid gap-3 px-4 pt-1 pb-3 empty:hidden">
           {extra}
-          {c.workspace === 'hartley' && <Note inline />}
+          {/* One row (Léo, 12/12): the guest's own words a click away on the left, what Sofia adds on the right. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {onTab && <Button variant="link" size="sm" className="h-auto p-0 text-muted-foreground hover:text-foreground" onClick={() => { onTab('comunicacao'); setTimeout(goToRequest, 80); }}>Ver mensagem original</Button>}
+            {c.workspace === 'hartley' && <Note inline />}
+          </div>
         </AccordionContent>
       </AccordionItem>
     </Accordion>
@@ -443,7 +447,7 @@ export function InterventionSection({ c, onTab }: { c: LiveCase; onTab: (t: Deta
   else if (c.workspace === 'okafor') body = <OkaforIntervention />;
   else return <NotBuilt c={c} />;
   const extra = c.workspace === 'nakamura' ? <NakamuraPedidoEvidence /> : undefined;
-  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} extra={extra} />}{body}</div>;
+  return <div className="grid gap-5">{open && c.queuedLeft === null && <Analysis c={c} extra={extra} onTab={onTab} />}{body}</div>;
 }
 
 /* ─── Comunicação ─────────────────────────────────────────────────────────── */
