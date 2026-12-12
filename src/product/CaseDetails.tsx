@@ -216,12 +216,17 @@ export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
   if (c.brief.analysis && c.brief.marks) return (
     <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Pedido, leitura da Aurelia">
       <AccordionItem value="pedido" className="min-w-0 border-b-0">
-        {/* Hover fills the whole bar (Léo, 10/12): the trigger carries the padding, so the tint reaches the border. */}
-        <AccordionTrigger className="items-center rounded-[calc(var(--radius-lg)-1px)] px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60 hover:no-underline data-[state=open]:rounded-b-none">
-          <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
+        {/* Hover fills the whole bar (Léo, 10/12): the trigger carries the padding, so the tint reaches the border.
+            Closed, the summary already shows its first two lines and "Ver mais" (Léo, 12/12): the context that justifies
+            the options never depends on a click; opening reveals the rest of it, then Contexto adicional. */}
+        <AccordionTrigger className="group items-start rounded-[calc(var(--radius-lg)-1px)] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted/60 hover:no-underline data-[state=open]:rounded-b-none">
+          <span className="grid min-w-0 gap-1.5">
+            <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Pedido<span className="text-xs font-normal text-muted-foreground">· Resumo da Aurelia</span></span>
+            <span className="line-clamp-2 text-sm leading-relaxed font-normal text-muted-foreground group-data-[state=open]:line-clamp-none" data-pedido-summary><Marked text={c.brief.analysis} marks={c.brief.marks} /></span>
+            <span className="text-xs font-medium text-foreground underline-offset-4 group-hover:underline group-data-[state=open]:hidden" aria-hidden>Ver mais</span>
+          </span>
         </AccordionTrigger>
-        <AccordionContent className="grid gap-3 px-4 pt-1 pb-3">
-          <p className="text-sm leading-relaxed text-muted-foreground"><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
+        <AccordionContent className="grid gap-3 px-4 pt-1 pb-3 empty:hidden">
           {extra}
           {c.workspace === 'hartley' && <Note inline />}
         </AccordionContent>
