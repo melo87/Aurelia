@@ -44,7 +44,7 @@ export const goToPendingNote = () => {
 };
 
 // Additional context: what Sofia knows and Aurelia cannot. An annotation with its author, never an edit of the request.
-// Empty, one compact line; Adicionar reveals the field. Used, the note stays visible with its author, where it is kept,
+// Empty, one button (+ Contexto adicional) reveals the field. Used, the note stays visible with its author, where it is kept,
 // what it changed in the recommendation and how the message treats the anniversary.
 export function Note({ inline }: { inline?: boolean } = {}) {
   const { s, update } = useSession();
@@ -62,12 +62,15 @@ export function Note({ inline }: { inline?: boolean } = {}) {
 
   return (
     <section className={cn('grid gap-2', !inline && 'border-b pb-2.5')} aria-label="Contexto adicional">
-      <div className="flex min-h-8 items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-medium"><UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}</h3>
-        {s.note
-          ? <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={remove}>Remover</Button>
-          : !showEditor && <Button variant="ghost" size="sm" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Adicionar</Button>}
-      </div>
+      {/* Empty, a single button that names what it adds (Léo, 12/12): "+ Contexto adicional", no title on the other side. */}
+      {!s.note && !showEditor ? (
+        <Button variant="outline" size="sm" className="justify-self-start" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Contexto adicional</Button>
+      ) : (
+        <div className="flex min-h-8 items-center justify-between gap-3">
+          <h3 className="flex items-center gap-2 text-sm font-medium"><UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}</h3>
+          {s.note && <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={remove}>Remover</Button>}
+        </div>
+      )}
 
       {s.note ? (
         <div className="grid gap-2">
