@@ -16,6 +16,7 @@ import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
 import { useCases } from './model';
 import { SCOPES, defaultScope, useCaseSheet, useScope, type ScopeId, useEntryIntro } from './caseui';
 import { AureliaMark } from '@/components/aurelia-mark';
+import { InboxTools } from './Inbox';
 
 const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
 const HINT: Record<Perspective, string> = {
@@ -102,7 +103,11 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
             </span>
           </div>
           <Separator className="mt-1" />
-          <ScopeFilters />
+          {/* Uma linha: os estados à esquerda; na Inbox, ordenação e Filtros à direita (Léo, 20/12). */}
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="min-w-0 flex-1"><ScopeFilters /></div>
+            {view === 'inbox' && <InboxTools />}
+          </div>
         </header>
         <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
           {children}
@@ -146,7 +151,7 @@ export function ScopeFilters() {
     : more.r ? '[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]'
       : more.l ? '[mask-image:linear-gradient(to_right,transparent,black_40px)]' : '';
   return (
-    <div ref={strip} className={cn('-mx-6 min-w-0 overflow-x-auto px-6 [scrollbar-width:thin]', fade)} data-scope-strip data-more={more.r ? 'right' : more.l ? 'left' : undefined}
+    <div ref={strip} className={cn('-ml-6 min-w-0 overflow-x-auto pl-6 [scrollbar-width:none]', fade)} data-scope-strip data-more={more.r ? 'right' : more.l ? 'left' : undefined}
       onFocus={(e) => (e.target as HTMLElement).scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}>
       <ToggleGroup type="single" value={scope.id} onValueChange={choose} aria-label="Escopo dos casos"
         className="w-max gap-2 rounded-none">

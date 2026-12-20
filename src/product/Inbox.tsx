@@ -52,11 +52,10 @@ const nextOf = (c: LiveCase) =>
     : c.state === 'needs-you' ? (c.brief.next ?? c.brief.recommendation ?? c.needs ?? c.brief.human)
       : (c.brief.next ?? c.nextStep ?? c.returnsWhen);
 
-export function Inbox() {
-  const { all: every, now, s } = useCases();
+// The Inbox's own state, read from the address: the list and its tools (in the scope strip's line) share it.
+function useInboxRows() {
+  const { all: every, now } = useCases();
   const { inScope, scope } = useScope();
-  const { id: openId, open } = useCaseSheet();
-  const compact = useCompact();
   const [params, setParams] = useSearchParams();
   const sort: Sort = params.get('ordem') === 'prazo' ? 'prazo' : 'prioridade';
   const extras = (params.get('filtro') ?? '').split(',').filter((x): x is Extra => EXTRAS.some((e) => e.v === x));
@@ -75,18 +74,25 @@ export function Inbox() {
   const rows = sort === 'prioridade'
     ? [...filtered.filter(isPinned), ...filtered.filter((c) => !isPinned(c))]
     : [...filtered].sort((a, b) => closed(a) - closed(b) || key(a) - key(b));
+  return { rows, scoped, sort, extras, setParam, toggleExtra, hideable, showAurelia };
+}
 
-  const cols = compact ? 3 : 6;
+// Ordenação e Filtros da Inbox, à direita na linha dos escopos (Léo, 20/12): de um lado os estados, do outro os
+// filtros da lista, numa linha só.
+export function InboxTools() {
+  const { rows, scoped, sort, extras, setParam, toggleExtra, hideable, showAurelia } = useInboxRows();
   return (
-    <div className="grid min-w-0 gap-3 px-6 pb-6">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-none items-center gap-2">
+      {extras.length > 0 && (
+          <span className="tabular-nums text-xs text-muted-foreground" data-filtered-count={rows.length}>{rows.length} de {scoped.length} neste escopo</span>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="h-8 gap-1.5 font-normal" aria-label={`Ordenar: ${SORTS.find((x) => x.v === sort)!.label}`}>
               <ArrowDownUp className="text-muted-foreground" />{SORTS.find((x) => x.v === sort)!.label}<ChevronDown className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52">
+          <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Ordenar por</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={sort} onValueChange={(v) => setParam('ordem', v === 'prioridade' ? null : v)}>
               {SORTS.map((x) => <DropdownMenuRadioItem key={x.v} value={x.v}>{x.label}</DropdownMenuRadioItem>)}
@@ -100,7 +106,7 @@ export function Inbox() {
               {extras.length > 0 && <span className="tabular-nums rounded-sm bg-muted px-1 text-xs font-medium">{extras.length}</span>}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52">
+          <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Dentro do escopo</DropdownMenuLabel>
             {EXTRAS.map((x) => (
               <DropdownMenuCheckboxItem key={x.v} checked={extras.includes(x.v)} onCheckedChange={(on) => toggleExtra(x.v, on)} onSelect={(e) => e.preventDefault()}>
@@ -118,11 +124,19 @@ export function Inbox() {
             {extras.length > 0 && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setParam('filtro', null)}>Limpar filtros</DropdownMenuItem></>}
           </DropdownMenuContent>
         </DropdownMenu>
-        {extras.length > 0 && (
-          <span className="tabular-nums text-xs text-muted-foreground" data-filtered-count={rows.length}>{rows.length} de {scoped.length} neste escopo</span>
-        )}
       </div>
+  );
+}
 
+export function Inbox() {
+  const { s } = useCases();
+  const { id: openId, open } = useCaseSheet();
+  const compact = useCompact();
+  const { rows, sort, extras } = useInboxRows();
+
+  const cols = compact ? 3 : 6;
+  return (
+    <div className="grid min-w-0 gap-3 px-6 pb-6">
       <div className="@container min-w-0 overflow-x-auto">
         <Table aria-label="Casos por prioridade" data-layout={compact ? 'compact' : 'wide'} className="table-fixed">
           {/* Data Table do shadcn: cabeçalho é rótulo, não conteúdo. Cada coluna promete uma coisa só.
