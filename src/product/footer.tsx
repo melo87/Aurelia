@@ -92,8 +92,8 @@ function HartleyFoot({ tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: D
     } as Foot;
   }
   // The recipient and the channel do not depend on the choice: both alternatives go to James, by e-mail.
-  if (pending) return { label: 'Próxima ação', value: 'Use ou descarte a nota antes de revisar', tone: 'warning',
-    action: <Button variant="outline" onClick={goToPendingNote} className="border-warning/50 text-warning hover:bg-warning-muted hover:text-warning">Ir para a nota<ArrowRight /></Button> } as Foot;
+  if (pending) return { label: 'Próxima ação', value: 'Confirme o contexto adicional antes de revisar', tone: 'warning',
+    action: <Button variant="outline" onClick={goToPendingNote} className="border-warning/50 text-warning hover:bg-warning-muted hover:text-warning">Ir para o contexto<ArrowRight /></Button> } as Foot;
   return {
     label: 'Para', value: 'James Hartley · E-mail',
     target: !s.leadChosen && tab === 'intervencao' ? 'case-choice' : undefined,
