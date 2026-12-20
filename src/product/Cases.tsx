@@ -3,7 +3,7 @@
 // filters shared by the three views. Only the body changes with the view; the cases, their
 // states and everything Sofia did live in the session, not in a view.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ArrowRight, CalendarRange, Clock, Columns3, List, LogIn, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -14,7 +14,7 @@ import { guestById, guests } from '../data/scenario';
 import { CLOCK, PERSPECTIVES, type Perspective } from '../session';
 import { AureliaAvatar, Who, hhmm, isUrgent, relDue } from './shared';
 import { useCases } from './model';
-import { SCOPES, useCaseSheet, useScope, type ScopeId, useEntryIntro } from './caseui';
+import { SCOPES, defaultScope, useCaseSheet, useScope, type ScopeId, useEntryIntro } from './caseui';
 import { AureliaMark } from '@/components/aurelia-mark';
 
 const ICONS: Record<Perspective, typeof List> = { inbox: List, timeline: CalendarRange, kanban: Columns3 };
@@ -29,14 +29,15 @@ export const needsYou = (n: number) => (n === 0 ? 'Nada vence hoje' : n === 1 ? 
 
 export function ViewSwitch({ view }: { view: Perspective }) {
   const navigate = useNavigate();
+  const { scope } = useScope();
   const [params] = useSearchParams();
   return (
     <ToggleGroup type="single" size="sm" value={view} aria-label="Visualização dos casos" className="w-fit gap-0.5 rounded-lg bg-muted p-0.5"
       onValueChange={(v) => {
         if (!v) return;
         // The open case travels with her: switching the view never closes what she is looking at.
-        const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba'); const e = params.get('escopo');
-        if (e) keep.set('escopo', e); for (const k of ['ordem', 'filtro', 'feitos']) { const v = params.get(k); if (v) keep.set(k, v); } if (c) keep.set('caso', c); if (c && a) keep.set('aba', a); if (c && params.get('expandido')) keep.set('expandido', '1');
+        const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba'); const e = scope.id;
+        if (e !== defaultScope(PERSPECTIVES[v as Perspective].path)) keep.set('escopo', e); for (const k of ['ordem', 'filtro', 'feitos']) { const v = params.get(k); if (v) keep.set(k, v); } if (c) keep.set('caso', c); if (c && a) keep.set('aba', a); if (c && params.get('expandido')) keep.set('expandido', '1');
         navigate(PERSPECTIVES[v as Perspective].path + (keep.size ? `?${keep}` : ''));
       }}>
       {(Object.keys(PERSPECTIVES) as Perspective[]).map((k) => {
@@ -101,7 +102,7 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
             </span>
           </div>
           <Separator className="mt-1" />
-          <ScopeFilters compact={compact} />
+          <ScopeFilters />
         </header>
         <div key={view} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
           {children}
@@ -111,23 +112,25 @@ export function CasesFrame({ view, children }: { view: Perspective; children: Re
   );
 }
 
-// The five scopes as one strip of filters: icon, label, live count, selected state. The counts are the model's states
+// The five scopes as one strip of filters, always one size, the small one (Léo, 20/12): icon, label, live count,
+// selected state; opening a case no longer resizes them. The counts are the model's states
 // (the same the views read), so they move with what happens in the session; they never follow the Inbox's own
 // complementary filters. Changing the scope keeps the open case when it belongs there; otherwise the case closes.
-export function ScopeFilters({ compact }: { compact: boolean }) {
+export function ScopeFilters() {
   const { all, byId } = useCases();
   const { scope } = useScope();
+  const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const choose = (v: string) => {
     if (!v) return;
     const next = SCOPES.find((x) => x.id === v)!;
     const p = new URLSearchParams(params);
-    if (next.id === 'todos') p.delete('escopo'); else p.set('escopo', next.id);
+    if (next.id === defaultScope(pathname)) p.delete('escopo'); else p.set('escopo', next.id);
     const open = p.get('caso') ? byId(p.get('caso')!) : undefined;
     if (open && next.state && open.state !== next.state) { p.delete('caso'); p.delete('aba'); p.delete('expandido'); }
     setParams(p);
   };
-  // Compact, the five filters may not fit: the strip scrolls locally and fades at the edge that has more,
+  // In a narrow area the five filters may not fit: the strip scrolls locally and fades at the edge that has more,
   // so the hidden ones are perceptible (and every one stays reachable by keyboard).
   const strip = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState<{ l: boolean; r: boolean }>({ l: false, r: false });
@@ -138,7 +141,7 @@ export function ScopeFilters({ compact }: { compact: boolean }) {
     const ro = new ResizeObserver(read); ro.observe(el);
     el.addEventListener('scroll', read, { passive: true });
     return () => { ro.disconnect(); el.removeEventListener('scroll', read); };
-  }, [compact]);
+  }, []);
   const fade = more.l && more.r ? '[mask-image:linear-gradient(to_right,transparent,black_40px,black_calc(100%-40px),transparent)]'
     : more.r ? '[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]'
       : more.l ? '[mask-image:linear-gradient(to_right,transparent,black_40px)]' : '';
@@ -146,19 +149,17 @@ export function ScopeFilters({ compact }: { compact: boolean }) {
     <div ref={strip} className={cn('-mx-6 min-w-0 overflow-x-auto px-6 [scrollbar-width:thin]', fade)} data-scope-strip data-more={more.r ? 'right' : more.l ? 'left' : undefined}
       onFocus={(e) => (e.target as HTMLElement).scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}>
       <ToggleGroup type="single" value={scope.id} onValueChange={choose} aria-label="Escopo dos casos"
-        className={cn('w-full gap-2 rounded-none', compact ? 'w-max' : 'grid grid-cols-5')}>
+        className="w-max gap-2 rounded-none">
         {SCOPES.map((x) => {
           const n = x.state ? all.filter((c) => c.state === x.state).length : all.length;
           return (
             <ToggleGroupItem key={x.id} value={x.id as ScopeId} aria-label={`${x.label}: ${n}`} data-scope={x.id}
               className={cn(
                 'rounded-lg border bg-background text-foreground shadow-none first:rounded-lg last:rounded-lg hover:bg-muted/60 hover:text-foreground data-[state=on]:border-foreground/15 data-[state=on]:bg-muted',
-                compact ? 'h-8 flex-none gap-1.5 px-3 text-sm' : 'h-auto flex-col items-start justify-start gap-1 px-4 py-3 text-left',
+                'h-8 flex-none gap-1.5 px-3 text-sm',
               )}>
               <x.icon className={cn('size-4', x.tone)} aria-hidden />
-              {compact
-                ? <><span>{x.label}</span><span className="tabular-nums font-medium text-muted-foreground">{n}</span></>
-                : <><span className="mt-1.5 tabular-nums text-2xl leading-none font-semibold tracking-tight">{n}</span><span className="text-sm">{x.label}</span></>}
+              <span>{x.label}</span><span className="tabular-nums font-medium text-muted-foreground">{n}</span>
             </ToggleGroupItem>
           );
         })}

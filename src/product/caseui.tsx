@@ -1,7 +1,7 @@
 // The vocabulary every view uses to show a case: state, nature, owner, deadline, guest. One component per idea,
 // so a case reads the same in a table row, a card, a timeline marker, a search result and the details panel.
 import { useCallback, useSyncExternalStore } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { CheckCircle2, CircleDot, Clock, Hourglass, Layers, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -164,10 +164,16 @@ export const SCOPES: { id: ScopeId; label: string; icon: typeof CircleDot; state
   { id: 'aguardando', label: 'Aguardando', icon: Hourglass, state: 'waiting', tone: 'text-muted-foreground' },
   { id: 'concluidos', label: 'Concluídos', icon: CheckCircle2, state: 'done', tone: 'text-success' },
 ];
-export const scopeHref = (path: string, id: ScopeId) => (id === 'todos' ? path : `${path}?escopo=${id}`);
+// A Inbox abre em Precisa de você (Léo, 20/12): o que pede a pessoa primeiro, Todos a um clique. Timeline e Kanban
+// continuam abrindo em Todos. Por isso o escopo vai sempre explícito no endereço, Todos inclusive.
+const INBOX_PATH = '/aurelia';
+export const defaultScope = (pathname: string): ScopeId => (pathname.replace(/\/$/, '') === INBOX_PATH ? 'precisa' : 'todos');
+export const scopeHref = (path: string, id: ScopeId) => (id === defaultScope(path) ? path : `${path}?escopo=${id}`);
 export function useScope() {
   const [params] = useSearchParams();
-  const scope = SCOPES.find((x) => x.id === params.get('escopo')) ?? SCOPES[0];
+  const { pathname } = useLocation();
+  const fallback = defaultScope(pathname);
+  const scope = SCOPES.find((x) => x.id === params.get('escopo')) ?? SCOPES.find((x) => x.id === fallback)!;
   const inScope = useCallback((c: LiveCase) => !scope.state || c.state === scope.state, [scope]);
   return { scope, inScope };
 }

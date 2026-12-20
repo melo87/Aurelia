@@ -234,7 +234,7 @@ export default function Sistema() {
             </Accordion>
           </Block>
 
-          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial, com a volta ao Racional do projeto logo abaixo; no rodapé, a Demonstração. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão: larga (cinco itens) e compacta (uma linha, com o drawer aberto; esmaecimento na borda quando há mais itens, e o item focado rola para a vista). Sidebar e ToggleGroup nativos do shadcn.">
+          <Block title="Navegação e escopos" note="A lateral tem um destino só, Casos, a superfície inicial, com a volta ao Racional do projeto logo abaixo; no rodapé, a Demonstração. Os escopos são uma faixa de filtros dentro do workspace, compartilhada por Inbox, Timeline e Kanban, com contagens da sessão, num tamanho só, o pequeno, com ou sem caso aberto (esmaecimento na borda quando há mais itens, e o item focado rola para a vista). A Inbox abre em Precisa de você; Timeline e Kanban, em Todos. Sidebar e ToggleGroup nativos do shadcn.">
             <ScopeList />
           </Block>
 
