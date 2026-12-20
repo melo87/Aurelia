@@ -1,5 +1,5 @@
 // "Casos": the workspace's one place. A title, the switch between three organisations of the same cases, Aurelia's
-// synthesis with the state of the morning in one line, and the scopes (Todos, Precisa de você…) as one strip of
+// synthesis with the state of the morning in one line, and the scopes (Precisa de você, Todos…) as one strip of
 // filters shared by the three views. Only the body changes with the view; the cases, their
 // states and everything Sofia did live in the session, not in a view.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';

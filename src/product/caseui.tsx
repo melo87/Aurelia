@@ -158,8 +158,9 @@ export const hitArea = 'text-left font-medium after:absolute after:inset-0 hover
 // modelo, guardado no endereço (?escopo=), nunca uma página à parte: trocar de visualização leva o escopo junto.
 export type ScopeId = 'todos' | 'precisa' | 'aurelia' | 'aguardando' | 'concluidos';
 export const SCOPES: { id: ScopeId; label: string; icon: typeof CircleDot; state: CaseState | null; tone: string }[] = [
-  { id: 'todos', label: 'Todos', icon: Layers, state: null, tone: 'text-muted-foreground' },
+  // Precisa de você primeiro (Léo, 20/12): é o escopo em que a Inbox abre.
   { id: 'precisa', label: 'Precisa de você', icon: CircleDot, state: 'needs-you', tone: 'text-warning' },
+  { id: 'todos', label: 'Todos', icon: Layers, state: null, tone: 'text-muted-foreground' },
   { id: 'aurelia', label: 'Com a Aurelia', icon: AureliaMark, state: 'with-aurelia', tone: 'text-ai' },
   { id: 'aguardando', label: 'Aguardando', icon: Hourglass, state: 'waiting', tone: 'text-muted-foreground' },
   { id: 'concluidos', label: 'Concluídos', icon: CheckCircle2, state: 'done', tone: 'text-success' },
