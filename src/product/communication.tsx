@@ -127,7 +127,8 @@ export function Composer({ to, channel, state, children, footer, lang }: {
 
 /* ─── A message of her own to the guest (20/12, Léo) ───
    The Aurelia drafts the replies a decision needs; this is for anything else Sofia wants to say, in her words.
-   At the end of the guest's conversation, one line until she writes; it goes as hers and joins the conversation. */
+   At the end of the guest's conversation, one line until she writes; it goes as hers and joins the conversation.
+   One input at a time (20/12, Léo): while a reply is being reviewed or edited, this box is not shown. */
 export function FreeComposer({ caseId, to, channel }: { caseId: string; to: string; channel: Channel }) {
   const { s, update } = useSession();
   const [text, setText] = useState('');
@@ -218,7 +219,7 @@ export function CommunicationView({ c, composer, guestEnd, goIntervention, colla
   return (
     <div className="grid gap-6">
       <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} collapsed={collapseHistory} requestFirst={!!req}
-        end={<>{guestEndNode}<FreeComposer caseId={c.id} to={g.name} channel={guestMsgs[0]?.channel === 'formulário' || !guestMsgs[0] ? 'e-mail' : guestMsgs[0].channel} /></>} />
+        end={<>{guestEndNode}{!composer && !collapseHistory && <FreeComposer caseId={c.id} to={g.name} channel={guestMsgs[0]?.channel === 'formulário' || !guestMsgs[0] ? 'e-mail' : guestMsgs[0].channel} />}</>} />
       {[...others].map(([who, msgs]) => {
         const since = waitingSince(msgs);
         return (

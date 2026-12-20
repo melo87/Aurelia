@@ -97,7 +97,7 @@ function hartleyLive(s: Session, sendLeft: number | null, confirmLeft: number | 
         // Redone with her context (20/12, Léo): the anniversary enters the summary, and the suggestion says why.
         analysis: s.note
           ? 'Os Hartley querem um barco privativo ao pôr do sol no domingo, até €1.000, como uma experiência íntima. No domingo eles fazem 10 anos de casamento, o que pesa a favor da privacidade. O privativo dentro desse orçamento está esgotado: nenhuma opção atende tudo.'
-          : 'Os Hartley querem um barco privativo ao pôr do sol no domingo, até €1.000, como uma experiência íntima. O privativo dentro desse orçamento está esgotado: nenhuma opção atende tudo.',
+          : `Os Hartley querem um barco privativo ao pôr do sol no domingo, até €1.000, como uma experiência íntima. O privativo dentro desse orçamento está esgotado: nenhuma opção atende tudo.${s.context ? ' Com o seu contexto adicional, a sugestão continua a mesma.' : ''}`,
         marks: s.note ? ['barco privativo', 'até €1.000', 'experiência íntima', '10 anos de casamento', 'esgotado'] : ['barco privativo', 'até €1.000', 'experiência íntima', 'esgotado'],
         human: 'Você define a abordagem e envia. Os Hartley escolhem; o Privativo exige autorização por escrito.',
       } };

@@ -29,7 +29,9 @@ export function Underlined({ text, marks }: { text: string; marks: string[] }) {
 export function useNote() {
   const { s, update } = useSession();
   const text = s.noteInput.trim();
-  const pending = !s.note && text ? text : '';
+  // Text typed and not confirmed is simply not used (20/12, Léo): nothing blocks the review over it.
+  const pending = '';
+  void text;
   // Only the anniversary is recognised: the prototype does not pretend to read arbitrary text.
   const submit = () => { if (!text || !isAnniversaryNote(text)) return false; update({ noteText: text, noteInput: '', note: true }); return true; };
   const discard = () => update({ noteInput: '' });
@@ -51,32 +53,36 @@ export function Note({ inline }: { inline?: boolean } = {}) {
   const { s, update } = useSession();
   const { submit } = useNote();
   const [editing, setEditing] = useState(false);
-  const [unrecognized, setUnrecognized] = useState(false);
   const [working, setWorking] = useState(false);
   const [updated, setUpdated] = useState(false);
-  const noteText = s.noteText || NOTE_TEXT;
-  const showEditor = !s.note && (editing || !!s.noteInput);
+  const noteText = s.note ? (s.noteText || NOTE_TEXT) : s.context;
+  const used = s.note || !!s.context;
+  const showEditor = !used && (editing || !!s.noteInput);
   const confirm = () => {
     if (!s.noteInput.trim() || working) return;
-    if (!isAnniversaryNote(s.noteInput)) { setUnrecognized(true); return; }
     // The Aurelia rereads the case with it: a short beat, then the summary and the suggestion change in place.
+    // Any text is accepted; the anniversary is the one fact this demonstration acts on in the message.
+    const text = s.noteInput.trim();
     setWorking(true);
-    window.setTimeout(() => { submit(); setWorking(false); setEditing(false); setUpdated(true); window.setTimeout(() => setUpdated(false), 4000); }, 900);
+    window.setTimeout(() => {
+      if (isAnniversaryNote(text)) { submit(); update({ context: undefined }); } else update({ context: text, noteInput: '' });
+      setWorking(false); setEditing(false); setUpdated(true); window.setTimeout(() => setUpdated(false), 4000);
+    }, 900);
   };
-  const edit = () => { update({ note: false, noteInput: noteText }); setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); };
+  const edit = () => { update({ note: false, context: undefined, noteInput: noteText ?? '' }); setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); };
 
   return (
-    <section className={cn('grid gap-2', !inline && 'border-b pb-2.5', inline && (s.note || showEditor ? 'basis-full' : 'ml-auto'))} aria-label="Contexto adicional">
-      {!s.note && !showEditor ? (
+    <section className={cn('grid gap-2', !inline && 'border-b pb-2.5', inline && (used || showEditor ? 'basis-full' : 'ml-auto'))} aria-label="Contexto adicional">
+      {!used && !showEditor ? (
         <Button variant="link" size="sm" className="h-auto justify-self-end p-0 text-foreground hover:text-foreground/70 hover:no-underline" onClick={() => { setEditing(true); setTimeout(() => document.getElementById('know')?.focus(), 0); }}><Plus />Contexto adicional</Button>
       ) : (
         <div className="flex min-h-7 items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 text-sm font-medium"><UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />{showEditor ? <label htmlFor="know">Contexto adicional</label> : 'Contexto adicional'}</h3>
-          {s.note && <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground" onClick={edit}>Editar</Button>}
+          {used && <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground" onClick={edit}>Editar</Button>}
         </div>
       )}
 
-      {s.note ? (
+      {used ? (
         <div className="grid gap-1.5">
           <p className="text-sm">{noteText}</p>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground" role="status">
@@ -89,12 +95,12 @@ export function Note({ inline }: { inline?: boolean } = {}) {
           <Textarea id="know" rows={2} value={s.noteInput} disabled={working}
             className="min-h-16 resize-none"
             placeholder="Algo sobre os Hartley que a Aurelia não tem como saber"
-            onChange={(e) => { update({ noteInput: e.target.value }); setUnrecognized(false); }}
+            onChange={(e) => update({ noteInput: e.target.value })}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); confirm(); } if (e.key === 'Escape' && !s.noteInput.trim()) { e.preventDefault(); setEditing(false); } }} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground" role="status">
               {working ? <span className="flex items-center gap-1.5 text-ai"><Spinner className="size-3.5" />A Aurelia está refazendo o resumo e a sugestão</span>
-                : unrecognized ? 'Nesta demonstração, a Aurelia só reconhece o aniversário dos Hartley.' : null}
+                : null}
             </span>
             <Button type="submit" size="sm" className="gap-1.5" disabled={!s.noteInput.trim() || working}><AureliaMark className="size-3.5" />Confirmar</Button>
           </div>

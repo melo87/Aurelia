@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { buildDraft, draft, hartleyConfirmation, missingIn, type DraftParagraph } from '../data/scenario';
+import { buildDraft, draft, hartleyConfirmation, type DraftParagraph } from '../data/scenario';
 import { NOTE_TEXT, useSession, type Edit } from '../session';
 import { GuestAvatar, ORDINAL, SofiaAvatar } from './shared';
 import type { DetailTab } from './caseui';
@@ -36,8 +36,6 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
   const edited = isEdited(edit);
   const value = edited ? edit!.text : current;
   const stale = isStale(edit, p);
-  // What the guest needs that her edit took out (value, written approval, deadline): the Aurelia's one intervention.
-  const missing = edited && !edit!.kept ? missingIn(current, edit!.text) : [];
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -82,18 +80,6 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
             <span className="mt-1 flex gap-2">
               <Button size="sm" variant="outline" className="h-7 bg-background" onClick={onRevert}>Usar o texto da Aurelia</Button>
               <Button size="sm" variant="ghost" className="h-7" onClick={onKeep}>Manter minha edição</Button>
-            </span>
-          </AlertDescription>
-        </Alert>
-      ) : missing.length > 0 ? (
-        <Alert variant="ai" className="py-2.5" data-missing={missing.join(', ')}>
-          <AureliaMark />
-          <AlertTitle>{`Sua edição tirou ${missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(', ')} e ${missing.at(-1)}`}`}</AlertTitle>
-          <AlertDescription>
-            <span>O hóspede precisa disso para decidir.</span>
-            <span className="mt-1 flex gap-2">
-              <Button size="sm" variant="outline" className="h-7 bg-background" onClick={onRevert}>Usar o texto da Aurelia</Button>
-              <Button size="sm" variant="ghost" className="h-7" onClick={onKeep}>Manter assim</Button>
             </span>
           </AlertDescription>
         </Alert>

@@ -292,19 +292,6 @@ export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; le
   ];
 }
 
-// What the guest needs to decide, paragraph by paragraph (20/12, feedback da apresentação). The e-mail is the Aurelia's;
-// Sofia edits it, and the Aurelia steps in only when an edit drops one of these: she names what is missing, and Sofia
-// goes back to her text or keeps her own. Read from the Aurelia's wording of the paragraph, never from a list per case.
-export interface Essential { label: string; present: (text: string) => boolean }
-export function essentialsOf(base: string): Essential[] {
-  const out: Essential[] = [];
-  for (const amount of base.match(/€\s?\d[\d.,]*\d/g) ?? []) out.push({ label: `o valor (${amount})`, present: (t) => t.includes(amount) });
-  if (/written approval/i.test(base)) out.push({ label: 'a autorização por escrito', present: (t) => /written|in writing/i.test(t) });
-  if (/Thursday/.test(base) && /18:00/.test(base)) out.push({ label: 'o prazo de quinta, 18:00', present: (t) => /Thursday/i.test(t) && /18[:.h]00|6\s?pm/i.test(t) });
-  if (/Sunday at 19:00/.test(base)) out.push({ label: 'o horário de domingo, 19:00', present: (t) => /Sunday/i.test(t) && /19[:.h]00|7\s?pm/i.test(t) });
-  return out;
-}
-export const missingIn = (base: string, text: string) => essentialsOf(base).filter((e) => !e.present(text)).map((e) => e.label);
 
 export const draft = {
   subject: 'Sunday evening on the water',

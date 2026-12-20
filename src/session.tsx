@@ -46,6 +46,9 @@ export interface Session {
   unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
   // Messages she wrote herself to a guest (20/12, Léo): the free composer at the end of the guest's conversation, by case.
   free?: Record<string, Message[]>;
+  // Any other context she adds to the Hartley case (20/12, Léo): the Aurelia takes it into account; only the anniversary
+  // changes the suggestion and the message in this demonstration.
+  context?: string;
 }
 
 // Work on a case outside the Hartley flow. step is the case's own state machine (see product/model.ts); a message
