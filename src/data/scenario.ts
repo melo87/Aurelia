@@ -292,27 +292,19 @@ export function buildDraft({ note, tone, lead }: { note: boolean; tone: Tone; le
   ];
 }
 
-// Aurelia's suggestion for one paragraph (20/12, feedback da apresentação): offered on hover, next to the pencil, only
-// where she has a better wording for the text as it stands. Same facts, same commitments (price, approval, hold):
-// only the wording changes. Keyed by the exact current text, so an edited paragraph gets none.
-const OPT_B_TAIL = ', just the two of you, at €1,400. It is above your €1,000 budget, so we need your written approval; we are holding it free until Thursday, 18:00.';
-const OPT_B_BETTER = ' for just the two of you, at €1,400. As this is above your €1,000 budget, we would need your written approval; we are holding it for you, at no charge, until Thursday at 18:00.';
-const SUGGESTIONS: Record<string, string> = {
-  'We look forward to welcoming you on Friday.': 'We are delighted to welcome you to Palazzo Lumen on Friday.',
-  'We look forward to welcoming you on Friday, and wish you a very happy tenth anniversary on Sunday.':
-    'We are delighted to welcome you on Friday, and we wish you a very happy tenth anniversary on Sunday.',
-  'The private cruises within your budget are fully booked on Sunday, so we have two alternatives:':
-    'Sunday’s private cruises within your budget are fully booked, but we have found two lovely alternatives:',
-  [`A private sunset cruise${OPT_B_TAIL}`]: `A private sunset cruise${OPT_B_BETTER}`,
-  [`A private sunset cruise on your anniversary evening${OPT_B_TAIL}`]: `A private sunset cruise on your anniversary evening${OPT_B_BETTER}`,
-  'A shared sunset cruise at €700, within budget, with up to ten other guests. A short reply confirms it.':
-    'A shared sunset cruise at €700, within your budget, with up to ten other guests. Simply reply to confirm.',
-  'Which would you prefer?': 'Please let us know which you would prefer, and we will take care of the rest.',
-  'Thank you for your approval. Your private sunset cruise is confirmed for Sunday at 19:00, just the two of you, at €1,400.':
-    'Thank you for your approval. We are pleased to confirm your private sunset cruise on Sunday at 19:00, just the two of you, at €1,400.',
-  'We will send you the boarding details on Saturday.': 'We will send you the boarding details on Saturday, and we are here should you need anything before then.',
-};
-export const suggestionFor = (text: string): string | undefined => SUGGESTIONS[text];
+// What the guest needs to decide, paragraph by paragraph (20/12, feedback da apresentação). The e-mail is the Aurelia's;
+// Sofia edits it, and the Aurelia steps in only when an edit drops one of these: she names what is missing, and Sofia
+// goes back to her text or keeps her own. Read from the Aurelia's wording of the paragraph, never from a list per case.
+export interface Essential { label: string; present: (text: string) => boolean }
+export function essentialsOf(base: string): Essential[] {
+  const out: Essential[] = [];
+  for (const amount of base.match(/€\s?\d[\d.,]*\d/g) ?? []) out.push({ label: `o valor (${amount})`, present: (t) => t.includes(amount) });
+  if (/written approval/i.test(base)) out.push({ label: 'a autorização por escrito', present: (t) => /written|in writing/i.test(t) });
+  if (/Thursday/.test(base) && /18:00/.test(base)) out.push({ label: 'o prazo de quinta, 18:00', present: (t) => /Thursday/i.test(t) && /18[:.h]00|6\s?pm/i.test(t) });
+  if (/Sunday at 19:00/.test(base)) out.push({ label: 'o horário de domingo, 19:00', present: (t) => /Sunday/i.test(t) && /19[:.h]00|7\s?pm/i.test(t) });
+  return out;
+}
+export const missingIn = (base: string, text: string) => essentialsOf(base).filter((e) => !e.present(text)).map((e) => e.label);
 
 export const draft = {
   subject: 'Sunday evening on the water',
