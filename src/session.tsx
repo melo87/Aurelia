@@ -3,6 +3,7 @@
 // starts the simulation over (Léo, 10/12): whoever evaluates can always replay the case from zero. Nothing here is a presentation state: it is the product's own memory of the shift.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NOW, buildDraft, hartleyConfirmation, type Lead, type Tone } from './data/scenario';
+import type { Message } from './data/cases';
 
 export const SEND_WINDOW_S = 4; // 11/12 (Léo): 10 s, depois 6, ainda longos para o ritmo da demonstração
 // The Hartleys answer a few seconds after the message leaves (Léo, 11/12): whoever evaluates feels a live product.
@@ -43,6 +44,8 @@ export interface Session {
   confirmBody?: string;   // the confirmation as it left (or is leaving)
   replyAt?: number;       // when the Hartleys' answer arrives: set only when the message leaves in this session
   unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
+  // Messages she wrote herself to a guest (20/12, Léo): the free composer at the end of the guest's conversation, by case.
+  free?: Record<string, Message[]>;
 }
 
 // Work on a case outside the Hartley flow. step is the case's own state machine (see product/model.ts); a message

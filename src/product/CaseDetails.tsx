@@ -7,7 +7,7 @@
 // properties: Responsável, Agir até, the date of the service · (4) the original request, one expandable line ·
 // (5) tabs Contexto, Atividades, Intervenção, Comunicação · (6) the tab · (7) a footer: where the case stands on the
 // left, the one action on the right. A critical dependency, a safety risk or a pause stays visible over every tab.
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { CheckCircle2, CornerDownLeft, FileText, FlaskConical, Hand, Hourglass, Link2, Lock, Mail, Maximize2, Minimize2, ShieldAlert, Smartphone, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
@@ -200,38 +200,25 @@ export function Origin({ c }: { c: LiveCase }) {
 // The opening of Intervenção: the problem Aurelia read and what she recommends, in plain text, no container.
 // What each alternative gains or loses stays on the alternatives, never repeated here.
 // Only the current step's reading: a step without a recommendation shows none, never an earlier one.
-// Whether she opened each case's Pedido in this visit: it stays as she left it when she changes tab or case.
-const pedidoOpen = new Map<string, boolean>();
-
 export function Analysis({ c, extra }: { c: LiveCase; extra?: ReactNode }) {
-  const [open, setOpen] = useState(() => pedidoOpen.get(c.id) ?? false);
-  const seen = pedidoOpen.has(c.id);
-  const toggle = (v: string) => { const on = v === 'pedido'; pedidoOpen.set(c.id, on); setOpen(on); };
   const rec = c.brief.recommendation;
   const text = c.brief.analysis ?? <>{c.brief.situation}{rec && <> Sugiro {rec[0].toLowerCase()}{rec.slice(1)}</>}</>;
   // A case that words the demand (marks) opens with it, in an accordion named Pedido, closed on arrival and breathing
   // with Aurelia's mark breathing softly until she opens it (Léo, 10/12: open, it was noise at first sight): Aurelia's summary
   // of the request, its core phrases highlighted, and right under it what Sofia knows (Contexto adicional). The way out
   // stays on the alternatives ("Sugerida: …").
+  // Always open (20/12, Léo): no "Ver mais". The whole summary and, under it, Contexto adicional, in view on arrival.
   if (c.brief.analysis && c.brief.marks) return (
-    <Accordion type="single" collapsible value={open ? 'pedido' : ''} onValueChange={toggle} className="min-w-0 rounded-lg border" data-unseen={seen ? undefined : ''} aria-label="Resumo do caso">
-      <AccordionItem value="pedido" className="min-w-0 border-b-0">
-        {/* Hover fills the whole bar (Léo, 10/12): the trigger carries the padding, so the tint reaches the border.
-            Closed, the summary already shows its first two lines and "Ver mais" (Léo, 12/12): the context that justifies
-            the options never depends on a click; opening reveals the rest of it, then Contexto adicional. */}
-        <AccordionTrigger className="group items-start rounded-[calc(var(--radius-lg)-1px)] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted/60 hover:no-underline data-[state=open]:rounded-b-none">
-          <span className="grid min-w-0 gap-1.5">
-            <span className="flex items-center gap-2"><AureliaMark className={cn('size-4 shrink-0 text-ai', !seen && 'pedido-pulse')} aria-hidden />Resumo do caso</span>
-            <span className="line-clamp-2 text-sm leading-relaxed font-normal text-muted-foreground group-data-[state=open]:line-clamp-none" data-pedido-summary><Marked text={c.brief.analysis} marks={c.brief.marks} /></span>
-            <span className="text-xs font-medium text-primary underline-offset-4 group-hover:underline group-data-[state=open]:hidden" aria-hidden>Ver mais</span>
-          </span>
-        </AccordionTrigger>
-        <AccordionContent className="grid gap-3 px-4 pt-1 pb-3 empty:hidden">
+    <section className="grid min-w-0 gap-1.5 rounded-lg border px-4 py-2.5" aria-label="Resumo do caso" data-pedido>
+      <p className="flex items-center gap-2 text-sm font-medium"><AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />Resumo do caso</p>
+      <p className="text-sm leading-relaxed text-muted-foreground" data-pedido-summary><Marked text={c.brief.analysis} marks={c.brief.marks} /></p>
+      {(extra || c.workspace === 'hartley') && (
+        <div className="grid gap-3 pt-1.5">
           {extra}
           {c.workspace === 'hartley' && <div className="flex flex-wrap items-center"><Note inline /></div>}
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+        </div>
+      )}
+    </section>
   );
   return (
     <section className="grid gap-1.5" aria-label="Aurelia sugere">

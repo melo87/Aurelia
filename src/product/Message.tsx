@@ -25,6 +25,12 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
   p: DraftParagraph; n: number; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void; onKeep: () => void; conflict: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  // Touch screens have no hover (20/12, Léo): the first tap marks the paragraph and shows the pencil; the next one edits.
+  const [armed, setArmed] = useState(false);
+  const tap = () => {
+    if (!editing && !armed && window.matchMedia('(hover: none)').matches) { setArmed(true); return; }
+    setArmed(false); setEditing(true);
+  };
   const ref = useRef<HTMLTextAreaElement>(null);
   const current = flat(p);
   const edited = isEdited(edit);
@@ -50,19 +56,20 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
           onKeyDown={(ev) => { if (ev.key === 'Escape') (ev.target as HTMLTextAreaElement).blur(); }} />
       ) : (
         <div role="button" tabIndex={0} aria-label={label} lang="en"
-          className={'relative -mx-2 cursor-text rounded-md px-2 py-1 pr-9 text-sm leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50'}
-          onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
+          className={'relative -mx-2 cursor-text rounded-md px-2 py-1 pr-9 text-sm leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[armed]:bg-muted/60'}
+          data-armed={armed ? '' : undefined} onBlur={() => setArmed(false)}
+          onClick={tap} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
           {edited ? edit!.text : p.parts.map((x, j) => x.added
             ? <mark key={j} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{x.text}</mark>
             : <Fragment key={j}>{x.text}</Fragment>)}
         </div>
       )}
-      {/* The pencil (20/12, feedback da apresentação): hidden at rest, so the e-mail reads as an e-mail; it appears on
-          hover or keyboard focus of the paragraph. On touch screens, with no hover, it stays visible. */}
+      {/* The pencil (20/12, Léo): hidden at rest, so the e-mail reads as the Aurelia's e-mail; on hover (or keyboard
+          focus, or a first tap on touch) it says this paragraph is hers to change. No other tool on the paragraph. */}
       {!editing && (
-        <Button type="button" variant="ghost" size="icon" aria-label={label} title="Editar"
-          className="absolute top-1.5 right-0 size-6 text-muted-foreground opacity-0 transition-opacity group-hover/para:opacity-100 group-focus-within/para:opacity-100 [@media(hover:none)]:opacity-100"
-          onClick={() => setEditing(true)}>
+        <Button type="button" variant="ghost" size="icon" aria-label={label} title="Editar este trecho"
+          className={cn('absolute top-1.5 right-0 size-6 text-muted-foreground opacity-0 transition-opacity group-hover/para:opacity-100 group-focus-within/para:opacity-100', armed && 'opacity-100')}
+          onMouseDown={(e) => e.preventDefault()} onClick={() => { setArmed(false); setEditing(true); }}>
           <Pencil className="size-3.5" />
         </Button>
       )}

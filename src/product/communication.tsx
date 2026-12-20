@@ -2,14 +2,15 @@
 // A case's messages are grouped into conversations, one per counterpart: the guest first, then suppliers and staff.
 // Each conversation ends in exactly one state: a composer (replying is available and authorised), waiting for a
 // reply, an approach still to define, or nothing recorded. Only the concierge sends to guests.
-import { Fragment, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { ArrowRight, ChevronDown, Hourglass, Inbox, Languages, Mail, MessageSquare, Send, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { guestById, relied } from '../data/scenario';
 import { CHEF, requestOf, type Channel, type Message } from '../data/cases';
-import { useSession } from '../session';
+import { CLOCK, useSession } from '../session';
 import { AureliaAvatar, Who } from './shared';
 import type { LiveCase } from './model';
 
@@ -124,6 +125,37 @@ export function Composer({ to, channel, state, children, footer, lang }: {
   );
 }
 
+/* ─── A message of her own to the guest (20/12, Léo) ───
+   The Aurelia drafts the replies a decision needs; this is for anything else Sofia wants to say, in her words.
+   At the end of the guest's conversation, one line until she writes; it goes as hers and joins the conversation. */
+export function FreeComposer({ caseId, to, channel }: { caseId: string; to: string; channel: Channel }) {
+  const { s, update } = useSession();
+  const [text, setText] = useState('');
+  const [open, setOpen] = useState(false);
+  const C = CHANNEL[channel];
+  const send = () => {
+    const body = text.trim(); if (!body) return;
+    const m: Message = { at: `ter ${CLOCK[s.clock]}`, channel, from: 'sofia', to, direction: 'out', lang: 'en', text: body };
+    update({ free: { ...(s.free ?? {}), [caseId]: [...(s.free?.[caseId] ?? []), m] } });
+    setText(''); setOpen(false);
+  };
+  return (
+    <div className="grid gap-2 rounded-lg border bg-card p-2 focus-within:ring-[3px] focus-within:ring-ring/50" aria-label={`Escrever para ${to}`} data-free-composer>
+      <Textarea value={text} rows={open ? 3 : 1} placeholder={`Escrever para ${to}…`} aria-label={`Mensagem para ${to}`} lang="en"
+        className="min-h-0 resize-none border-0 bg-transparent px-2 py-1.5 text-sm shadow-none focus-visible:ring-0"
+        onFocus={() => setOpen(true)} onBlur={() => { if (!text.trim()) setOpen(false); }}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }} />
+      {open && (
+        <div className="flex items-center gap-2 px-2 pb-0.5">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><C.icon className="size-3.5" aria-hidden />{C.label} · em inglês, como o hóspede</span>
+          <Button size="sm" className="ml-auto h-7 gap-1.5" disabled={!text.trim()} onMouseDown={(e) => e.preventDefault()} onClick={send}><Send className="size-3.5" />Enviar</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Conversation({ title, channel, guest, messages, end, collapsed, requestFirst }: { title: string; channel?: Channel; guest?: boolean; messages: Message[]; end: ReactNode; collapsed?: boolean; requestFirst?: boolean }) {
   const C = channel ? CHANNEL[channel] : null;
   return (
@@ -185,7 +217,8 @@ export function CommunicationView({ c, composer, guestEnd, goIntervention, colla
 
   return (
     <div className="grid gap-6">
-      <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} end={guestEndNode} collapsed={collapseHistory} requestFirst={!!req} />
+      <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} collapsed={collapseHistory} requestFirst={!!req}
+        end={<>{guestEndNode}<FreeComposer caseId={c.id} to={g.name} channel={guestMsgs[0]?.channel === 'formulário' || !guestMsgs[0] ? 'e-mail' : guestMsgs[0].channel} /></>} />
       {[...others].map(([who, msgs]) => {
         const since = waitingSince(msgs);
         return (

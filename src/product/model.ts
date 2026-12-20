@@ -222,7 +222,7 @@ export function useCases() {
       return {
         ...c, queuedLeft: null, paused: false, ...live, log, state, brief, synthesis: brief.situation,
         context: live.context ?? c.context,
-        messages: [...(c.messages ?? []), ...(live.messages ?? [])],
+        messages: [...(c.messages ?? []), ...(live.messages ?? []), ...(s.free?.[c.id] ?? [])],
         today: state === 'needs-you' && (!!c.safety || sameDay(c.actBy, now)),
       } as LiveCase;
     }).sort((a, b) => rank(a, b, now));
