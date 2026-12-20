@@ -118,7 +118,7 @@ function AppSidebar({ view }: { view: View }) {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* Uma entrada só: Casos, a superfície inicial. Os escopos (Todos, Precisa de você…) moram no workspace, numa
+        {/* Uma entrada só: Casos, a superfície inicial. Os escopos (Precisa de você, Todos…) moram no workspace, numa
             faixa compartilhada pelas três visualizações; aqui ficam só o destino e os casos recentes. */}
         <SidebarGroup>
           <SidebarMenu>
