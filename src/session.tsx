@@ -44,12 +44,17 @@ export interface Session {
   confirmBody?: string;   // the confirmation as it left (or is leaving)
   replyAt?: number;       // when the Hartleys' answer arrives: set only when the message leaves in this session
   unread: string[];       // cases that changed while she was elsewhere: marked until she opens them
-  // Messages she wrote herself to a guest (20/12, Léo): the free composer at the end of the guest's conversation, by case.
+  // Messages to a guest outside the case's own reply, by case (20/12, Léo): she says in a line what she wants to say,
+  // the Aurelia drafts it, and it leaves through the footer with the same send window. Only the Aurelia writes.
   free?: Record<string, Message[]>;
+  asks?: Record<string, Ask>;
   // Any other context she adds to the Hartley case (20/12, Léo): the Aurelia takes it into account; only the anniversary
   // changes the suggestion and the message in this demonstration.
   context?: string;
 }
+
+// A message she asked the Aurelia for (20/12, Léo). request: her words, in Portuguese; draft: the Aurelia's, in English.
+export type Ask = { request: string; draft: string; to: string; channel: Message['channel']; status: 'draft' | 'queued'; until?: number };
 
 // Work on a case outside the Hartley flow. step is the case's own state machine (see product/model.ts); a message
 // in the send window is step 'queued' with the step it returns to on cancel (resume) and the one it reaches (next).
@@ -176,6 +181,9 @@ interface Ctx {
   queueCase: (id: string, next: string) => boolean;
   cancelCase: (id: string) => boolean;
   leftOf: (id: string) => number | null;
+  queueAsk: (id: string) => boolean;
+  cancelAsk: (id: string) => boolean;
+  askLeft: (id: string) => number | null;
 }
 const SessionCtx = createContext<Ctx | null>(null);
 
@@ -196,8 +204,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const queuedUntil = s.send.status === 'queued' ? s.send.until : null;
   const caseQueue = Object.values(s.cases).filter((p) => p.step === 'queued' && p.until).length;
   const confirmUntil = s.hartleyReply === 'queued' && s.confirmUntil ? s.confirmUntil : null;
+  const askQueue = Object.values(s.asks ?? {}).filter((a) => a.status === 'queued').length;
   useEffect(() => {
-    if (queuedUntil === null && caseQueue === 0 && confirmUntil === null) return;
+    if (queuedUntil === null && caseQueue === 0 && confirmUntil === null && askQueue === 0) return;
     const tick = () => {
       const t = Date.now();
       setNow(t);
@@ -211,13 +220,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
               log: [{ at: `ter ${CLOCK[n.clock]}`, who: 'sofia', text: 'Mensagem enviada' }, ...c.log] } } };
           }
         }
+        for (const [id, a] of Object.entries(n.asks ?? {})) {
+          if (a.status === 'queued' && a.until && t >= a.until) {
+            const m: Message = { at: `ter ${CLOCK[n.clock]}`, channel: a.channel, from: 'sofia', to: a.to, direction: 'out', lang: 'en', text: a.draft };
+            const asks = { ...n.asks }; delete asks[id];
+            n = { ...n, asks, free: { ...(n.free ?? {}), [id]: [...(n.free?.[id] ?? []), m] } };
+          }
+        }
         return n;
       });
     };
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [queuedUntil, caseQueue, confirmUntil]);
+  }, [queuedUntil, caseQueue, confirmUntil, askQueue]);
 
   const update = useCallback<Ctx['update']>((p) => setS((prev) => ({ ...prev, ...(typeof p === 'function' ? p(prev) : p) })), []);
   const reset = useCallback((to: Session = initialSession) => setS(to), []);
@@ -280,10 +296,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return c?.step === 'queued' && c.until ? Math.max(1, Math.ceil((c.until - now) / 1000)) : null;
   }, [s.cases, now]);
 
+  const queueAsk = useCallback((id: string) => {
+    const a = ref.current.asks?.[id];
+    if (!a || a.status !== 'draft') return false;
+    const n: Session = { ...ref.current, asks: { ...ref.current.asks, [id]: { ...a, status: 'queued', until: Date.now() + SEND_WINDOW_S * 1000 } } };
+    ref.current = n; setS(n); return true;
+  }, []);
+  const cancelAsk = useCallback((id: string) => {
+    const a = ref.current.asks?.[id];
+    if (!a || a.status !== 'queued') return false;
+    const n: Session = { ...ref.current, asks: { ...ref.current.asks, [id]: { ...a, status: 'draft', until: undefined } } };
+    ref.current = n; setS(n); return true;
+  }, []);
+  const askLeft = useCallback((id: string) => {
+    const a = s.asks?.[id];
+    return a?.status === 'queued' && a.until ? Math.max(1, Math.ceil((a.until - now) / 1000)) : null;
+  }, [s.asks, now]);
+
   const sendLeft = queuedUntil === null ? null : Math.max(1, Math.ceil((queuedUntil - now) / 1000));
   const confirmLeft = confirmUntil === null ? null : Math.max(1, Math.ceil((confirmUntil - now) / 1000));
-  const value = useMemo(() => ({ s, update, reset, send, cancelSend, sendConfirm, cancelConfirm, confirmLeft, sendLeft, progress, queueCase, cancelCase, leftOf }),
-    [s, update, reset, send, cancelSend, sendConfirm, cancelConfirm, confirmLeft, sendLeft, progress, queueCase, cancelCase, leftOf]);
+  const value = useMemo(() => ({ s, update, reset, send, cancelSend, sendConfirm, cancelConfirm, confirmLeft, sendLeft, progress, queueCase, cancelCase, leftOf, queueAsk, cancelAsk, askLeft }),
+    [s, update, reset, send, cancelSend, sendConfirm, cancelConfirm, confirmLeft, sendLeft, progress, queueCase, cancelCase, leftOf, queueAsk, cancelAsk, askLeft]);
   return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>;
 }
 

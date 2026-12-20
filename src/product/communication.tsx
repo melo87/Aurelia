@@ -3,14 +3,16 @@
 // Each conversation ends in exactly one state: a composer (replying is available and authorised), waiting for a
 // reply, an approach still to define, or nothing recorded. Only the concierge sends to guests.
 import { Fragment, useState, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, Hourglass, Inbox, Languages, Mail, MessageSquare, Send, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown, Hourglass, Inbox, Languages, Mail, MessageSquare, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { AureliaMark } from '@/components/aurelia-mark';
 import { cn } from '@/lib/utils';
 import { guestById, relied } from '../data/scenario';
 import { CHEF, requestOf, type Channel, type Message } from '../data/cases';
-import { CLOCK, useSession } from '../session';
+import { useSession } from '../session';
 import { AureliaAvatar, Who } from './shared';
 import type { LiveCase } from './model';
 
@@ -125,35 +127,63 @@ export function Composer({ to, channel, state, children, footer, lang }: {
   );
 }
 
-/* ─── A message of her own to the guest (20/12, Léo) ───
-   The Aurelia drafts the replies a decision needs; this is for anything else Sofia wants to say, in her words.
-   At the end of the guest's conversation, one line until she writes; it goes as hers and joins the conversation.
-   One input at a time (20/12, Léo): while a reply is being reviewed or edited, this box is not shown. */
-export function FreeComposer({ caseId, to, channel }: { caseId: string; to: string; channel: Channel }) {
+/* ─── A message outside the case's own reply (20/12, Léo) ───
+   Only the Aurelia writes to the guest: Sofia says in one line, in Portuguese, what she wants to say; the Aurelia drafts
+   it in English in the same frame as every reply (Composer), and it leaves through the footer with the same send window.
+   One box, one way to send, the hotel's tone. Not offered while the case's own reply is pending (a decision, a review),
+   nor where a rule holds every message (Nakamura). */
+const greeting = (name: string) => name.startsWith('Família ')
+  ? `Dear ${name.replace('Família ', '')} family`
+  : `Dear ${name.includes('&') ? name.split(' ').slice(0, -1).join(' ').replace(' & ', ' and ') : name.split(' ')[0]}`;
+// The prototype does not interpret her words: the draft is an example of the Aurelia's voice, said as such on screen.
+const draftFor = (name: string) => `${greeting(name)},
+
+I wanted to reach out personally with a quick note about your stay. I'll confirm the details with you shortly, and please let me know if there is anything else we can arrange in the meantime.
+
+Warm regards,
+Sofia Marchetti
+Concierge · Palazzo Lumen`;
+
+export function AskAurelia({ caseId, to, channel }: { caseId: string; to: string; channel: Channel }) {
   const { s, update } = useSession();
+  const ask = s.asks?.[caseId];
   const [text, setText] = useState('');
-  const [open, setOpen] = useState(false);
+  const [working, setWorking] = useState(false);
   const C = CHANNEL[channel];
-  const send = () => {
-    const body = text.trim(); if (!body) return;
-    const m: Message = { at: `ter ${CLOCK[s.clock]}`, channel, from: 'sofia', to, direction: 'out', lang: 'en', text: body };
-    update({ free: { ...(s.free ?? {}), [caseId]: [...(s.free?.[caseId] ?? []), m] } });
-    setText(''); setOpen(false);
+  const request = () => {
+    const body = text.trim(); if (!body || working) return;
+    setWorking(true);
+    window.setTimeout(() => {
+      update((p) => ({ asks: { ...(p.asks ?? {}), [caseId]: { request: body, draft: draftFor(to), to, channel, status: 'draft' } } }));
+      setWorking(false); setText('');
+    }, 900);
   };
+  const redo = () => { setText(ask?.request ?? ''); const asks = { ...(s.asks ?? {}) }; delete asks[caseId]; update({ asks }); };
+  const discard = () => { const asks = { ...(s.asks ?? {}) }; delete asks[caseId]; update({ asks }); };
+
+  if (ask) return (
+    <Composer to={to} channel={channel} state="draft" lang="en" footer={ask.status === 'queued'
+      ? <span className="flex items-center gap-1.5 text-xs text-muted-foreground" data-sending><Hourglass className="size-3" aria-hidden />Na fila de envio · ainda pode ser cancelada no rodapé</span>
+      : <>
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={ask.request}>Seu pedido: {ask.request}</span>
+        <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={redo}>Refazer pedido</Button>
+        <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground" onClick={discard}>Descartar</Button>
+      </>}>
+      {ask.draft}
+      {ask.status === 'draft' && <span className="mt-3 block text-xs text-muted-foreground" lang="pt-BR">Dado simulado: neste protótipo a Aurelia não interpreta o pedido; o rascunho é um exemplo do tom dela.</span>}
+    </Composer>
+  );
   return (
-    <div className="grid gap-2 rounded-lg border bg-card p-2 focus-within:ring-[3px] focus-within:ring-ring/50" aria-label={`Escrever para ${to}`} data-free-composer>
-      <Textarea value={text} rows={open ? 3 : 1} placeholder={`Escrever para ${to}…`} aria-label={`Mensagem para ${to}`} lang="en"
-        className="min-h-0 resize-none border-0 bg-transparent px-2 py-1.5 text-sm shadow-none focus-visible:ring-0"
-        onFocus={() => setOpen(true)} onBlur={() => { if (!text.trim()) setOpen(false); }}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }} />
-      {open && (
-        <div className="flex items-center gap-2 px-2 pb-0.5">
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><C.icon className="size-3.5" aria-hidden />{C.label} · em inglês, como o hóspede</span>
-          <Button size="sm" className="ml-auto h-7 gap-1.5" disabled={!text.trim()} onMouseDown={(e) => e.preventDefault()} onClick={send}><Send className="size-3.5" />Enviar</Button>
-        </div>
-      )}
-    </div>
+    <form className="flex items-center gap-2 rounded-lg border bg-card p-1.5 pl-3 focus-within:ring-[3px] focus-within:ring-ring/50" aria-label={`Pedir à Aurelia uma mensagem para ${to}`} data-ask-aurelia
+      onSubmit={(e) => { e.preventDefault(); request(); }}>
+      <AureliaMark className="size-4 shrink-0 text-ai" aria-hidden />
+      {working
+        ? <span className="flex h-8 flex-1 items-center gap-1.5 text-sm text-ai"><Spinner className="size-3.5" />A Aurelia está escrevendo para {to}</span>
+        : <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="O que você quer dizer ao hóspede?" aria-label={`O que você quer dizer a ${to}`}
+          className="h-8 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0" />}
+      <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:flex"><C.icon className="size-3.5" aria-hidden />{C.label}</span>
+      <Button type="submit" size="sm" variant="outline" className="h-8" disabled={!text.trim() || working}>Pedir rascunho</Button>
+    </form>
   );
 }
 
@@ -191,6 +221,7 @@ export function CommunicationView({ c, composer, guestEnd, goIntervention, colla
   guestEnd?: ReactNode;     // the case's own state of the guest conversation, when it has one (a block, a rule)
   goIntervention?: () => void;
 }) {
+  const { s } = useSession();
   const g = guestById(c.guestId);
   const surname = g.name.split(' ').at(-1)!;
   // The original request opens the guest's conversation, also when it came in for several services at once.
@@ -216,10 +247,12 @@ export function CommunicationView({ c, composer, guestEnd, goIntervention, colla
         : guestMsgs.length === 0 ? <ConversationState kind="none">Nenhuma mensagem registrada com o hóspede</ConversationState> : null
   );
 
+  // One box at a time: the Aurelia's message on request only when nothing of the case's own is pending or held.
+  const askable = !!s.asks?.[c.id] || (!composer && !guestEnd && !collapseHistory && c.state !== 'needs-you');
   return (
     <div className="grid gap-6">
       <Conversation title={g.name} guest channel={guestMsgs[0]?.channel} messages={guestMsgs} collapsed={collapseHistory} requestFirst={!!req}
-        end={<>{guestEndNode}{!composer && !collapseHistory && <FreeComposer caseId={c.id} to={g.name} channel={guestMsgs[0]?.channel === 'formulário' || !guestMsgs[0] ? 'e-mail' : guestMsgs[0].channel} />}</>} />
+        end={<>{guestEndNode}{askable && <AskAurelia caseId={c.id} to={g.name} channel={guestMsgs[0]?.channel === 'formulário' || !guestMsgs[0] ? 'e-mail' : guestMsgs[0].channel} />}</>} />
       {[...others].map(([who, msgs]) => {
         const since = waitingSince(msgs);
         return (

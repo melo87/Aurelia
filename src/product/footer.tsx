@@ -149,7 +149,24 @@ function HartleyFooter(p: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) =
 function NakamuraFooter(p: { tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = NakamuraFoot(p); const expanded = p.expanded; return f ? <Shell f={f} expanded={expanded} /> : null; }
 function OkaforFooter(p: { tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = OkaforFoot(p); return f ? <Shell f={f} expanded={p.expanded} /> : null; }
 
+// A message she asked the Aurelia for (20/12, Léo): while it is a draft or in the send window, the footer is its own,
+// the same send as every reply to a guest. In Comunicação, where the draft is; elsewhere the case keeps its footer.
+function AskFoot({ c, tab, onTab }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void }): Foot | null {
+  const { s, queueAsk, cancelAsk, askLeft } = useSession();
+  const a = s.asks?.[c.id];
+  if (!a) return null;
+  if (a.status === 'queued') { const left = askLeft(c.id); return { label: left !== null ? `Aguardando envio · sai em ${left} s` : 'Aguardando envio', value: 'Ainda é sua e pode ser cancelada', progress: windowDone(left),
+    action: <Button variant="outline" autoFocus onClick={(e) => { if (e.detail > 1) return; cancelAsk(c.id); onTab('comunicacao'); }}><Undo2 />Cancelar envio</Button> }; }
+  if (tab !== 'comunicacao') return null;
+  return { label: 'Para', value: `${a.to} · ${a.channel === 'e-mail' ? 'E-mail' : a.channel === 'app' ? 'App do hotel' : a.channel}`,
+    action: <Button aria-describedby="case-footer-status" onClick={(e) => { if (e.detail > 1) return; queueAsk(c.id); }}><Send />Enviar para {a.to.split(' ')[0] === 'Família' ? a.to : a.to.split(' ')[0]}</Button> };
+}
+function AskFooter(p: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) { const f = AskFoot(p); return f ? <Shell f={f} expanded={p.expanded} /> : null; }
+
 export function CaseFooter({ c, tab, onTab, expanded }: { c: LiveCase; tab: DetailTab; onTab: (t: DetailTab) => void; expanded: boolean }) {
+  const { s } = useSession();
+  const a = s.asks?.[c.id];
+  if (a && (a.status === 'queued' || tab === 'comunicacao')) return <AskFooter c={c} tab={tab} onTab={onTab} expanded={expanded} />;
   if (c.workspace === 'hartley') return <HartleyFooter c={c} tab={tab} onTab={onTab} expanded={expanded} />;
   if (c.workspace === 'nakamura') return <NakamuraFooter tab={tab} onTab={onTab} expanded={expanded} />;
   if (c.workspace === 'okafor') return <OkaforFooter tab={tab} onTab={onTab} expanded={expanded} />;
