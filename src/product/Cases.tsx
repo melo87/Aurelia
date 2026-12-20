@@ -36,7 +36,7 @@ export function ViewSwitch({ view }: { view: Perspective }) {
         if (!v) return;
         // The open case travels with her: switching the view never closes what she is looking at.
         const keep = new URLSearchParams(); const c = params.get('caso'); const a = params.get('aba'); const e = params.get('escopo');
-        if (e) keep.set('escopo', e); for (const k of ['ordem', 'filtro']) { const v = params.get(k); if (v) keep.set(k, v); } if (c) keep.set('caso', c); if (c && a) keep.set('aba', a); if (c && params.get('expandido')) keep.set('expandido', '1');
+        if (e) keep.set('escopo', e); for (const k of ['ordem', 'filtro', 'feitos']) { const v = params.get(k); if (v) keep.set(k, v); } if (c) keep.set('caso', c); if (c && a) keep.set('aba', a); if (c && params.get('expandido')) keep.set('expandido', '1');
         navigate(PERSPECTIVES[v as Perspective].path + (keep.size ? `?${keep}` : ''));
       }}>
       {(Object.keys(PERSPECTIVES) as Perspective[]).map((k) => {

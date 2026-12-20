@@ -16,6 +16,7 @@ import { placeOf } from './shared';
 import { useCases, type LiveCase } from './model';
 import { Due, OwnerLabel, StatusLabel, hitArea, useCaseSheet, useScope } from './caseui';
 import { useCompact } from './Cases';
+import { AureliaMark } from '@/components/aurelia-mark';
 
 // Ordering. Prioridade is the model's own rank (safety before the deadline, closed after open). Prazo de ação puts the
 // open cases with a deadline to act first, soonest first. There is no "most recent": the model does not record when
@@ -40,6 +41,11 @@ const EXTRAS: { v: Extra; label: string; test: (c: LiveCase) => boolean }[] = [
 const PINNED = ['hartley'];
 const isPinned = (c: LiveCase) => PINNED.includes(c.id) && c.state !== 'done';
 
+// What the Aurelia closed on her own (the night's requests): nothing for Sofia to do, so in Todos they are hidden by
+// default (20/12, feedback da apresentação: a lista total pesava com eles). One click shows them, and the Concluídos
+// scope always lists them. Counts and indicators never change with it.
+const byAurelia = (c: LiveCase) => c.state === 'done' && c.owner === 'aurelia';
+
 // What the case needs next, in a few words: Aurelia's recommendation or what the decision requires when it is hers,
 // Aurelia's next step when she holds it. Closed cases have none. The details panel carries the full reading.
 const nextOf = (c: LiveCase) =>
@@ -49,7 +55,7 @@ const nextOf = (c: LiveCase) =>
 
 export function Inbox() {
   const { all: every, now, s } = useCases();
-  const { inScope } = useScope();
+  const { inScope, scope } = useScope();
   const { id: openId, open } = useCaseSheet();
   const compact = useCompact();
   const [params, setParams] = useSearchParams();
@@ -59,7 +65,11 @@ export function Inbox() {
   const toggleExtra = (v: Extra, on: boolean) => setParam('filtro', (on ? [...extras, v] : extras.filter((x) => x !== v)).join(',') || null);
 
   const scoped = every.filter(inScope);
-  const filtered = scoped.filter((c) => extras.every((x) => EXTRAS.find((e) => e.v === x)!.test(c)));
+  // Only Todos hides them: in Concluídos they are the point of the scope.
+  const hideable = scope.id === 'todos' ? scoped.filter(byAurelia).length : 0;
+  const showAurelia = params.get('feitos') === '1';
+  const hidden = showAurelia ? 0 : hideable;
+  const filtered = scoped.filter((c) => (showAurelia || scope.id !== 'todos' || !byAurelia(c)) && extras.every((x) => EXTRAS.find((e) => e.v === x)!.test(c)));
   const key = (c: LiveCase) => (c.state === 'needs-you' && c.actBy ? minutesLeft(c.actBy, now) : Infinity);
   const closed = (c: LiveCase) => Number(c.state === 'done');
   // Prioridade: the model's rank as it comes, with the pinned case above it. Prazo: a stable sort, so ties keep the
@@ -99,6 +109,14 @@ export function Inbox() {
                 {x.label}
               </DropdownMenuCheckboxItem>
             ))}
+            {hideable > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem checked={showAurelia} onCheckedChange={(on) => setParam('feitos', on ? '1' : null)} onSelect={(e) => e.preventDefault()}>
+                  Mostrar concluídos pela Aurelia
+                </DropdownMenuCheckboxItem>
+              </>
+            )}
             {extras.length > 0 && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setParam('filtro', null)}>Limpar filtros</DropdownMenuItem></>}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -125,6 +143,21 @@ export function Inbox() {
           </TableHeader>
           <TableBody>
             {rows.map((c) => <CaseRow key={c.id} c={c} compact={compact} pinned={sort === 'prioridade' && isPinned(c)} unread={s.unread.includes(c.id)} selected={openId === c.id} onOpen={() => open(c.id)} />)}
+            {hideable > 0 && (
+              <TableRow className="hover:bg-transparent" data-aurelia-done={showAurelia ? 'shown' : 'hidden'}>
+                <TableCell colSpan={cols} className="py-3 pl-3 text-xs text-muted-foreground">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <AureliaMark className="size-3.5 text-ai" />
+                    {showAurelia
+                      ? <span>Acima, {hideable === 1 ? '1 pedido concluído' : `${hideable} pedidos concluídos`} pela Aurelia, sem nada para você.</span>
+                      : <span>{hidden === 1 ? '1 pedido concluído' : `${hidden} pedidos concluídos`} pela Aurelia, sem nada para você.</span>}
+                    <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setParam('feitos', showAurelia ? null : '1')}>
+                      {showAurelia ? 'Ocultar' : 'Mostrar'}
+                    </Button>
+                  </span>
+                </TableCell>
+              </TableRow>
+            )}
             {rows.length === 0 && <TableRow><TableCell colSpan={cols} className="h-24 text-center text-muted-foreground">{extras.length ? 'Nenhum caso com esses filtros neste escopo' : 'Nenhum caso neste escopo'}</TableCell></TableRow>}
           </TableBody>
         </Table>

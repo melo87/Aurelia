@@ -3,12 +3,12 @@
 // review and edit in place → resolve divergences where they are. Sending is the footer's one action.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Hourglass, Pencil, Undo2 } from 'lucide-react';
+import { AlertTriangle, Check, Hourglass, Pencil, Undo2, X } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { buildDraft, draft, hartleyConfirmation, type DraftParagraph } from '../data/scenario';
+import { buildDraft, draft, hartleyConfirmation, suggestionFor, type DraftParagraph } from '../data/scenario';
 import { NOTE_TEXT, useSession, type Edit } from '../session';
 import { GuestAvatar, ORDINAL, SofiaAvatar } from './shared';
 import type { DetailTab } from './caseui';
@@ -25,11 +25,14 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
   p: DraftParagraph; n: number; edit?: Edit; onEdit: (v: string) => void; onRevert: () => void; onKeep: () => void; conflict: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const current = flat(p);
   const edited = isEdited(edit);
   const value = edited ? edit!.text : current;
   const stale = isStale(edit, p);
+  // Aurelia's better wording for this paragraph as it stands; none for the greeting, the signature or her own edit.
+  const suggestion = suggestionFor(value);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -48,12 +51,38 @@ function Paragraph({ p, n, edit, onEdit, onRevert, onKeep, conflict }: {
           onKeyDown={(ev) => { if (ev.key === 'Escape') (ev.target as HTMLTextAreaElement).blur(); }} />
       ) : (
         <div role="button" tabIndex={0} aria-label={label} lang="en"
-          className="relative -mx-2 cursor-text rounded-md px-2 py-1 pr-9 text-sm leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className={cn('relative -mx-2 cursor-text rounded-md px-2 py-1 text-sm leading-relaxed whitespace-pre-line transition-colors outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50', suggestion ? 'pr-28' : 'pr-9')}
           onClick={() => setEditing(true)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(true); } }}>
           {edited ? edit!.text : p.parts.map((x, j) => x.added
             ? <mark key={j} className="rounded-sm bg-ai-highlight px-0.5 text-foreground underline decoration-ai-accent underline-offset-[3px]">{x.text}</mark>
             : <Fragment key={j}>{x.text}</Fragment>)}
-          <Pencil className="absolute top-2 right-2 size-3.5 text-muted-foreground opacity-30 transition-opacity group-hover/para:opacity-100 group-focus-within/para:opacity-100" aria-hidden />
+        </div>
+      )}
+      {/* The tools of a paragraph (20/12, feedback da apresentação): hidden at rest, so the e-mail reads as an e-mail;
+          they appear on hover or keyboard focus of the paragraph. On touch screens, with no hover, they stay visible. */}
+      {!editing && !suggesting && (
+        <span className="absolute top-1.5 right-0 flex items-center gap-0.5 opacity-0 transition-opacity group-hover/para:opacity-100 group-focus-within/para:opacity-100 [@media(hover:none)]:opacity-100">
+          {suggestion && (
+            <Button type="button" variant="ghost" size="sm" className="h-6 gap-1 rounded-md bg-ai-muted px-1.5 text-xs text-ai hover:bg-ai-muted/70 hover:text-ai [&_svg:not([class*='size-'])]:size-3.5"
+              aria-label={`Sugerir melhoria no ${ORDINAL[n]} parágrafo`} title="A Aurelia sugere outra redação para este trecho"
+              onClick={() => setSuggesting(true)}>
+              <AureliaMark />Melhorar
+            </Button>
+          )}
+          <Button type="button" variant="ghost" size="icon" className="size-6 text-muted-foreground" aria-label={label} title="Editar" onClick={() => setEditing(true)}>
+            <Pencil className="size-3.5" />
+          </Button>
+        </span>
+      )}
+      {suggesting && suggestion && (
+        <div className="grid gap-2 rounded-md border border-ai-border bg-ai-muted/40 p-3" role="group" aria-label="Sugestão da Aurelia">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-ai"><AureliaMark className="size-3.5" />Sugestão da Aurelia</span>
+          <p lang="en" className="text-sm leading-relaxed whitespace-pre-line">{suggestion}</p>
+          <span className="flex gap-2">
+            <Button size="sm" variant="outline" className="h-7 gap-1 bg-background" autoFocus
+              onClick={() => { onEdit(suggestion); setSuggesting(false); }}><Check className="size-3.5" />Usar sugestão</Button>
+            <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={() => setSuggesting(false)}><X className="size-3.5" />Manter o texto</Button>
+          </span>
         </div>
       )}
       {edited && !editing && (conflict || stale ? (
